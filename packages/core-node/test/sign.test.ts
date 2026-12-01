@@ -978,6 +978,17 @@ describe.each(ENGINES)("signOutput with $name", ({ name, recorded, ready }) => {
 			const r = await signOutput(w.p, w.m, { assetId: w.film.id, engine });
 			const report = await readWith(other, path.join(w.media, r.path));
 			const active = report.manifests[report.active_manifest];
+			// Written to C2PA 2.5 and CAWG, and the other reader agrees (D87).
+			expect(active.claim_generator_info[0].specVersion).toBe("2.5.0");
+			const labels = active.assertions.map((a: { label: string }) => a.label);
+			for (const l of [
+				"c2pa.metadata",
+				"cawg.metadata",
+				"cawg.training-mining",
+			])
+				expect(labels).toContain(l);
+			for (const l of ["stds.schema-org.CreativeWork", "c2pa.training-mining"])
+				expect(labels).not.toContain(l);
 			expect(active.thumbnail).toMatchObject({ format: "image/png" });
 			expect(placements(active)).toEqual([
 				{ type: "npt", start: "0", end: "1" },
@@ -1113,8 +1124,9 @@ describe.each(ENGINES)("signOutput with $name", ({ name, recorded, ready }) => {
 			expect(readIdentity(toneReport)?.covers).toEqual(
 				expect.arrayContaining([
 					"c2pa.actions.v2",
-					"stds.schema-org.CreativeWork",
-					"c2pa.training-mining",
+					"c2pa.metadata",
+					"cawg.metadata",
+					"cawg.training-mining",
 				]),
 			);
 		},

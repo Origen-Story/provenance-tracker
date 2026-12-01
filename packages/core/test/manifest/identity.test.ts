@@ -108,12 +108,15 @@ describe("identityReferences", () => {
 		expect(
 			identityReferences({
 				assertions: [
-					{ label: "c2pa.training-mining" },
+					{ label: "cawg.training-mining" },
 					{ label: "c2pa.actions.v2" },
+					{ label: "cawg.metadata" },
 					{ label: "org.example.other" },
+					// Removed from C2PA 2.0: never vouched for, even if present.
+					{ label: "stds.schema-org.CreativeWork" },
 				],
 			}),
-		).toEqual(["c2pa.actions.v2", "c2pa.training-mining"]);
+		).toEqual(["cawg.metadata", "c2pa.actions.v2", "cawg.training-mining"]);
 		expect(
 			identityReferences({
 				assertions: IDENTITY_COVERS.map((label) => ({ label })),

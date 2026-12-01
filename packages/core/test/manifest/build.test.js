@@ -28,6 +28,8 @@ import {
 	PUBLIC_TITLE_MAX,
 	compactIntervals,
 	thumbnailFormatOf,
+	metadataAssertion,
+	cawgMetadataAssertion,
 } from "../../src/manifest/build.js";
 import { parse as parseXmeml } from "../../src/timeline/formats/xmeml.js";
 import { segmentsFromTimeline } from "../../src/timeline/breakdown.js";
@@ -624,21 +626,62 @@ describe("buildOutputManifest", () => {
 		expect(m.resources).toEqual([]);
 	});
 
-	it("includes the statement, the author with the identity URL, and the training opt-out, and no unsigned CAWG assertion", () => {
+	it("includes the statement, the metadata, the creator with the identity URL, and the training opt-out, and no unsigned CAWG identity (D87)", () => {
 		const labels = m.definition.assertions.map((a) => a.label);
 		expect(labels).toEqual([
 			"c2pa.actions.v2",
 			STATEMENT_LABEL,
-			"stds.schema-org.CreativeWork",
-			"c2pa.training-mining",
+			"c2pa.metadata",
+			"cawg.metadata",
+			"cawg.training-mining",
 		]);
 		expect(m.definition.assertions[1].data).toBe(m.statement);
-		expect(m.definition.assertions[2].data.author[0]).toEqual({
-			"@type": "Person",
-			name: "A. Creator",
-			url: "https://example.org/id",
+		const data = (label) =>
+			m.definition.assertions.find((a) => a.label === label).data;
+		// Only fields C2PA's own list allows, and no title: readers of
+		// c2patool 0.27.1's age call dc:title there disallowed.
+		expect(data("c2pa.metadata")).toEqual({
+			"@context": {
+				xmp: "http://ns.adobe.com/xap/1.0/",
+				Iptc4xmpExt: "http://iptc.org/std/Iptc4xmpExt/2008-02-29/",
+			},
+			"xmp:CreatorTool": "Premiere Pro",
+			"Iptc4xmpExt:DigitalSourceType": m.statement.output.digitalSourceType,
 		});
-		expect(m.definition.claim_generator_info).toEqual([GENERATOR]);
+		expect(data("cawg.metadata")).toEqual({
+			"@context": {
+				dc: "http://purl.org/dc/elements/1.1/",
+				Iptc4xmpCore: "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/",
+			},
+			"dc:title": "A Short Film",
+			"dc:creator": ["A. Creator"],
+			"dc:publisher": ["Example Studio"],
+			"Iptc4xmpCore:CreatorContactInfo": {
+				"Iptc4xmpCore:CiUrlWork": "https://example.org/id",
+			},
+		});
+		expect(data("cawg.training-mining")).toEqual({
+			entries: {
+				"cawg.ai_generative_training": { use: "notAllowed" },
+				"cawg.ai_inference": { use: "notAllowed" },
+				"cawg.ai_training": { use: "notAllowed" },
+				"cawg.data_mining": { use: "notAllowed" },
+			},
+		});
+		expect(m.definition.claim_generator_info).toEqual([
+			{ ...GENERATOR, specVersion: "2.5.0" },
+		]);
+	});
+
+	it("says not every action is recorded: the edit was made elsewhere (C2PA 2.5, 16.4.1.3)", () => {
+		expect(m.definition.assertions[0].data.allActionsIncluded).toBe(false);
+	});
+
+	it("writes none of the constructs C2PA 2.x removed", () => {
+		const labels = m.definition.assertions.map((a) => a.label);
+		expect(labels).not.toContain("stds.schema-org.CreativeWork");
+		expect(labels).not.toContain("c2pa.training-mining");
+		expect(labels).not.toContain("c2pa.actions");
 	});
 
 	it("leaves the source type off an asset whose class is unknown", () => {
@@ -907,6 +950,22 @@ describe("buildAssetManifest", () => {
 				softwareAgent: { name: "Recorder" },
 			},
 		]);
+		// How it was made is said; what happened to it since is not known.
+		expect(definition.assertions[0].data.allActionsIncluded).toBe(false);
+		expect(definition.assertions.map((a) => a.label)).toEqual([
+			"c2pa.actions.v2",
+			"c2pa.metadata",
+			"cawg.metadata",
+			"cawg.training-mining",
+		]);
+		expect(definition.assertions[1].data).toMatchObject({
+			"xmp:CreatorTool": "Recorder",
+			"Iptc4xmpExt:DigitalSourceType": `${IPTC}digitalCapture`,
+		});
+		expect(definition.assertions[2].data).toMatchObject({
+			"dc:title": "voice.wav",
+			"dc:creator": ["A"],
+		});
 	});
 	it("lets the signer mark a file AI-generated whatever its class", () => {
 		const { definition } = buildAssetManifest({
@@ -938,6 +997,12 @@ describe("buildAssetManifest", () => {
 			action: "c2pa.opened",
 			parameters: { ingredientIds: [PARENT_LABEL] },
 		});
+		// Opened and signed with nothing else done: C2PA 2.5 requires true.
+		expect(definition.assertions[0].data.allActionsIncluded).toBe(true);
+		// Its own credentials say how it was made; the tracker does not restate it.
+		expect(
+			definition.assertions.find((a) => a.label === "c2pa.metadata"),
+		).toBeUndefined();
 	});
 	it("refuses to invent a source type for an unknown class", () => {
 		expect(() =>
@@ -956,8 +1021,39 @@ describe("buildAssetManifest", () => {
 			generator: GENERATOR,
 		});
 		expect(definition.assertions.map((a) => a.label)).not.toContain(
-			"c2pa.training-mining",
+			"cawg.training-mining",
 		);
+	});
+});
+
+describe("the metadata assertions (D87)", () => {
+	it("leave out what is not known, and are absent when nothing is", () => {
+		expect(metadataAssertion({})).toBeNull();
+		expect(cawgMetadataAssertion({})).toBeNull();
+		expect(metadataAssertion({ creatorTool: "Resolve" }).data).toEqual({
+			"@context": { xmp: "http://ns.adobe.com/xap/1.0/" },
+			"xmp:CreatorTool": "Resolve",
+		});
+		expect(cawgMetadataAssertion({ organization: "A Studio" }).data).toEqual({
+			"@context": { dc: "http://purl.org/dc/elements/1.1/" },
+			"dc:publisher": ["A Studio"],
+		});
+		expect(
+			cawgMetadataAssertion({ identityUrl: "https://example.org/id" }).data,
+		).toEqual({
+			"@context": {
+				Iptc4xmpCore: "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/",
+			},
+			"Iptc4xmpCore:CreatorContactInfo": {
+				"Iptc4xmpCore:CiUrlWork": "https://example.org/id",
+			},
+		});
+	});
+
+	it("never put a title in c2pa.metadata", () => {
+		expect(
+			metadataAssertion({ title: "x", creatorTool: "y" }).data,
+		).not.toHaveProperty("dc:title");
 	});
 });
 

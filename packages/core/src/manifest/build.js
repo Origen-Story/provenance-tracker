@@ -20,8 +20,9 @@
 //
 // The unsigned CAWG identity assertion the old signer wrote is gone: c2patool
 // 0.27.1 rejects a `cawg.identity` without a signature and reports the whole
-// manifest as `assertion.required.missing`. The identity URL is carried on
-// the CreativeWork author instead, which readers already display.
+// manifest as `assertion.required.missing`. A signed identity is written by
+// the library engine (D55); the identity link is carried in `cawg.metadata`
+// as the creator's web address (D87).
 
 import path from "node:path";
 import {
@@ -149,50 +150,128 @@ export function planSidecar({
 	};
 }
 
-export function creativeWorkAssertion({
-	authorName,
-	organization,
-	identityUrl,
+// What a signed file says about itself, written to the C2PA 2.5 and CAWG
+// specifications (D87). C2PA 2.0 removed the Schema.org CreativeWork and the
+// training-and-mining assertions the tracker wrote before; their places are
+// taken by C2PA's metadata assertion (a fixed list of fields: Appendix C), the
+// CAWG metadata assertion (any field; Metadata Assertion 1.1) and the CAWG
+// training-and-mining assertion (1.1). A signed file must read as valid in both
+// readers the tracker carries, the library and c2patool; the signing tests
+// read every one back with each. A reader still meets the old labels in
+// sources signed elsewhere; reveal.ts reads both.
+export const METADATA_LABEL = "c2pa.metadata";
+export const CAWG_METADATA_LABEL = "cawg.metadata";
+export const TRAINING_MINING_LABEL = "cawg.training-mining";
+
+const DC = "http://purl.org/dc/elements/1.1/";
+
+/**
+ * The program it was made with and its IPTC digital source type, as
+ * `c2pa.metadata`: two fields C2PA's own list allows (Appendix C). Null when
+ * neither is known.
+ *
+ * The title is not here although C2PA 2.5 allows dc:title: the C2PA library
+ * inside c2patool 0.27.1, and readers of its age, call a c2pa.metadata with
+ * dc:title disallowed and the whole file invalid. It goes in cawg.metadata.
+ */
+export function metadataAssertion({
+	creatorTool = "",
+	digitalSourceType = "",
 } = {}) {
-	const author = [];
-	if (authorName)
-		author.push({
-			"@type": "Person",
-			name: authorName,
-			...(identityUrl ? { url: identityUrl } : {}),
-		});
-	if (organization)
-		author.push({
-			"@type": "Organization",
-			name: organization,
-			...(identityUrl && !authorName ? { url: identityUrl } : {}),
-		});
+	if (!creatorTool && !digitalSourceType) return null;
+	const context = {};
+	const fields = {};
+	if (creatorTool) {
+		context.xmp = "http://ns.adobe.com/xap/1.0/";
+		fields["xmp:CreatorTool"] = creatorTool;
+	}
+	if (digitalSourceType) {
+		context.Iptc4xmpExt = "http://iptc.org/std/Iptc4xmpExt/2008-02-29/";
+		fields["Iptc4xmpExt:DigitalSourceType"] = digitalSourceType;
+	}
+	return { label: METADATA_LABEL, data: { "@context": context, ...fields } };
+}
+
+/**
+ * What it is called and who made it, as `cawg.metadata`, which takes any
+ * field: the title (dc:title), the creator (dc:creator), whom for
+ * (dc:publisher), and the identity link as the creator's web address in
+ * IPTC's contact info (Iptc4xmpCore:CiUrlWork). Null when there is none. The
+ * identity assertion lists it among what it vouches for, which CAWG Metadata
+ * Assertion 1.2 recommends.
+ */
+export function cawgMetadataAssertion({
+	title = "",
+	authorName = "",
+	organization = "",
+	identityUrl = "",
+} = {}) {
+	if (!title && !authorName && !organization && !identityUrl) return null;
+	const context = {};
+	const fields = {};
+	if (title || authorName || organization) context.dc = DC;
+	if (title) fields["dc:title"] = title;
+	if (authorName) fields["dc:creator"] = [authorName];
+	if (organization) fields["dc:publisher"] = [organization];
+	if (identityUrl) {
+		context.Iptc4xmpCore = "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/";
+		fields["Iptc4xmpCore:CreatorContactInfo"] = {
+			"Iptc4xmpCore:CiUrlWork": identityUrl,
+		};
+	}
 	return {
-		label: "stds.schema-org.CreativeWork",
+		label: CAWG_METADATA_LABEL,
+		data: { "@context": context, ...fields },
+	};
+}
+
+// The opt-out from AI training and data mining (CAWG Training and Data Mining
+// Assertion 1.1). "notAllowed" for every use the specification names.
+export function trainingMiningAssertion() {
+	return {
+		label: TRAINING_MINING_LABEL,
 		data: {
-			"@context": "https://schema.org",
-			"@type": "CreativeWork",
-			...(author.length ? { author } : {}),
-			...(organization
-				? { publisher: { "@type": "Organization", name: organization } }
-				: {}),
+			entries: {
+				"cawg.ai_generative_training": { use: "notAllowed" },
+				"cawg.ai_inference": { use: "notAllowed" },
+				"cawg.ai_training": { use: "notAllowed" },
+				"cawg.data_mining": { use: "notAllowed" },
+			},
 		},
 	};
 }
 
-// The opt-out signal C2PA defines for AI training and data mining.
-export function trainingMiningAssertion() {
-	return {
-		label: "c2pa.training-mining",
-		data: {
-			entries: {
-				"c2pa.ai_generative_training": { use: "notAllowed" },
-				"c2pa.ai_inference": { use: "notAllowed" },
-				"c2pa.ai_training": { use: "notAllowed" },
-				"c2pa.data_mining": { use: "notAllowed" },
-			},
-		},
-	};
+/**
+ * The C2PA specification the definitions are written to. Declaring it says
+ * the manifest holds nothing that version deprecates (C2PA 2.5, 10.2.3).
+ * Checked on 1 Dec 2026 for both engines (c2pa-rs 0.92.2 in the library,
+ * 0.90.1 in c2patool 0.27.1) on an image and a video: a version 2 claim, the
+ * BMFF hash v3, the plain claim thumbnail, the integer x5chain label, and
+ * none of the deprecated assertions. A newer specification is declared only
+ * after the same check.
+ */
+export const SPEC_VERSION = "2.5.0";
+
+function generatorInfo(generator) {
+	return { ...generator, specVersion: SPEC_VERSION };
+}
+
+// The assertions after the actions, the same for an asset and an edit.
+function describedBy({
+	title,
+	creatorTool,
+	digitalSourceType,
+	authorName,
+	organization,
+	identityUrl,
+	trainingMiningOptOut,
+}) {
+	const out = [
+		metadataAssertion({ creatorTool, digitalSourceType }),
+		cawgMetadataAssertion({ title, authorName, organization, identityUrl }),
+		trainingMiningOptOut ? trainingMiningAssertion() : null,
+	];
+	return out.filter((a) => a !== null);
 }
 
 function softwareAgent(name) {
@@ -248,6 +327,9 @@ export function buildAssetManifest({
 						parameters: { ingredientIds: [PARENT_LABEL] },
 					},
 				],
+				// Opened and signed with nothing else done to it: C2PA 2.5
+				// (16.4.1.3) requires true for exactly this.
+				allActionsIncluded: true,
 			},
 		});
 	} else {
@@ -268,15 +350,34 @@ export function buildAssetManifest({
 						...softwareAgent(toolUsed),
 					},
 				],
+				// How it was made is said; what was done to it since is not known
+				// to the tracker (C2PA 2.5, 16.4.1.3).
+				allActionsIncluded: false,
 			},
 		});
 	}
 	assertions.push(
-		creativeWorkAssertion({ authorName, organization, identityUrl }),
+		...describedBy({
+			title,
+			creatorTool: toolUsed,
+			// A file with its own credentials says how it was made itself.
+			digitalSourceType: hasManifest
+				? ""
+				: isAiGenerated
+					? sourceTypeUri("trainedAlgorithmicMedia")
+					: sourceTypeUri(originClass),
+			authorName,
+			organization,
+			identityUrl,
+			trainingMiningOptOut,
+		}),
 	);
-	if (trainingMiningOptOut) assertions.push(trainingMiningAssertion());
 	return {
-		definition: { claim_generator_info: [generator], title, assertions },
+		definition: {
+			claim_generator_info: [generatorInfo(generator)],
+			title,
+			assertions,
+		},
 		ingredients,
 	};
 }
@@ -681,18 +782,27 @@ export function buildOutputManifest({
 	}
 
 	const assertions = [
-		{ label: "c2pa.actions.v2", data: { actions } },
+		{
+			label: "c2pa.actions.v2",
+			// The edit was made in an editor the tracker does not watch: the
+			// placements are recorded, the grading, mixing and effects are not
+			// (C2PA 2.5, 16.4.1.3).
+			data: { actions, allActionsIncluded: false },
+		},
 		{ label: STATEMENT_LABEL, data },
-		creativeWorkAssertion({
+		...describedBy({
+			title: data.output.publicTitle || data.output.title,
+			creatorTool: statement.softwareAgent,
+			digitalSourceType: data.output.digitalSourceType,
 			authorName: statement.authorName,
 			organization: statement.organization,
 			identityUrl: statement.identityUrl,
+			trainingMiningOptOut,
 		}),
 	];
-	if (trainingMiningOptOut) assertions.push(trainingMiningAssertion());
 	return {
 		definition: {
-			claim_generator_info: [generator],
+			claim_generator_info: [generatorInfo(generator)],
 			title: data.output.title,
 			...(thumbnailRef ? { thumbnail: thumbnailRef } : {}),
 			assertions,

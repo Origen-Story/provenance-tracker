@@ -4,7 +4,12 @@
 // What it vouches for, and how a reading of it is told apart from the
 // claim's verdict. Pure: given a definition or a report, no files.
 
-import { STATEMENT_LABEL } from "./build.js";
+import {
+	CAWG_METADATA_LABEL,
+	METADATA_LABEL,
+	STATEMENT_LABEL,
+	TRAINING_MINING_LABEL,
+} from "./build.js";
 
 /** The one role this version signs as (Phase 7 decision 5b); choosing it per edit is planned. */
 export const IDENTITY_ROLE = "cawg.creator";
@@ -16,9 +21,10 @@ export const IDENTITY_ROLE = "cawg.creator";
  */
 export const IDENTITY_COVERS = [
 	STATEMENT_LABEL,
-	"stds.schema-org.CreativeWork",
+	CAWG_METADATA_LABEL,
+	METADATA_LABEL,
 	"c2pa.actions.v2",
-	"c2pa.training-mining",
+	TRAINING_MINING_LABEL,
 ] as const;
 
 /** The labels from IDENTITY_COVERS that a definition carries, in that order. */

@@ -407,26 +407,34 @@ const FULL_DEFINITION = {
 			data: { text: "A still." },
 		},
 		{
-			label: "stds.schema-org.CreativeWork",
+			label: "cawg.metadata",
 			data: {
-				"@context": "http://schema.org/",
-				"@type": "CreativeWork",
-				author: [{ "@type": "Person", name: "Test Person" }],
+				"@context": { dc: "http://purl.org/dc/elements/1.1/" },
+				"dc:title": "A still",
+				"dc:creator": ["Test Person"],
 			},
 		},
 		{
-			label: "c2pa.training-mining",
+			label: "c2pa.metadata",
 			data: {
-				entries: { "c2pa.ai_generative_training": { use: "notAllowed" } },
+				"@context": { xmp: "http://ns.adobe.com/xap/1.0/" },
+				"xmp:CreatorTool": "A test",
+			},
+		},
+		{
+			label: "cawg.training-mining",
+			data: {
+				entries: { "cawg.ai_generative_training": { use: "notAllowed" } },
 			},
 		},
 	],
 };
 const COVERS = [
 	"org.provenancetracker.creator_statement",
-	"stds.schema-org.CreativeWork",
+	"cawg.metadata",
+	"c2pa.metadata",
 	"c2pa.actions.v2",
-	"c2pa.training-mining",
+	"cawg.training-mining",
 ];
 
 describe.skipIf(!haveOpenssl)("the creator's identity (D55)", () => {

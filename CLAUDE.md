@@ -19,7 +19,7 @@ Local web app that records where multimedia assets came from (camera, archive, A
 - Pure logic lives in packages/core/src/<area>/ with its tests in packages/core/test/; core never imports the app. Core runs SQL on a catalog it is handed and never opens a file (lint enforces it). What touches the machine (catalog files, this machine's settings, folders, the command line) is packages/core-node (D28); the app's IO stays in src/server/ in routes and thin wrappers.
 - Platform parsers and timeline formats are registry modules (see packages/core/src/extraction/parsers/index.js): add a module, register it, commit a fixture and a test.
 - This repo is public. No client, tour or production names in code, fixtures, example data or docs. Production-specific work lives in the private downstream repo (docs/decisions.md D1).
-- Dependencies (docs/dependencies.md): exact versions; the newest release at least 14 days old; a new runtime dependency needs a reason in docs/decisions.md; helper programs come from `npm run tools:fetch`, pinned and checksummed.
+- Dependencies (docs/dependencies.md): exact versions; the newest release at least 7 days old (a security fix that reaches us: 1 day); a new runtime dependency needs a reason in docs/decisions.md; helper programs come from `npm run tools:fetch`, pinned and checksummed.
 - Changes reach `main` only by pull request, with CI green; `main` is protected. Every commit is signed off (`git commit -s`); the sign-off check fails a pull request otherwise.
 - Commits stage explicit paths. No `git add -A`, no force push, no history rewrite.
 

@@ -1,7 +1,7 @@
 // Renovate: this repo follows the shared policy in
 // https://github.com/indieglo/renovate-config (grouped weekly minor/patch PRs,
-// majors wait for Dependency Dashboard approval, 14-day release age,
-// SHA-pinned actions). Repo-specific exceptions go below the extends line.
+// majors wait for Dependency Dashboard approval, 7-day release age,
+// security fixes after 1 day, SHA-pinned actions). Repo-specific exceptions go below the extends line.
 {
 	$schema: "https://docs.renovatebot.com/renovate-schema.json",
 	extends: ["github>indieglo/renovate-config"],

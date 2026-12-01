@@ -81,7 +81,7 @@ mountViewer(element, {
 });
 ```
 
-In a desktop browser, c2pa-web 0.16.1 read the signed 354 MB demo film in about 2 seconds and gave the tracker's own verdict. A phone is untested. Take the newest c2pa-web release at least 14 days old, as the tracker does with its own dependencies.
+In a desktop browser, c2pa-web 0.16.1 read the signed 354 MB demo film in about 2 seconds and gave the tracker's own verdict. A phone is untested. Take the newest c2pa-web release at least 7 days old, as the tracker does with its own dependencies.
 
 **Comparing the certificate (D72).** A format 3 record names the certificate the film was signed with, by its SHA-256 fingerprint. When the page has a reader (`readCredentials`, above) and that reader says the copy's signature validated, the viewer finds the copy's signing certificate with its own code (`src/certificate.js`: MP4, MOV, WAV, PNG and `.c2pa`, read a piece at a time) and compares fingerprints, for the manifest the reader judged. The card then says the copy was signed with the certificate the record names, or with another one, whatever name it carries. A name, an issuer and a serial number can be put into any certificate, which is all a browser reader reports; a fingerprint cannot. The viewer stops, and says the certificates were not compared, whenever a file could be read two ways. Without a reader nothing is compared: a certificate is public, and finding it in a file whose signature nobody checked would show nothing.
 

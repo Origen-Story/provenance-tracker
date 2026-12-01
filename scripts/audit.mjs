@@ -6,9 +6,19 @@
 // the risk is understood; remove it in the commit that removes the cause.
 import { spawnSync } from "node:child_process";
 
-// None at the moment. The sharp advisories allowed here came in only through
-// c2pa-node 0.5.26, removed with the old app (D49).
-const ALLOW = {};
+// Each entry: why the advisory does not reach the tracker, and the date it goes.
+// (The sharp advisories once allowed here came in only through c2pa-node
+// 0.5.26, removed with the old app, D49.)
+const ALLOW = {
+	// cross-spawn 7.0.6, through ESLint only (development). On Windows, a crafted
+	// argument to a batch file could run other commands. ESLint spawns only
+	// `npm`, `npx` or `node`, and only for `--env-info` or `--inspect-config`,
+	// which our scripts never pass; nothing a stranger supplies reaches it, and
+	// it is never part of the app. Fixed in 7.1.0 (28 Nov 2026);
+	// remove this entry by 5 Dec 2026, when 7.1.0 is 7 days old (D86).
+	"GHSA-ghv9-86vm-4v8m":
+		"cross-spawn via ESLint only, our own arguments; take 7.1.x on 5 Dec 2026 (D86)",
+};
 const FAIL_LEVELS = new Set(["high", "critical"]);
 
 // One command string through the shell: npm is npm.cmd on Windows, and Node

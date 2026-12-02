@@ -108,43 +108,34 @@ function StepPanel({
 	);
 }
 
-/** What signs this project here, in a line; its set-up opens in place. */
-function SignsAs({ projectId }: { projectId: string }) {
+/**
+ * What signs this project here, in a line. It is set up in the project's
+ * Settings, so the link goes there rather than repeating the form.
+ */
+export function SignsAs({ projectId }: { projectId: string }) {
 	const { data: s } = useSigning(projectId);
-	const [open, setOpen] = useState(false);
 	if (!s) return null;
 	const ready = s.configured && !s.problem;
 	return (
-		<div className="space-y-3">
-			<InfoPanel className="px-4.5 py-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-				<span className="text-text-secondary">Signs as</span>
-				<strong className="text-text-primary">
-					{s.certificate?.commonName ?? "nothing set up yet"}
-				</strong>
-				<Status ok={ready}>
-					{!s.configured
-						? "not set up"
-						: s.problem
-							? "needs attention"
-							: "ready"}
-				</Status>
-				<span className="flex-1 basis-52 text-[13px] text-text-secondary">
-					{s.problem ??
-						"The certificate is kept in this machine's settings, for this project. Your identity, if any, is in Project settings."}
-				</span>
-				{s.configured && (
-					<button
-						type="button"
-						className="link text-sm font-semibold"
-						aria-expanded={open}
-						onClick={() => setOpen((v) => !v)}
-					>
-						{open ? "Close" : "Change"}
-					</button>
-				)}
-			</InfoPanel>
-			{(open || !s.configured) && <SigningSetUp projectId={projectId} />}
-		</div>
+		<InfoPanel className="px-4.5 py-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+			<span className="text-text-secondary">Signs as</span>
+			<strong className="text-text-primary">
+				{s.certificate?.commonName ?? "nothing set up yet"}
+			</strong>
+			<Status ok={ready}>
+				{!s.configured ? "not set up" : s.problem ? "needs attention" : "ready"}
+			</Status>
+			<span className="flex-1 basis-52 text-[13px] text-text-secondary">
+				{s.problem ??
+					"The certificate and your identity are set in this project's Settings, on this machine."}
+			</span>
+			<Link
+				to={`/catalog/${projectId}/settings#signing`}
+				className="link text-sm font-semibold"
+			>
+				{s.configured ? "Change in Settings" : "Set it up in Settings"}
+			</Link>
+		</InfoPanel>
 	);
 }
 

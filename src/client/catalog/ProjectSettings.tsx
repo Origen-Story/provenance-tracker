@@ -2,9 +2,9 @@
 // into its files, what signs it on this machine, and, kept apart at the foot,
 // forgetting it on this machine.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { projects, type ProjectSummary } from "./api.ts";
 import { SigningSetUp } from "./output/SigningTab.tsx";
 import {
@@ -48,6 +48,11 @@ export default function ProjectSettings() {
 		queryKey: ["catalog", p, "summary"],
 		queryFn: () => projects.summary(p),
 	});
+	// A link from elsewhere names a section (#signing): go to it once shown.
+	const { hash } = useLocation();
+	useEffect(() => {
+		if (data && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+	}, [data, hash]);
 	if (isLoading) return <Loading />;
 	if (error || !data)
 		return <Problem error={error ?? "This project could not be read"} />;
@@ -57,7 +62,7 @@ export default function ProjectSettings() {
 			<Section title="This project">
 				<SettingsForm summary={data} />
 			</Section>
-			<Section title="What signs this project on this machine">
+			<Section id="signing" title="What signs this project on this machine">
 				<SigningSetUp projectId={p} />
 			</Section>
 			<Section title="Your identity in what this project signs">

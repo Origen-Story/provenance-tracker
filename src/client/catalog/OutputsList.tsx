@@ -1,15 +1,18 @@
 // The project's finished edits, each with how far it has got (a timeline, a
-// statement, a signed copy), and what signs them on this machine.
+// statement, a signed copy), and what signs them on this machine (set up in
+// Settings).
 
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { assets, type AssetRecord } from "./api.ts";
 import { assetKey } from "./asset/shared.ts";
 import { OriginBadge } from "./badge.tsx";
 import { currentTimeline } from "./output/shared.tsx";
-import { SigningSetUp } from "./output/SigningTab.tsx";
+import { SignsAs } from "./output/SigningTab.tsx";
 import {
 	Card,
+	CardLink,
+	Chevron,
 	Loading,
 	PageTitle,
 	Problem,
@@ -53,39 +56,40 @@ export default function OutputsList() {
 					{(list.data?.assets ?? []).map((a, n) => {
 						const r = records[n]?.data;
 						return (
-							<Link
+							<CardLink
 								key={a.id}
 								to={`/catalog/${p}/outputs/${a.id}`}
-								className="block bg-card-bg border border-border rounded-lg p-4 hover:border-accent/60"
+								className="p-4 flex items-center gap-3"
 							>
-								<div className="flex flex-wrap items-center gap-3">
-									<span className="font-medium text-text-primary">
-										{a.displayTitle}
-									</span>
-									<OriginBadge
-										originClass={a.originClass}
-										confirmed={a.originClassConfirmed}
-										aiAssisted={a.aiAssisted}
-										origin={a.origin}
-									/>
-									<span className="ml-auto text-xs text-text-secondary">
-										changed {when(a.updatedAt)}
-									</span>
+								<div className="flex-1 min-w-0">
+									<div className="flex flex-wrap items-center gap-3">
+										<span className="font-semibold text-text-primary">
+											{a.displayTitle}
+										</span>
+										<OriginBadge
+											originClass={a.originClass}
+											confirmed={a.originClassConfirmed}
+											aiAssisted={a.aiAssisted}
+											origin={a.origin}
+										/>
+										<span className="ml-auto text-xs text-text-secondary">
+											changed {when(a.updatedAt)}
+										</span>
+									</div>
+									{a.file && (
+										<p className="text-xs text-text-secondary mt-1 truncate">
+											{a.file.root} / {a.file.path}
+										</p>
+									)}
+									{r && <Progress record={r} />}
 								</div>
-								{a.file && (
-									<p className="text-xs text-text-secondary mt-1 truncate">
-										{a.file.root} / {a.file.path}
-									</p>
-								)}
-								{r && <Progress record={r} />}
-							</Link>
+								<Chevron />
+							</CardLink>
 						);
 					})}
 				</div>
 			</Section>
-			<Section title="What signs this project on this machine">
-				<SigningSetUp projectId={p} />
-			</Section>
+			<SignsAs projectId={p} />
 		</div>
 	);
 }

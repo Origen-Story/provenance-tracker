@@ -388,13 +388,16 @@ export function Section({
 	title,
 	children,
 	aside,
+	id,
 }: {
 	title: string;
 	children: ReactNode;
 	aside?: ReactNode;
+	/** For a link to this section (page#id). */
+	id?: string;
 }) {
 	return (
-		<section>
+		<section id={id} className={id ? "scroll-mt-6" : undefined}>
 			<div className="flex items-center justify-between mb-3">
 				<h2 className="text-lg text-text-primary">{title}</h2>
 				{aside}

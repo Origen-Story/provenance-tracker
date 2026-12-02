@@ -18,6 +18,7 @@ import { readIdentity } from "../manifest/identity.ts";
 import { interpretReport } from "../manifest/verify.js";
 import { publicationOf } from "./publications.ts";
 import { originOf } from "./composition.ts";
+import { recentWork, signedCopies, type WorkItem } from "./recent.ts";
 
 /** The identity a stored reading shows, by name and verdict (D55). */
 function identityOf(
@@ -69,7 +70,15 @@ export interface ProjectSummary {
 		sources: number;
 		/** The sources at each spectrum position, every position present (sourceOrigins). */
 		byOrigin: Record<string, number>;
+		/** The same, for the sources of each kind. */
+		byKindOrigin: Record<string, Record<string, number>>;
+		/** Sources with no source type set yet (origin class unknown). */
+		needSourceType: number;
 	};
+	/** Signed copies: how many, and the newest. */
+	signed: ReturnType<typeof signedCopies>;
+	/** What happened lately, newest first (recent.ts). */
+	recent: WorkItem[];
 	/** The newest finished run of each kind. */
 	lastRuns: Array<{
 		kind: string;
@@ -113,7 +122,13 @@ export function projectSummary(db: DatabaseSync): ProjectSummary {
 			removed: count("removed_at IS NOT NULL"),
 			sources: count("removed_at IS NULL AND is_output = 0"),
 			byOrigin: sourceOrigins(db),
+			byKindOrigin: kindOrigins(db),
+			needSourceType: count(
+				"removed_at IS NULL AND is_output = 0 AND origin_class = 'unknown'",
+			),
 		},
+		signed: signedCopies(db),
+		recent: recentWork(db),
 		lastRuns: db
 			.prepare(
 				`SELECT kind, finished_at AS finishedAt, outcome FROM runs r
@@ -142,6 +157,34 @@ export function sourceOrigins(db: DatabaseSync): Record<string, number> {
 		.all() as Array<{ originClass: string; aiAssisted: number; n: number }>)
 		out[spectrumPosition(r.originClass, { aiAssisted: r.aiAssisted === 1 })] +=
 			r.n;
+	return out;
+}
+
+/** sourceOrigins for the sources of each kind; a kind with no sources is left out. */
+export function kindOrigins(
+	db: DatabaseSync,
+): Record<string, Record<string, number>> {
+	const out: Record<string, Record<string, number>> = {};
+	for (const r of db
+		.prepare(
+			`SELECT kind, origin_class AS originClass, ai_assisted AS aiAssisted, count(*) AS n
+			 FROM assets WHERE removed_at IS NULL AND is_output = 0
+			 GROUP BY kind, origin_class, ai_assisted ORDER BY kind`,
+		)
+		.all() as Array<{
+		kind: string;
+		originClass: string;
+		aiAssisted: number;
+		n: number;
+	}>) {
+		if (!out[r.kind]) {
+			out[r.kind] = {};
+			for (const p of POSITIONS as Array<{ id: string }>) out[r.kind][p.id] = 0;
+		}
+		out[r.kind][
+			spectrumPosition(r.originClass, { aiAssisted: r.aiAssisted === 1 })
+		] += r.n;
+	}
 	return out;
 }
 

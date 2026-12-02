@@ -248,9 +248,9 @@ function Built({
 					Ingredients ({s.ingredients.length})
 				</h4>
 				<p className="text-xs text-text-secondary">
-					Each is placed in the file's credentials with its class. Where the
-					class is a person's rather than the file's own, the note says why. Set
-					a class or a note on the asset's page.
+					Each is placed in the file's credentials with its source type. Where
+					the source type is a person's rather than the file's own, the note
+					says why. Set a source type or a note on the asset's page.
 				</p>
 				<div className="overflow-x-auto">
 					<table className="w-full text-xs">

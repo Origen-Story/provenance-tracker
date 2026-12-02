@@ -9,6 +9,7 @@ import {
 	sourceTypeUri,
 	spectrumPosition,
 	compositeClassFor,
+	compositePosition,
 	describeOrigin,
 	originClassDef,
 	positionDef,
@@ -48,13 +49,51 @@ describe("origin vocabulary", () => {
 			expect(positions, c.code).toContain(c.position);
 		}
 	});
+	it("places each source type by the generative AI in it (D88)", () => {
+		const at = Object.fromEntries(
+			POSITIONS.map((p) => [
+				p.id,
+				ORIGIN_CLASS_DEFS.filter((c) => c.position === p.id).map((c) => c.code),
+			]),
+		);
+		expect(at).toEqual({
+			captured: [
+				"digitalCapture",
+				"computationalCapture",
+				"print",
+				"negativeFilm",
+				"positiveFilm",
+				"compositeCapture",
+				"humanEdits",
+			],
+			digital: [
+				"algorithmicMedia",
+				"digitalCreation",
+				"screenCapture",
+				"dataDrivenMedia",
+			],
+			assisted: ["algorithmicallyEnhanced"],
+			hybrid: ["compositeWithTrainedAlgorithmicMedia", "compositeSynthetic"],
+			synthetic: ["trainedAlgorithmicMedia"],
+			// IPTC's own definitions allow generative AI in these, or not.
+			unknown: ["composite", "virtualRecording", "unknown"],
+		});
+		expect(POSITIONS.map((p) => p.label)).toEqual([
+			"Captured",
+			"Digital, no generative AI",
+			"Enhanced",
+			"Hybrid",
+			"Generative AI",
+			"Unknown",
+		]);
+	});
 	it("offers a short list first, one class per label", () => {
 		const picker = ORIGIN_CLASS_DEFS.filter((c) => c.picker);
 		expect(picker.map((c) => c.label)).toEqual([
 			"Captured",
 			"Scanned",
 			"Composite, camera only",
-			"AI-enhanced",
+			"Enhanced",
 			"Edited with generative AI",
 			"Composite with AI",
 			"AI-generated",
@@ -134,13 +173,14 @@ describe("spectrumPosition", () => {
 		expect(spectrumPosition("unknown")).toBe("unknown");
 		expect(spectrumPosition("not-a-class")).toBe("unknown");
 	});
-	it("the AI-assisted flag moves digital work, and only digital work", () => {
+	it("instructions written by AI move digital work to Hybrid, and only digital work", () => {
 		expect(spectrumPosition("algorithmicMedia", { aiAssisted: true })).toBe(
-			"assisted",
+			"hybrid",
 		);
 		expect(spectrumPosition("digitalCreation", { aiAssisted: true })).toBe(
-			"assisted",
+			"hybrid",
 		);
+		expect(spectrumPosition("algorithmicMedia")).toBe("digital");
 		expect(spectrumPosition("digitalCapture", { aiAssisted: true })).toBe(
 			"captured",
 		);
@@ -149,7 +189,7 @@ describe("spectrumPosition", () => {
 		).toBe("synthetic");
 		expect(
 			describeOrigin({ originClass: "algorithmicMedia", aiAssisted: true }),
-		).toBe("Rendered from code, AI-assisted");
+		).toBe("Rendered from code, instructions written by AI");
 		expect(
 			describeOrigin({ originClass: "digitalCapture", aiAssisted: true }),
 		).toBe("Captured");
@@ -167,6 +207,23 @@ describe("compositeClassFor", () => {
 		expect(compositeClassFor(["captured", "assisted"])).toBe("composite");
 		expect(compositeClassFor(["captured", "unknown"])).toBe("composite");
 		expect(compositeClassFor([])).toBe("composite");
+	});
+});
+
+describe("compositePosition", () => {
+	it("gives a finished edit the origin of what is in it (D88)", () => {
+		expect(compositePosition(["captured"])).toBe("captured");
+		expect(compositePosition(["captured", "digital"])).toBe("digital");
+		expect(compositePosition(["captured", "digital", "assisted"])).toBe(
+			"assisted",
+		);
+		expect(compositePosition(["captured", "hybrid"])).toBe("hybrid");
+		// A generated piece beside real ones is human and generative-AI work.
+		expect(compositePosition(["captured", "synthetic"])).toBe("hybrid");
+		expect(compositePosition(["synthetic", "unknown"])).toBe("hybrid");
+		// Without generative AI known, a piece of unknown origin decides it.
+		expect(compositePosition(["captured", "unknown"])).toBe("unknown");
+		expect(compositePosition([])).toBe("unknown");
 	});
 });
 

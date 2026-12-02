@@ -1,0 +1,111 @@
+import { describe, it, expect } from "vitest";
+import type { DatabaseSync } from "node:sqlite";
+import { createRow, editRow } from "../../src/catalog/edit.ts";
+import { compositionClass } from "../../src/catalog/composition.ts";
+import { assetRecord, listAssets } from "../../src/catalog/read.ts";
+import { finishRun, startRun } from "../../src/catalog/runs.ts";
+import { PERSON, TEST_TOOL, sha } from "../helpers/catalog.ts";
+import { catalogsForTests } from "../helpers/catalog-tests.ts";
+
+const { sample } = catalogsForTests();
+const FILM = 4; // the sample's finished film; its current bytes are sha("d")
+const AT = "2026-12-02T12:00:00.000Z";
+
+/** Import a newer timeline of the film whose cut plays these positions. */
+function cutOf(db: DatabaseSync, ...positions: string[][]) {
+	const run = startRun(db, { kind: "timeline", tool: TEST_TOOL, now: AT });
+	createRow(
+		db,
+		"timelines",
+		{
+			content_sha256: sha("d"),
+			format: "xmeml",
+			file_name: "film.xml",
+			file_sha256: sha("9"),
+			sequence_name: "Film v2",
+			timebase: 25,
+			fps: 25,
+			duration_frames: 2500,
+			breakdown: JSON.stringify({
+				composition: {
+					picture: {
+						intervals: positions.map((p, i) => ({
+							startSeconds: i,
+							endSeconds: i + 1,
+							positions: p,
+						})),
+					},
+				},
+			}),
+			imported_at: AT,
+		},
+		{
+			actor: { kind: "tool", name: "provenancetracker 0.3.0", runId: run },
+			now: AT,
+		},
+	);
+	finishRun(db, run, { outcome: "ok", now: AT });
+}
+
+const originOfFilm = (db: DatabaseSync) => ({
+	listed: listAssets(db, { outputs: true }).assets[0].origin,
+	record: assetRecord(db, FILM)?.origin,
+});
+
+describe("a finished edit's origin (D88)", () => {
+	it("comes from its cut when the tracker calls it a plain composite", () => {
+		const db = sample();
+		const tool = {
+			actor: { kind: "tool" as const, name: "provenancetracker 0.3.0" },
+			now: AT,
+		};
+		editRow(db, "assets", FILM, { origin_class: "composite" }, tool);
+
+		// Footage and a title card: no generative AI anywhere in it.
+		cutOf(db, ["captured"], ["captured", "digital"]);
+		expect(compositionClass(db, sha("d"))).toBe("composite");
+		expect(originOfFilm(db)).toEqual({ listed: "digital", record: "digital" });
+
+		// A shot of unknown origin: nothing can say there is no AI in it.
+		cutOf(db, ["captured"], ["unknown"]);
+		expect(compositionClass(db, sha("d"))).toBe("composite");
+		expect(originOfFilm(db)).toEqual({ listed: "unknown", record: "unknown" });
+
+		// A generated shot makes it human and generative-AI work.
+		cutOf(db, ["captured"], ["synthetic"]);
+		expect(compositionClass(db, sha("d"))).toBe("compositeSynthetic");
+	});
+
+	it("follows its class once a person has confirmed it, and for any other class", () => {
+		const db = sample();
+		cutOf(db, ["captured"], ["digital"]);
+		// The sample film is an edit with generative AI: its class says so.
+		expect(originOfFilm(db)).toEqual({ listed: "hybrid", record: "hybrid" });
+		editRow(
+			db,
+			"assets",
+			FILM,
+			{ origin_class: "composite", origin_class_confirmed: true },
+			PERSON,
+		);
+		// A person's "composite" is IPTC's: it may or may not hold generative AI.
+		expect(originOfFilm(db)).toEqual({ listed: "unknown", record: "unknown" });
+	});
+
+	it("is a source asset's class position, moved to Hybrid when an AI wrote its instructions", () => {
+		const db = sample();
+		const origin = (id: number) =>
+			listAssets(db).assets.find((a) => a.id === id)?.origin;
+		expect(origin(1)).toBe("captured");
+		expect(origin(3)).toBe("synthetic");
+		editRow(
+			db,
+			"assets",
+			3,
+			{ origin_class: "algorithmicMedia", ai_assisted: true },
+			PERSON,
+		);
+		expect(origin(3)).toBe("hybrid");
+		expect(assetRecord(db, 3)?.origin).toBe("hybrid");
+	});
+});

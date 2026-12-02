@@ -175,7 +175,7 @@ describe("composeLanes spectrum positions", () => {
 		expect(p.mixed.frames).toBe(0);
 		expect(p.byPosition.captured.frames).toBe(100);
 	});
-	it("a title made in the editor is digital work; the AI-assisted flag moves a rendered graphic", () => {
+	it("a title made in the editor is digital work; a graphic whose code an AI wrote is hybrid", () => {
 		const p = composeLanes(
 			[
 				seg({
@@ -209,7 +209,7 @@ describe("composeLanes spectrum positions", () => {
 		expect(p.intervals.map((iv) => iv.positions.join("+"))).toEqual([
 			"digital+captured",
 			"digital+captured",
-			"assisted+captured",
+			"hybrid+captured",
 		]);
 		expect(p.intervals[0].layers[0]).toMatchObject({
 			originClass: "digitalCreation",
@@ -218,10 +218,10 @@ describe("composeLanes spectrum positions", () => {
 		expect(p.intervals[2].layers[0]).toMatchObject({
 			originClass: "algorithmicMedia",
 			aiAssisted: true,
-			position: "assisted",
+			position: "hybrid",
 		});
 		expect(p.mixed.combos["captured+digital"].frames).toBe(200);
-		expect(p.mixed.combos["assisted+captured"].frames).toBe(100);
+		expect(p.mixed.combos["captured+hybrid"].frames).toBe(100);
 	});
 });
 
@@ -365,10 +365,10 @@ describe("composeLanes from the parsed sample", () => {
 			positions: ["digital", "captured"],
 		});
 		expect(lt.layers.map((l) => l.trackIndex)).toEqual([2, 1]);
-		// Overlay 05 (rendered, AI-assisted, weak match) over the unmatched renamed clip from 350.
+		// Overlay 05 (rendered from code an AI wrote, weak match) over the unmatched renamed clip from 350.
 		expect(intervalAt(p, 360 / t.sequence.fps)).toMatchObject({
 			state: "mixed",
-			positions: ["assisted", "unknown"],
+			positions: ["hybrid", "unknown"],
 		});
 		expect(p.gap.frames).toBe(60);
 		expect(c.audio.byPosition.captured.frames).toBe(100);

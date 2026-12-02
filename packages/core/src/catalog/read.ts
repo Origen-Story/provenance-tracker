@@ -13,6 +13,7 @@ import { ORIGIN_CLASS_DEFS, POSITIONS } from "../origin-vocabulary.js";
 import { readIdentity } from "../manifest/identity.ts";
 import { interpretReport } from "../manifest/verify.js";
 import { publicationOf } from "./publications.ts";
+import { originOf } from "./composition.ts";
 
 /** The identity a stored reading shows, by name and verdict (D55). */
 function identityOf(
@@ -130,6 +131,8 @@ export interface AssetSummary {
 	originClassConfirmed: boolean;
 	isOutput: boolean;
 	aiAssisted: boolean;
+	/** Its origin, its place on the spectrum (composition.ts originOf): what its colour shows. */
+	origin: string;
 	/** Its current file: the newest of its own versions (not a signed copy) with a place. */
 	file: (FilePlace & { sha256: string; size: number }) | null;
 	versions: number;
@@ -142,8 +145,9 @@ export interface AssetFilter {
 	originClass?: string;
 	/**
 	 * A spectrum position (origin-vocabulary.js POSITIONS): every class in it,
-	 * with a digital class marked AI-assisted counted as assisted, as the
-	 * badges show it.
+	 * with a digital class whose instructions an AI wrote counted as hybrid
+	 * (D88). By class: a finished edit the tracker calls `composite` is found
+	 * under unknown, though its badge shows the origin its cut gives it.
 	 */
 	position?: string;
 	outputs?: boolean;
@@ -200,8 +204,8 @@ function positionClause(position: string): { sql: string; params: string[] } {
 			sql: `(a.origin_class IN (${list(digital)}) AND a.ai_assisted = 0)`,
 			params: digital,
 		};
-	if (position === "assisted") {
-		const own = codesAt("assisted");
+	if (position === "hybrid") {
+		const own = codesAt("hybrid");
 		return {
 			sql: `(a.origin_class IN (${list(own)}) OR (a.origin_class IN (${list(digital)}) AND a.ai_assisted = 1))`,
 			params: [...own, ...digital],
@@ -297,6 +301,13 @@ export function listAssets(
 				originClassConfirmed: bool(a.origin_class_confirmed),
 				isOutput: bool(a.is_output),
 				aiAssisted: bool(a.ai_assisted),
+				origin: originOf(db, {
+					originClass: a.origin_class as string,
+					aiAssisted: bool(a.ai_assisted),
+					isOutput: bool(a.is_output),
+					originClassConfirmed: bool(a.origin_class_confirmed),
+					sha256: file?.sha256 ?? null,
+				}),
 				file,
 				versions: a.versions as number,
 				updatedAt: a.updated_at as string,
@@ -362,6 +373,8 @@ export interface AssetRecord {
 	id: number;
 	/** The asset's editable fields (catalog/fields.ts), as their logical values. */
 	fields: Record<string, unknown>;
+	/** Its origin, its place on the spectrum (composition.ts originOf): what its colour shows. */
+	origin: string;
 	createdAt: string;
 	updatedAt: string;
 	contents: Array<{
@@ -541,9 +554,17 @@ export function assetRecord(
 			note: r.note as string,
 		};
 	});
+	const current = db.prepare(CURRENT_FILE).get(id) as Row | undefined;
 	return {
 		id,
 		fields: fieldsOf("assets", a),
+		origin: originOf(db, {
+			originClass: a.origin_class as string,
+			aiAssisted: bool(a.ai_assisted),
+			isOutput: bool(a.is_output),
+			originClassConfirmed: bool(a.origin_class_confirmed),
+			sha256: (current?.sha256 as string | undefined) ?? null,
+		}),
 		createdAt: a.created_at as string,
 		updatedAt: a.updated_at as string,
 		contents,

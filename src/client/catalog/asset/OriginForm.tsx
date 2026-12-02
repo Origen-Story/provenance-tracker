@@ -1,4 +1,4 @@
-// How the asset was made: its origin class, whether a person has checked
+// How the asset was made: its source type, whether a person has checked
 // it, and why. Classify proposes a class from what it reads in the file; a
 // class a person sets is theirs and classify leaves it alone.
 
@@ -93,12 +93,12 @@ export default function OriginForm({
 				</span>
 			</div>
 			<Select
-				label="Origin class"
+				label="Source type"
 				value={draft.origin_class}
 				onChange={(v) => {
 					set("origin_class")(v);
 					if (v !== recorded.origin_class) set("origin_class_confirmed")(true);
-					// "AI-assisted" means something only for digital work, and its box
+					// "Instructions written by AI" means something only for digital work, and its box
 					// is hidden for any other class; a tick left behind would be refused.
 					if (
 						(originClassDef(v) as { position?: string })?.position !== "digital"
@@ -110,27 +110,27 @@ export default function OriginForm({
 			{def.desc && <p className="text-xs text-text-secondary">{def.desc}</p>}
 			{def.position === "digital" && (
 				<Checkbox
-					label="AI-assisted"
+					label="Instructions written by AI"
 					checked={draft.ai_assisted}
 					onChange={set("ai_assisted")}
-					hint="Made by a person with some help from a model, such as generative fill on part of it."
+					hint="An AI model wrote the code or design file an ordinary program drew, such as motion graphics coded with an AI assistant. Puts it under Hybrid. Generative fill on part of a picture is a source type of its own: Edited with generative AI."
 				/>
 			)}
 			<Checkbox
-				label="I have checked this class"
+				label="I have checked the source type"
 				checked={draft.origin_class_confirmed}
 				onChange={set("origin_class_confirmed")}
 				hint="Unchecked classes show dashed, as a proposal."
 			/>
 			<TextArea
-				label="Reason for the class"
+				label="Reason for the source type"
 				value={draft.origin_class_note}
 				onChange={set("origin_class_note")}
 				rows={2}
 			/>
 			{ingredients.length > 0 && (
 				<p className="text-xs text-text-secondary">
-					Made from material of these classes: {ingredients.join(", ")}
+					Made from material of these source types: {ingredients.join(", ")}
 				</p>
 			)}
 		</Card>

@@ -66,6 +66,7 @@ export default function OutputsList() {
 										originClass={a.originClass}
 										confirmed={a.originClassConfirmed}
 										aiAssisted={a.aiAssisted}
+										origin={a.origin}
 									/>
 									<span className="ml-auto text-xs text-text-secondary">
 										changed {when(a.updatedAt)}

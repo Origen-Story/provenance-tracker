@@ -6,14 +6,17 @@
 // when a file is read or signed. `unknown` is the tracker's own value for "no
 // claim". See docs/vocabulary.md for the definitions.
 //
-// Three facts are attributes of an asset, not classes:
+// Two facts are attributes of an asset, not classes:
 //   signed by      who vouches for the file (device, tool, creator, nobody)
-//   from an archive  the asset's type is `archival`
-//   AI-assisted    an AI model wrote the instructions (code, a design file)
-//                  and an ordinary program made the pixels
+//   ai_assisted    an AI model wrote the instructions (code, a design file)
+//                  and an ordinary program made the pixels; shown as
+//                  "instructions written by AI"
 //
-// Colour follows the spectrum position, not the class: how much generative AI
-// is in the material. Several classes share a position.
+// The origin spectrum measures one thing: generative AI in what you see or
+// hear (D88). Colour follows an asset's place on it, its origin, not its
+// class; several classes share a position. The position ids are stable,
+// because published exports and signed statements carry them: `assisted` is
+// shown as Enhanced, `hybrid` as Hybrid and `synthetic` as Generative AI.
 
 export const IPTC_BASE = "http://cv.iptc.org/newscodes/digitalsourcetype/";
 
@@ -21,39 +24,39 @@ export const IPTC_BASE = "http://cv.iptc.org/newscodes/digitalsourcetype/";
 export const POSITIONS = [
 	{
 		id: "captured",
-		label: "Camera-captured",
-		long: "Camera-captured only",
-		desc: "Recorded from real life by a camera, a microphone or a scanner. No generative AI.",
+		label: "Captured",
+		long: "Captured from real life",
+		desc: "Recorded from real life by a camera, a microphone or a scanner, and edited, if at all, without generative AI.",
 	},
 	{
 		id: "digital",
-		label: "Digital, no AI",
-		long: "Digital, no AI",
-		desc: "Made or recorded on a computer without a generative model: titles, graphics, screen recordings.",
+		label: "Digital, no generative AI",
+		long: "Digital, no generative AI",
+		desc: "Made on a computer without a generative model: titles, graphics, screen recordings, charts.",
 	},
 	{
 		id: "assisted",
-		label: "AI-assisted",
-		long: "AI-assisted adjustments",
-		desc: "A model helped, but did not invent the content: an upscale or clean-up, or code an AI wrote that an ordinary program rendered.",
+		label: "Enhanced",
+		long: "Enhanced by an algorithm",
+		desc: "Sharpened, denoised, upscaled or restored by an algorithm without changing what it shows. A model that invents detail makes it a generative edit, which is Hybrid.",
 	},
 	{
 		id: "hybrid",
 		label: "Hybrid",
-		long: "Hybrid generated elements",
-		desc: "Real and generated material in one asset: a generative edit, or a composite that includes AI.",
+		long: "Hybrid: human and generative AI",
+		desc: "Human and generative-AI work in one asset: a composite with an AI-generated piece, a generative edit, or graphics whose code an AI wrote.",
 	},
 	{
 		id: "synthetic",
-		label: "Fully synthetic",
-		long: "Fully synthetic",
+		label: "Generative AI",
+		long: "Made by generative AI",
 		desc: "Made by a generative model.",
 	},
 	{
 		id: "unknown",
 		label: "Unknown",
-		long: "Not on the spectrum yet",
-		desc: "Nothing reliable says how this was made.",
+		long: "Not known yet",
+		desc: "Nothing reliable says whether generative AI is in it.",
 	},
 ];
 
@@ -115,11 +118,11 @@ export const ORIGIN_CLASS_DEFS = [
 	},
 	{
 		code: "algorithmicallyEnhanced",
-		label: "AI-enhanced",
-		short: "AI-enhanced",
+		label: "Enhanced",
+		short: "Enhanced",
 		position: "assisted",
 		picker: true,
-		desc: "Upscaled, restored or cleaned by an algorithm without changing what it shows.",
+		desc: "Sharpened, denoised, upscaled or restored by an algorithm without changing what it shows. One that invents detail with a generative model is an edit with generative AI.",
 	},
 	{
 		code: "compositeWithTrainedAlgorithmicMedia",
@@ -141,7 +144,7 @@ export const ORIGIN_CLASS_DEFS = [
 		code: "composite",
 		label: "Composite",
 		short: "Composite",
-		position: "hybrid",
+		position: "unknown",
 		desc: "Several pieces put together; nothing says whether any is AI-generated.",
 	},
 	{
@@ -180,9 +183,9 @@ export const ORIGIN_CLASS_DEFS = [
 		code: "virtualRecording",
 		label: "Virtual event recording",
 		short: "Call recording",
-		position: "digital",
+		position: "unknown",
 		picker: true,
-		desc: "A recording of a video call, webinar or stream.",
+		desc: "A recording of a video call, webinar or stream. IPTC allows generative AI in one, so its origin is unknown until a person says.",
 	},
 	{
 		code: "dataDrivenMedia",
@@ -282,20 +285,21 @@ export function knownSourceTypeUri(value) {
 }
 
 /**
- * Where an asset sits on the spectrum. The AI-assisted flag moves digital
- * work with no AI in its pixels to the AI-assisted position; it changes
- * nothing else, because a capture or a generated clip is already placed by
- * what its pixels are.
+ * Where an asset sits on the spectrum, its origin. The ai_assisted flag
+ * moves digital work to Hybrid: no generative model drew the pixels, but one
+ * wrote the instructions that decided them (D88). It changes nothing else,
+ * because a capture or a generated clip is already placed by what it is.
  */
 export function spectrumPosition(code, { aiAssisted = false } = {}) {
 	const position = originClassDef(code).position;
-	return position === "digital" && aiAssisted ? "assisted" : position;
+	return position === "digital" && aiAssisted ? "hybrid" : position;
 }
 
 /**
  * The class of a finished edit, from the spectrum positions of what is in it:
- * all captures is a camera-only composite, anything generated or hybrid makes
- * it a composite with AI, and otherwise the mix is left unqualified.
+ * anything generated or hybrid makes it a composite with AI, all captures a
+ * camera-only composite, and otherwise the mix is left unqualified: IPTC has
+ * no term for a mix without generative AI that is not all captures.
  */
 export function compositeClassFor(positions) {
 	const set = new Set((positions || []).filter(Boolean));
@@ -305,11 +309,30 @@ export function compositeClassFor(positions) {
 	return "composite";
 }
 
+/**
+ * The origin of a finished edit, from what is in it (D88). Its class alone
+ * cannot say: IPTC's `composite` may or may not hold generative AI, but the
+ * tracker knows its pieces. Any generated or hybrid piece makes it Hybrid;
+ * a piece of unknown origin leaves it Unknown; otherwise it is the furthest
+ * position among its pieces: Captured, Digital or Enhanced.
+ */
+export function compositePosition(positions) {
+	const set = new Set((positions || []).filter(Boolean));
+	if (set.has("synthetic") || set.has("hybrid")) return "hybrid";
+	if (set.size === 0 || set.has("unknown")) return "unknown";
+	if (set.has("assisted")) return "assisted";
+	if (set.has("digital")) return "digital";
+	return "captured";
+}
+
+/** What the ai_assisted flag is called where an asset's origin is shown. */
+export const AI_ASSISTED_LABEL = "instructions written by AI";
+
 // Label for a class as shown on a badge, with its attributes.
 export function describeOrigin({ originClass, aiAssisted = false } = {}) {
 	const def = originClassDef(originClass);
 	return aiAssisted && def.position === "digital"
-		? `${def.label}, AI-assisted`
+		? `${def.label}, ${AI_ASSISTED_LABEL}`
 		: def.label;
 }
 

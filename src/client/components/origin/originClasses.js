@@ -13,6 +13,7 @@ import {
 	positionDef,
 	spectrumPosition,
 	describeOrigin,
+	AI_ASSISTED_LABEL,
 	SIGNED_BY_LABELS,
 	UNVERIFIED_SIGNER,
 } from "@provenancetracker/core/origin-vocabulary.js";
@@ -31,10 +32,14 @@ export {
 export const positionColor = (position) =>
 	`var(--pt-origin-${positionDef(position).id})`;
 
-// Everything a badge or a row needs to show an asset's origin.
-export function originInfo({ originClass, aiAssisted = false } = {}) {
+// Everything a badge or a row needs to show an asset's origin. `origin` is
+// the position the server worked out when it knows better than the class
+// (a finished edit, from its cut: catalog/composition.ts originOf).
+export function originInfo({ originClass, aiAssisted = false, origin } = {}) {
 	const def = originClassDef(originClass);
-	const position = spectrumPosition(def.code, { aiAssisted });
+	const position = origin
+		? positionDef(origin).id
+		: spectrumPosition(def.code, { aiAssisted });
 	const assisted = aiAssisted && def.position === "digital";
 	return {
 		...def,
@@ -42,10 +47,12 @@ export function originInfo({ originClass, aiAssisted = false } = {}) {
 		positionLabel: positionDef(position).label,
 		color: positionColor(position),
 		label: describeOrigin({ originClass: def.code, aiAssisted }),
-		short: assisted ? `${def.short} · AI-assisted` : def.short,
+		short: assisted ? `${def.short} · AI-written` : def.short,
 		aiAssisted: assisted,
 	};
 }
+
+export { AI_ASSISTED_LABEL };
 
 // Inline style for a pill in a position's colour: a tinted fill, a firmer
 // border, and text pulled toward the theme's heading colour so it reads on

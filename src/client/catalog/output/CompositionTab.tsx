@@ -123,7 +123,7 @@ function ImportTimeline({
 				file it uses is matched to this project's assets by path, by its bytes
 				and by name.
 				{again &&
-					" The new import becomes the one the composition and signing use; the earlier one stays in the record. A class you gave a clip in the previous import is given to the same clip in the new one (same track kind, name and asset); check the clips below afterwards."}
+					" The new import becomes the one the composition and signing use; the earlier one stays in the record. A source type you gave a clip in the previous import is given to the same clip in the new one (same track kind, name and asset); check the clips below afterwards."}
 			</p>
 			<div className="flex flex-wrap items-center gap-3">
 				{/* The browser's own file input is easy to miss; a button opens it. */}
@@ -333,8 +333,8 @@ function Sources({
 	return (
 		<Card className="space-y-3">
 			<p className="text-xs text-text-secondary">
-				Every clip of a file follows that file's match. A file's class is its
-				asset's: set it on the asset's page, and every edit that uses it
+				Every clip of a file follows that file's match. A file's source type is
+				its asset's: set it on the asset's page, and every edit that uses it
 				follows.
 			</p>
 			<table className="w-full text-xs">
@@ -345,7 +345,7 @@ function Sources({
 						<th className="pb-1 pr-2 font-medium">
 							Asset, and how it was matched
 						</th>
-						<th className="pb-1 font-medium">Class</th>
+						<th className="pb-1 font-medium">Source type</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -370,7 +370,8 @@ function Sources({
 						)
 						.join("; ")}
 					. Titles and generators made in the editor count as human-made; a
-					nested sequence counts as unknown unless its clips are given a class.
+					nested sequence counts as unknown unless its clips are given a source
+					type.
 				</p>
 			)}
 		</Card>
@@ -494,8 +495,8 @@ function Clips({
 		<Card className="space-y-2">
 			<div className="flex items-center justify-between gap-4">
 				<p className="text-xs text-text-secondary">
-					A class set here is for that one clip alone, say a shot an effect
-					changed. Leave it to follow its file's asset otherwise.
+					A source type set here is for that one clip alone, say a shot an
+					effect changed. Leave it to follow its file's asset otherwise.
 				</p>
 				<Checkbox
 					label="Show sound clips"
@@ -509,7 +510,7 @@ function Clips({
 						<th className="pb-1 pr-2 font-medium">Track</th>
 						<th className="pb-1 pr-2 font-medium">Time</th>
 						<th className="pb-1 pr-2 font-medium">Clip</th>
-						<th className="pb-1 font-medium">Class</th>
+						<th className="pb-1 font-medium">Source type</th>
 					</tr>
 				</thead>
 				<tbody>

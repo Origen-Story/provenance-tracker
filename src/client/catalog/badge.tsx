@@ -9,6 +9,8 @@ export interface OriginBadgeProps {
 	originClass: string;
 	confirmed?: boolean;
 	aiAssisted?: boolean;
+	/** The asset's origin as the server worked it out (AssetSummary.origin). */
+	origin?: string;
 	note?: string;
 	signedBy?: string;
 	signerName?: string;

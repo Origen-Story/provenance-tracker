@@ -212,6 +212,8 @@ export interface AssetSummary {
 	originClassConfirmed: boolean;
 	isOutput: boolean;
 	aiAssisted: boolean;
+	/** Its place on the origin spectrum, what its colour shows (catalog/composition.ts originOf). */
+	origin: string;
 	file: (FilePlace & { sha256: string; size: number }) | null;
 	versions: number;
 	updatedAt: string;
@@ -276,6 +278,8 @@ export interface Relationship {
 export interface AssetRecord {
 	id: number;
 	fields: Record<string, unknown>;
+	/** Its place on the origin spectrum, what its colour shows (catalog/composition.ts originOf). */
+	origin: string;
 	createdAt: string;
 	updatedAt: string;
 	contents: Array<{

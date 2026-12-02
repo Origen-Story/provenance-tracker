@@ -1,24 +1,39 @@
-// Small pieces the new pages share, in the app's own look (app.css tokens).
+// Small pieces the pages share, in the app's look (app.css tokens). The rules
+// they keep: one filled button per area (the main action); a disabled button
+// stays readable and, given a reason, says why when pressed; a clickable card
+// has a border, a chevron and a hover state, an information panel is flat grey.
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router";
 
 export function PageTitle({
 	title,
 	description,
+	actions,
 }: {
 	title: string;
 	description?: ReactNode;
+	/** The page's main action, at the right of the title. */
+	actions?: ReactNode;
 }) {
 	return (
-		<div className="mb-6">
-			<h2 className="text-2xl font-bold text-text-primary">{title}</h2>
-			{description && (
-				<p className="text-sm text-text-secondary mt-1">{description}</p>
-			)}
+		<div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+			<div className="min-w-0">
+				<h1 className="text-[2.25rem] leading-tight text-text-primary">
+					{title}
+				</h1>
+				{description && (
+					<p className="text-[15px] text-text-secondary mt-1.5">
+						{description}
+					</p>
+				)}
+			</div>
+			{actions && <div className="flex gap-3">{actions}</div>}
 		</div>
 	);
 }
 
+/** A white panel with a border: a form or a list you work in. */
 export function Card({
 	children,
 	className = "",
@@ -28,10 +43,67 @@ export function Card({
 }) {
 	return (
 		<div
-			className={`bg-card-bg border border-border rounded-lg p-4 ${className}`}
+			className={`bg-card-bg border border-border rounded-xl p-5 ${className}`}
 		>
 			{children}
 		</div>
+	);
+}
+
+/** Flat grey, no border: information only, nothing in it to click. */
+export function InfoPanel({
+	children,
+	className = "",
+}: {
+	children: ReactNode;
+	className?: string;
+}) {
+	return (
+		<div className={`bg-info-bg rounded-xl p-5 ${className}`}>{children}</div>
+	);
+}
+
+export function Chevron({ className = "" }: { className?: string }) {
+	return (
+		<svg
+			width="20"
+			height="20"
+			viewBox="0 0 22 22"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			aria-hidden="true"
+			className={`text-accent shrink-0 ${className}`}
+		>
+			<path d="M8 5l6 6-6 6" />
+		</svg>
+	);
+}
+
+/** A card that goes somewhere: bordered, a chevron, blue edge on hover. */
+export function CardLink({
+	to,
+	children,
+	className = "",
+	tone,
+}: {
+	to: string;
+	children: ReactNode;
+	className?: string;
+	/** "attention": an amber edge, for a card that asks for work. */
+	tone?: "attention";
+}) {
+	const edge =
+		tone === "attention"
+			? "border-unsaved bg-unsaved/5"
+			: "border-border-strong/60 bg-card-bg";
+	return (
+		<Link
+			to={to}
+			className={`block no-underline text-text-primary hover:text-text-primary border rounded-xl transition-[border-color,transform] duration-150 hover:border-accent hover:-translate-y-px ${edge} ${className}`}
+		>
+			{children}
+		</Link>
 	);
 }
 
@@ -41,7 +113,7 @@ export function Problem({ error }: { error: unknown }) {
 	return (
 		<p
 			role="alert"
-			className="text-sm text-danger bg-danger/10 border border-danger/30 rounded px-3 py-2"
+			className="text-sm text-danger bg-danger/10 border border-danger/30 rounded-lg px-3 py-2"
 		>
 			{error instanceof Error ? error.message : String(error)}
 		</p>
@@ -52,15 +124,40 @@ export function Loading() {
 	return <p className="text-text-secondary text-sm">Loading…</p>;
 }
 
-/** A small label: ok in green, anything else in the muted or warning colour. */
+/** A small label: ok in green, anything else in the warning colour. */
 export function Status({ ok, children }: { ok: boolean; children: ReactNode }) {
 	return (
 		<span
-			className={`text-xs px-2 py-0.5 rounded-full ${ok ? "bg-accent/15 text-accent" : "bg-warning/15 text-warning"}`}
+			className={`text-xs font-semibold px-2 py-0.5 rounded-full ${ok ? "bg-success/12 text-success" : "bg-warning/12 text-warning"}`}
 		>
 			{children}
 		</span>
 	);
+}
+
+export type ButtonVariant = "primary" | "secondary" | "danger" | "quiet";
+
+const BUTTON_BASE =
+	"inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap no-underline transition-colors";
+const BUTTON_SIZE = { md: "h-10 px-4 text-sm", sm: "h-8 px-3 text-[13px]" };
+const BUTTON_VARIANT: Record<ButtonVariant, string> = {
+	primary:
+		"bg-accent text-white border border-accent hover:bg-accent-hover hover:border-accent-hover hover:text-white",
+	secondary:
+		"bg-card-bg text-text-primary border border-border-strong hover:border-text-primary hover:text-text-primary",
+	danger:
+		"bg-card-bg text-danger border border-danger hover:bg-danger hover:text-white",
+	quiet: "text-accent border border-transparent hover:text-accent-hover",
+};
+// Not ready yet: still readable, with a dashed edge so it reads as waiting.
+const BUTTON_WAITING =
+	"bg-info-bg text-text-secondary border border-dashed border-border-strong cursor-not-allowed";
+
+export function buttonClass(
+	variant: ButtonVariant = "secondary",
+	size: "md" | "sm" = "md",
+) {
+	return `${BUTTON_BASE} ${BUTTON_SIZE[size]} ${BUTTON_VARIANT[variant]}`;
 }
 
 export function Button({
@@ -69,28 +166,67 @@ export function Button({
 	type = "button",
 	disabled,
 	quiet,
+	variant,
+	size = "md",
+	why,
+	label,
 }: {
 	children: ReactNode;
 	onClick?: () => void;
 	type?: "button" | "submit";
 	disabled?: boolean;
+	/** Older name for variant="quiet". */
 	quiet?: boolean;
+	/** Default: primary for a form's submit button, else secondary. */
+	variant?: ButtonVariant;
+	size?: "md" | "sm";
+	/** While disabled: what is missing, said when the button is pressed. */
+	why?: string;
+	/** An accessible name, for a button whose text alone is unclear. */
+	label?: string;
 }) {
+	const [asked, setAsked] = useState(false);
+	const v: ButtonVariant =
+		variant ?? (quiet ? "quiet" : type === "submit" ? "primary" : "secondary");
+	const look = disabled
+		? `${BUTTON_BASE} ${BUTTON_SIZE[size]} ${v === "quiet" ? "text-text-secondary border border-transparent cursor-not-allowed" : BUTTON_WAITING}`
+		: buttonClass(v, size);
+	if (disabled && why) {
+		// Focusable and pressable, so pressing it can say what is missing.
+		return (
+			<span className="inline-flex flex-wrap items-center gap-3">
+				<button
+					type="button"
+					aria-disabled="true"
+					aria-label={label}
+					onClick={() => setAsked(true)}
+					className={look}
+				>
+					{children}
+				</button>
+				{asked && (
+					<span role="status" className="text-sm text-warning">
+						{why}
+					</span>
+				)}
+			</span>
+		);
+	}
 	return (
 		<button
 			type={type}
 			onClick={onClick}
 			disabled={disabled}
-			className={
-				quiet
-					? "text-sm text-text-secondary hover:text-text-primary px-3 py-1.5 border border-border rounded transition-colors disabled:opacity-50"
-					: "text-sm text-accent hover:text-accent-hover px-3 py-1.5 border border-accent/30 hover:border-accent rounded transition-colors disabled:opacity-50"
-			}
+			aria-label={label}
+			className={look}
 		>
 			{children}
 		</button>
 	);
 }
+
+const FIELD =
+	"w-full bg-card-bg border border-border-strong rounded-lg px-3 text-sm text-text-primary";
 
 export function TextField({
 	label,
@@ -98,24 +234,31 @@ export function TextField({
 	onChange,
 	placeholder,
 	hint,
+	mono,
 }: {
 	label: string;
 	value: string;
 	onChange: (v: string) => void;
 	placeholder?: string;
 	hint?: string;
+	/** Paths, addresses and other text read character by character. */
+	mono?: boolean;
 }) {
 	return (
 		<label className="block">
-			<span className="block text-sm text-text-primary mb-1">{label}</span>
+			<span className="block text-sm font-semibold text-text-primary mb-1.5">
+				{label}
+			</span>
 			<input
 				value={value}
 				onChange={(e) => onChange(e.target.value)}
 				placeholder={placeholder}
-				className="w-full bg-app-bg border border-border rounded px-3 py-1.5 text-sm text-text-primary"
+				className={`${FIELD} h-10 ${mono ? "font-mono text-[13px]" : ""}`}
 			/>
 			{hint && (
-				<span className="block text-xs text-text-secondary mt-1">{hint}</span>
+				<span className="block text-[13px] text-text-secondary mt-1.5">
+					{hint}
+				</span>
 			)}
 		</label>
 	);
@@ -145,15 +288,19 @@ export function TextArea({
 }) {
 	return (
 		<label className="block">
-			<span className="block text-sm text-text-primary mb-1">{label}</span>
+			<span className="block text-sm font-semibold text-text-primary mb-1.5">
+				{label}
+			</span>
 			<textarea
 				value={value}
 				rows={rows}
 				onChange={(e) => onChange(e.target.value)}
-				className="w-full bg-app-bg border border-border rounded px-3 py-1.5 text-sm text-text-primary"
+				className={`${FIELD} py-2 leading-relaxed`}
 			/>
 			{hint && (
-				<span className="block text-xs text-text-secondary mt-1">{hint}</span>
+				<span className="block text-[13px] text-text-secondary mt-1.5">
+					{hint}
+				</span>
 			)}
 		</label>
 	);
@@ -178,11 +325,13 @@ export function Select({
 	);
 	return (
 		<label className="block">
-			<span className="block text-sm text-text-primary mb-1">{label}</span>
+			<span className="block text-sm font-semibold text-text-primary mb-1.5">
+				{label}
+			</span>
 			<select
 				value={value}
 				onChange={(e) => onChange(e.target.value)}
-				className="w-full bg-app-bg border border-border rounded px-3 py-1.5 text-sm text-text-primary"
+				className={`${FIELD} h-10`}
 			>
 				{groups.length === 1
 					? options.map(item)
@@ -208,17 +357,19 @@ export function Checkbox({
 	hint?: string;
 }) {
 	return (
-		<label className="flex items-start gap-2 text-sm text-text-primary">
+		<label className="flex items-start gap-2.5 text-sm text-text-primary cursor-pointer">
 			<input
 				type="checkbox"
 				checked={checked}
 				onChange={(e) => onChange(e.target.checked)}
-				className="mt-0.5"
+				className="mt-0.5 size-4 accent-accent"
 			/>
 			<span>
-				{label}
+				<span className="font-semibold">{label}</span>
 				{hint && (
-					<span className="block text-xs text-text-secondary">{hint}</span>
+					<span className="block text-[13px] text-text-secondary mt-0.5">
+						{hint}
+					</span>
 				)}
 			</span>
 		</label>
@@ -237,8 +388,8 @@ export function Section({
 }) {
 	return (
 		<section>
-			<div className="flex items-center justify-between mb-2">
-				<h3 className="font-medium text-text-primary">{title}</h3>
+			<div className="flex items-center justify-between mb-3">
+				<h2 className="text-lg text-text-primary">{title}</h2>
 				{aside}
 			</div>
 			{children}
@@ -248,8 +399,8 @@ export function Section({
 
 /**
  * A form's save controls, kept in view at the top of the window while the
- * form is scrolled through: what is unsaved, an optional reason, Save, Undo.
- * It sits first in a Card and spans its width.
+ * form is scrolled through: what is unsaved, an optional reason, Save, Discard.
+ * Unsaved changes turn it amber. It sits first in a Card and spans its width.
  */
 export function SaveBar({
 	count,
@@ -274,30 +425,43 @@ export function SaveBar({
 	blocked?: boolean;
 }) {
 	return (
-		<div className="sticky top-0 z-10 -mx-4 -mt-4 mb-4 px-4 py-2 bg-card-bg border-b border-border rounded-t-lg space-y-2">
+		<div
+			className={`sticky top-0 z-10 -mx-5 -mt-5 mb-5 px-5 py-2.5 border-b rounded-t-xl space-y-2 ${count ? "bg-unsaved/10 border-unsaved/40" : "bg-card-bg border-border"}`}
+		>
 			<div className="flex flex-wrap items-center gap-2">
+				{count > 0 && (
+					<span
+						className="size-2.5 rounded-full bg-unsaved"
+						aria-hidden="true"
+					/>
+				)}
 				<span
-					className={`text-xs ${count ? "text-warning" : "text-text-secondary"}`}
+					className={`text-sm ${count ? "font-semibold text-warning" : "text-text-secondary"}`}
 				>
 					{count
 						? `${count} unsaved change${count > 1 ? "s" : ""}`
-						: "No unsaved changes"}
+						: "All changes saved"}
 				</span>
 				{onNote && count > 0 && (
 					<input
 						value={note ?? ""}
 						onChange={(e) => onNote(e.target.value)}
 						placeholder="Why (optional, kept in the history)"
-						className="flex-1 min-w-48 bg-app-bg border border-border rounded px-2 py-1 text-xs text-text-primary"
+						className="flex-1 min-w-48 bg-card-bg border border-border-strong rounded-lg px-2.5 h-8 text-[13px] text-text-primary"
 					/>
 				)}
 				<span className="ml-auto flex gap-2">
 					{count > 0 && (
-						<Button quiet onClick={onUndo} disabled={saving}>
-							Undo
+						<Button size="sm" onClick={onUndo} disabled={saving}>
+							Discard
 						</Button>
 					)}
-					<Button onClick={onSave} disabled={!count || saving || blocked}>
+					<Button
+						size="sm"
+						variant="primary"
+						onClick={onSave}
+						disabled={!count || saving || blocked}
+					>
 						{saving ? "Saving…" : saveLabel}
 					</Button>
 				</span>

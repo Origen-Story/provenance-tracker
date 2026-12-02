@@ -146,15 +146,15 @@ Read from files in a test project on 2026-11-11. Tools apply the terms loosely, 
 
 ### Palette
 
-One colour per spectrum position, as CSS custom properties in `src/client/app.css`. The defaults below are the dark theme; a light theme and any downstream brand override the same six names.
+One colour per spectrum position, as CSS custom properties in `src/client/app.css` (redesigned with the app, D89). The app is light; the dark palette waits for a theme switch. A downstream brand overrides the same six names, and the logo's five-step strip reads them too.
 
-| Origin                    | Custom property         | Dark default                |
-| ------------------------- | ----------------------- | --------------------------- |
-| Captured                  | `--pt-origin-captured`  | `#5cb88a`                   |
-| Digital, no generative AI | `--pt-origin-digital`   | `#a8d0ba`                   |
-| Enhanced                  | `--pt-origin-assisted`  | `#d4a054`                   |
-| Hybrid                    | `--pt-origin-hybrid`    | `#5a9fd4`                   |
-| Generative AI             | `--pt-origin-synthetic` | `#a264ef`                   |
-| Unknown                   | `--pt-origin-unknown`   | `#888888`, drawn as a hatch |
+| Origin                    | Custom property         | Light (the app) | Dark (kept for a switch) |
+| ------------------------- | ----------------------- | --------------- | ------------------------ |
+| Captured                  | `--pt-origin-captured`  | `#23845e`       | `#4fb38a`                |
+| Digital, no generative AI | `--pt-origin-digital`   | `#5b8db8`       | `#7faad0`                |
+| Enhanced                  | `--pt-origin-assisted`  | `#d49a2a`       | `#e0b04e`                |
+| Hybrid                    | `--pt-origin-hybrid`    | `#e0663e`       | `#ef8562`                |
+| Generative AI             | `--pt-origin-synthetic` | `#7246c9`       | `#9b7be6`                |
+| Unknown                   | `--pt-origin-unknown`   | `#7d838c`       | `#8b919a`, a hatch       |
 
-Green tones mean no generative AI, and lightness separates camera from digital. Two positions playing at once are drawn as diagonal stripes in both colours. Purple was chosen over red for generative AI so that no colour reads as a verdict. The colours predate D88 and are reviewed with the app's redesign.
+The order runs from green (recorded from life) through blue and amber to coral and purple (generative AI), and the colours also differ in lightness, so they can be told apart without hue alone. Unknown is always drawn as a hatch, never a solid colour, so it never reads as a verdict. Purple was kept over red for generative AI for the same reason. Two positions playing at once are drawn as diagonal stripes in both colours. Colour means origin and nothing else in the app: kind is shown by shape and icon.

@@ -1,85 +1,145 @@
 @import "tailwindcss";
 
-/* Origen Story — Barcelona Sunset Palette */
-/* Light mode defaults */
+/* The tracker's look (redesign, 2 Dec 2026). Three rules carry every page:
+   colour means origin and nothing else; anything clickable looks clickable
+   (blue, underlined or bordered); danger is red. Pages read these tokens
+   through the Tailwind names in @theme below, never raw colours. */
 :root {
-	--os-bg: #fafaf8;
-	--os-sidebar: #f2f1ed;
+	--os-bg: #f4f5f7;
+	/* Information-only panels: flat grey, no border (clickable cards are white
+	   with a border). */
+	--os-sidebar: #ebedf1;
 	--os-card: #ffffff;
-	--os-card-hover: #f5f4f0;
-	--os-border: #e8e5e0;
-	--os-text: #1a1a1a;
-	--os-heading: #0a0a0a;
-	--os-muted: #6b6b6b;
-	--os-green: #1a7a4a;
-	--os-green-hover: #1f8d55;
-	--os-gold: #a07830;
-	--os-blue: #2a6a9e;
-	--os-red: #a83232;
-	--os-purple: #7a3fd6;
-	--os-sage: #74ad90;
+	--os-card-hover: #eef1f8;
+	--os-border: #e3e6eb;
+	--os-border-strong: #a9b0bb;
+	--os-text: #14161b;
+	--os-heading: #14161b;
+	--os-muted: #555b66;
+	/* Clickable: links, the main button, focus. */
+	--os-accent: #2346c8;
+	--os-accent-hover: #16308f;
+	--os-success: #1f7a55;
+	--os-warning: #8a5a00;
+	--os-unsaved: #c77700;
+	--os-danger: #b42318;
+	/* The header stays dark in both themes. */
+	--os-header: #14161b;
 
-	/* Origin palette (decision D11): one colour per spectrum position, not per
-	   class. Strips, badges and legends read only these six tokens, so a
-	   downstream theme or the public viewer overrides them in one place. */
-	--pt-origin-captured: var(--os-green);
-	--pt-origin-digital: var(--os-sage);
-	--pt-origin-assisted: var(--os-gold);
-	--pt-origin-hybrid: var(--os-blue);
-	--pt-origin-synthetic: var(--os-purple);
-	--pt-origin-unknown: var(--os-muted);
+	/* Origin palette (decisions D11, D88): one colour per spectrum position.
+	   Strips, badges, legends and the logo read only these six tokens, so a
+	   downstream theme overrides them in one place. Unknown is drawn as a
+	   hatch, never a solid colour, so it never reads as a verdict. */
+	--pt-origin-captured: #23845e;
+	--pt-origin-digital: #5b8db8;
+	--pt-origin-assisted: #d49a2a;
+	--pt-origin-hybrid: #e0663e;
+	--pt-origin-synthetic: #7246c9;
+	--pt-origin-unknown: #7d838c;
 }
 
-/* Dark mode overrides */
-@media (prefers-color-scheme: dark) {
-	:root {
-		--os-bg: #0e0e0e;
-		--os-sidebar: #111111;
-		--os-card: #171717;
-		--os-card-hover: #1e1e1e;
-		--os-border: #222222;
-		--os-text: #e8e8e8;
-		--os-heading: #f5f5f5;
-		--os-muted: #888888;
-		--os-green: #5cb88a;
-		--os-green-hover: #6dc99a;
-		--os-gold: #d4a054;
-		--os-blue: #5a9fd4;
-		--os-red: #d45a5a;
-		--os-purple: #a264ef;
-		--os-sage: #a8d0ba;
-	}
+/* The dark palette, kept for a theme switch (docs/planned-features.md). The
+   app is light by default whatever the system's setting: the light look is
+   the one reviewed; dark is chosen, not inherited. */
+:root[data-theme="dark"] {
+	--os-bg: #0f1115;
+	--os-sidebar: #1a1d23;
+	--os-card: #16191e;
+	--os-card-hover: #1e2330;
+	--os-border: #2a2e36;
+	--os-border-strong: #4a505b;
+	--os-text: #e8eaee;
+	--os-heading: #f5f6f8;
+	--os-muted: #9aa1ac;
+	--os-accent: #8fa6ff;
+	--os-accent-hover: #b3c2ff;
+	--os-success: #5cb88a;
+	--os-warning: #e0b35a;
+	--os-unsaved: #e0a030;
+	--os-danger: #f0796e;
+	--os-header: #08090b;
+
+	--pt-origin-captured: #4fb38a;
+	--pt-origin-digital: #7faad0;
+	--pt-origin-assisted: #e0b04e;
+	--pt-origin-hybrid: #ef8562;
+	--pt-origin-synthetic: #9b7be6;
+	--pt-origin-unknown: #8b919a;
+}
+
+@theme {
+	/* Bundled with the app (D89): nothing is fetched from a font service. */
+	--font-sans: "Inter Variable", system-ui, -apple-system, sans-serif;
+	--font-display: "Chivo Variable", "Inter Variable", system-ui, sans-serif;
+	--font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
 
 @theme inline {
 	--color-app-bg: var(--os-bg);
 	--color-sidebar-bg: var(--os-sidebar);
+	--color-info-bg: var(--os-sidebar);
 	--color-card-bg: var(--os-card);
 	--color-card-hover: var(--os-card-hover);
 	--color-border: var(--os-border);
+	--color-border-strong: var(--os-border-strong);
 	--color-text-primary: var(--os-heading);
 	--color-text-secondary: var(--os-muted);
-	--color-accent: var(--os-green);
-	--color-accent-hover: var(--os-green-hover);
-	--color-success: var(--os-green);
-	--color-warning: var(--os-gold);
-	--color-danger: var(--os-red);
-	/* Platform badge colors repurposed from brand palette */
-	--color-midjourney: var(--os-blue);
-	--color-comfyui: var(--os-gold);
-	--color-freepik: var(--os-blue);
-	--color-meta-ai: var(--os-blue);
+	--color-accent: var(--os-accent);
+	--color-accent-hover: var(--os-accent-hover);
+	--color-success: var(--os-success);
+	--color-warning: var(--os-warning);
+	--color-unsaved: var(--os-unsaved);
+	--color-danger: var(--os-danger);
+	--color-header: var(--os-header);
+	--color-origin-captured: var(--pt-origin-captured);
+	--color-origin-digital: var(--pt-origin-digital);
+	--color-origin-assisted: var(--pt-origin-assisted);
+	--color-origin-hybrid: var(--pt-origin-hybrid);
+	--color-origin-synthetic: var(--pt-origin-synthetic);
+	--color-origin-unknown: var(--pt-origin-unknown);
+	/* Platform badge colours, from the origin palette. */
+	--color-midjourney: var(--pt-origin-digital);
+	--color-comfyui: var(--pt-origin-assisted);
+	--color-freepik: var(--pt-origin-digital);
+	--color-meta-ai: var(--pt-origin-digital);
 }
 
-html {
-	background-color: var(--os-bg);
-	color: var(--os-text);
-}
+@layer base {
+	html {
+		background-color: var(--os-bg);
+		color: var(--os-text);
+	}
 
-body {
-	font-family:
-		"Inter",
-		system-ui,
-		-apple-system,
-		sans-serif;
+	body {
+		font-family: var(--font-sans);
+	}
+
+	h1,
+	h2,
+	h3 {
+		font-family: var(--font-display);
+		font-weight: 700;
+		letter-spacing: -0.02em;
+	}
+
+	/* A text link reads as one: blue and underlined, at rest as well as on
+	   hover. Rows, cards, navigation and buttons that are links keep their own
+	   look (a border, a chevron, a tab), so only text links take this. */
+	a.link,
+	a.text-accent {
+		color: var(--os-accent);
+		text-decoration-line: underline;
+		text-underline-offset: 3px;
+		text-decoration-thickness: 1px;
+	}
+	a.link:hover,
+	a.text-accent:hover {
+		color: var(--os-accent-hover);
+		text-decoration-thickness: 2px;
+	}
+
+	:focus-visible {
+		outline: 3px solid var(--os-accent);
+		outline-offset: 2px;
+	}
 }

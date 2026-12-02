@@ -54,16 +54,28 @@ export function originInfo({ originClass, aiAssisted = false, origin } = {}) {
 
 export { AI_ASSISTED_LABEL };
 
-// Inline style for a pill in a position's colour: a tinted fill, a firmer
-// border, and text pulled toward the theme's heading colour so it reads on
-// both light and dark cards.
+// Inline style for a chip in a position's colour: a light tint of it, and
+// text pulled toward the theme's heading colour so it reads on both light and
+// dark cards. The border shows only when the chip is a proposal (dashed).
 export function pillStyle(position) {
 	const c = positionColor(position);
 	return {
-		backgroundColor: `color-mix(in srgb, ${c} 20%, transparent)`,
-		borderColor: `color-mix(in srgb, ${c} 55%, transparent)`,
-		color: `color-mix(in srgb, ${c} 60%, var(--os-heading))`,
+		backgroundColor: `color-mix(in srgb, ${c} 15%, var(--os-card))`,
+		borderColor: `color-mix(in srgb, ${c} 60%, transparent)`,
+		color: `color-mix(in srgb, ${c} 45%, var(--os-heading))`,
 	};
+}
+
+// Inline style for the chip's dot: the position's colour, or a hatch for
+// Unknown, which is never drawn as a solid colour.
+export function dotStyle(position) {
+	const c = positionColor(position);
+	return position === "unknown"
+		? {
+				background: `repeating-linear-gradient(45deg, ${c} 0 2px, transparent 2px 4px)`,
+				boxShadow: `inset 0 0 0 1px ${c}`,
+			}
+		: { background: c };
 }
 
 // Composition strip states that are not positions (decision D10).

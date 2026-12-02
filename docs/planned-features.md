@@ -106,6 +106,7 @@ Decided with Matt while reviewing the app with real files; D88 is the part built
 - **An organization's logo and a person's name and photo.** A slot in the header for a project's organization (a newsroom or a production company working with the tool), and the person on this machine, beside a small "by Origen Story" credit.
 - **Grid views and real thumbnails.** The assets list as a grid, with a frame from each video and an icon by type, coloured by origin.
 - **The public viewer's two signature boxes.** The green and the orange box under the signature say related things; tighten them into one clear reading (after the app's redesign).
+- **A dark theme you choose.** The redesign (D89) is light whatever the system's setting, since the light look is the one reviewed. A dark palette is already in `src/client/app.css` under `:root[data-theme="dark"]`; what is missing is a switch in this machine's settings that sets the attribute, and a check of every page in it.
 - **Archive context in the public record.** With the archive type no longer asked for (UX review), who supplied the material (a credit) and when it was recorded (its original date) should reach the signed statement and the public record.
 
 ### Put off along the way, and not written down until now (2026-11-27)

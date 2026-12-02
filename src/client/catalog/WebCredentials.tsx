@@ -64,7 +64,7 @@ export function ModeChoice({
 					</div>
 					<p className="text-xs text-text-secondary pt-1.5">
 						{current === m.mode && (
-							<span className="text-accent">Chosen. </span>
+							<span className="text-success font-semibold">Chosen. </span>
 						)}
 						{m.recommended && current !== m.mode && (
 							<span className="text-text-primary">Recommended. </span>

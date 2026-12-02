@@ -57,7 +57,7 @@ export default function PersonForm() {
 						{save.isPending ? "Saving…" : "Save my name"}
 					</Button>
 					{save.isSuccess && !changed && (
-						<span className="text-xs text-accent">Saved.</span>
+						<span className="text-xs text-success">Saved.</span>
 					)}
 				</div>
 				<Problem error={current.error ?? save.error} />

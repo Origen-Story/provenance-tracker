@@ -1,6 +1,7 @@
 import {
 	originInfo,
 	pillStyle,
+	dotStyle,
 	SIGNED_BY_LABELS,
 	UNVERIFIED_SIGNER,
 } from "./originClasses.js";
@@ -62,10 +63,18 @@ export default function OriginBadge({
 		// Unconfirmed: dashed outline and dimmed, so a proposal reads as "probably"
 		// at a glance; confirmed: solid and full strength.
 		<span
-			className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium leading-none whitespace-nowrap border ${isConfirmed ? "" : "border-dashed opacity-70 italic"} ${className}`}
-			style={pillStyle(info.position)}
+			className={`inline-flex items-center gap-1.5 rounded-full pl-2 pr-2.5 h-6 text-xs font-medium leading-none whitespace-nowrap border ${isConfirmed ? "" : "border-dashed italic"} ${className}`}
+			style={{
+				...pillStyle(info.position),
+				...(isConfirmed ? { borderColor: "transparent" } : {}),
+			}}
 			title={title}
 		>
+			<span
+				className="size-2.5 rounded-full shrink-0"
+				style={dotStyle(info.position)}
+				aria-hidden="true"
+			/>
 			{info.short}
 			{signed && !unverified && <span aria-label="signed">✓</span>}
 			{unverified && (

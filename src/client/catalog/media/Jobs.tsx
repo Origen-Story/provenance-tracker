@@ -112,9 +112,9 @@ export function WorkingNote({ projectId }: { projectId: string }) {
 	return (
 		<Link
 			to={`/catalog/${projectId}/media`}
-			className="text-xs text-warning hover:underline"
+			className="no-underline text-xs font-semibold text-[#ffd27a] hover:text-white bg-[#3a2c0a] rounded-full px-3 py-1.5"
 		>
-			Working: {KIND[job.kind] ?? job.kind}
+			Working:{KIND[job.kind] ?? job.kind}
 			{job.progress?.total
 				? ` ${job.progress.done} of ${job.progress.total}`
 				: "…"}
@@ -281,7 +281,7 @@ function FinishedJob({ job, projectId }: { job: Job; projectId: string }) {
 				<span
 					className={
 						job.state === "done"
-							? "text-accent"
+							? "text-success"
 							: job.state === "failed"
 								? "text-danger"
 								: "text-text-secondary"

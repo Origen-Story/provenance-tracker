@@ -227,7 +227,7 @@ function SignOutput({
 			{interrupted && <Interrupted />}
 			{job?.state === "done" && (
 				<div className="space-y-1">
-					<p className="text-sm text-accent">
+					<p className="text-sm text-success">
 						Signed. The new copy is listed below.
 					</p>
 					{said.map((note) => (

@@ -173,7 +173,7 @@ export default function SignSidecar({
 					{job?.state === "failed" && <Problem error={job.error} />}
 					{interrupted && <Interrupted />}
 					{job?.state === "done" && (
-						<p className="text-sm text-accent">
+						<p className="text-sm text-success">
 							Signed: the sidecar is listed above.
 						</p>
 					)}

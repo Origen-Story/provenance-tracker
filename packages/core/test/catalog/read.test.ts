@@ -83,6 +83,27 @@ describe("projectSummary", () => {
 });
 
 describe("listAssets", () => {
+	it("lists sources only when asked, and counts each origin as if no origin were chosen", () => {
+		const db = sample();
+		const all = listAssets(db, { sources: true });
+		expect(all.assets.map((a) => a.id)).toEqual([1, 2, 3]);
+		const counts = {
+			captured: 2,
+			digital: 0,
+			assisted: 0,
+			hybrid: 0,
+			synthetic: 1,
+			unknown: 0,
+		};
+		expect(all.byPosition).toEqual(counts);
+		const synthetic = listAssets(db, { sources: true, position: "synthetic" });
+		expect(synthetic.assets.map((a) => a.id)).toEqual([3]);
+		expect(synthetic.byPosition).toEqual(counts);
+		expect(
+			listAssets(db, { sources: true, kind: "generated" }).byPosition,
+		).toEqual({ ...counts, captured: 0 });
+	});
+
 	it("lists each asset with its current file, never a signed copy", () => {
 		const { total, assets } = listAssets(sample());
 		expect(total).toBe(4);

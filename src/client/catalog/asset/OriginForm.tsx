@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { originClassDef } from "@provenancetracker/core/origin-vocabulary.js";
 import { assets, type AssetRecord } from "../api.ts";
-import { CLASS_OPTIONS } from "../AssetsList.tsx";
+import { CLASS_OPTIONS } from "../labels.ts";
 import { OriginBadge } from "../badge.tsx";
 import { Card, Checkbox, SaveBar, Select, TextArea } from "../ui.tsx";
 import { changedFields, str, useTakeAnswer } from "./shared.ts";

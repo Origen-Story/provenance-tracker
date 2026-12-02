@@ -404,6 +404,38 @@ describe("editing through the catalog API", () => {
 		return { m, api, base: `/api/projects/${projectId}` };
 	}
 
+	it("sets a kind and a source type on several assets at once, or on none", async () => {
+		const { api, base } = await editable();
+		const r = await api.post(`${base}/assets/bulk`, {
+			ids: [1, 2],
+			fields: { kind: "archival", origin_class: "print" },
+			note: "the box of prints",
+		});
+		expect(r.status).toBe(200);
+		expect(Object.keys(r.body.changed)).toEqual(["1", "2"]);
+		const list = await api.get(`${base}/assets?sources=1&position=captured`);
+		expect(list.body.assets.map((a: { id: number }) => a.id)).toEqual([1, 2]);
+		expect(list.body.byPosition.captured).toBe(2);
+
+		// One the edit cannot reach stops it: nothing changes.
+		const refused = await api.post(`${base}/assets/bulk`, {
+			ids: [1, 99],
+			fields: { kind: "generated" },
+		});
+		expect(refused.status).toBe(404);
+		const one = await api.get(`${base}/assets/1`);
+		expect(one.body.fields.kind).toBe("archival");
+		for (const body of [
+			{ fields: { kind: "archival" } },
+			{ ids: [1], fields: { title: "x" } },
+			{ ids: "1", fields: { kind: "archival" } },
+		])
+			expect(
+				(await api.post(`${base}/assets/bulk`, body)).status,
+				JSON.stringify(body),
+			).toBe(400);
+	});
+
 	it("changes an asset under the name in this machine's settings, never one the request gives", async () => {
 		const { api, base } = await editable();
 		const r = await api.patch(`${base}/assets/2`, {

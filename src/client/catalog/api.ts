@@ -271,6 +271,8 @@ export interface AssetFilter {
 	class?: string;
 	position?: string;
 	outputs?: boolean;
+	/** Only sources: assets that are not finished edits. */
+	sources?: boolean;
 	q?: string;
 	removed?: boolean | "only";
 	limit?: number;
@@ -417,9 +419,18 @@ export const fileUrl = (projectId: string, sha256: string) =>
 
 export const assets = {
 	list: (projectId: string, filter: AssetFilter) =>
-		api<{ total: number; assets: AssetSummary[] }>(
-			"GET",
-			`/projects/${projectId}/assets${searchOf(filter)}`,
+		api<{
+			total: number;
+			assets: AssetSummary[];
+			/** How many match at each origin, leaving out the filter's own origin. */
+			byPosition: Record<string, number>;
+		}>("GET", `/projects/${projectId}/assets${searchOf(filter)}`),
+	/** The same kind or source type on several assets, all or none (catalog/edits.ts editAssets). */
+	bulk: (projectId: string, ids: number[], fields: Fields, note = "") =>
+		api<{ changed: Record<string, string[]> }>(
+			"POST",
+			`/projects/${projectId}/assets/bulk`,
+			{ ids, fields, note },
 		),
 	get: (projectId: string, id: number) =>
 		api<AssetRecord>("GET", `/projects/${projectId}/assets/${id}`),

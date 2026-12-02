@@ -86,6 +86,7 @@ import type { Actor } from "@provenancetracker/core/catalog/edit.ts";
 import {
 	addCredit,
 	editAsset,
+	editAssets,
 	EditError,
 	editCredit,
 	editSettings,
@@ -660,6 +661,7 @@ export function catalogApi(opts: CatalogApiOptions): Router {
 			originClass: queryText(q.class),
 			position: queryText(q.position),
 			outputs: queryFlag(q.outputs),
+			sources: queryFlag(q.sources),
 			q: queryText(q.q),
 			removed: q.removed === "only" ? "only" : queryFlag(q.removed),
 			limit: queryNumber(q.limit),
@@ -738,6 +740,18 @@ export function catalogApi(opts: CatalogApiOptions): Router {
 			...(changed ? { changed } : {}),
 			asset: assetRecord(project.db, id),
 		});
+
+	// The same kind or source type on several assets at once (Assets page):
+	// one transaction, each asset's change in its own history.
+	api.post(
+		"/projects/:projectId/assets/bulk",
+		(req: Request, res: Response) => {
+			const { ids } = req.body as { ids?: unknown };
+			withEdit(machine, req, (project, opts, fields) =>
+				res.json({ changed: editAssets(project.db, ids, fields, opts) }),
+			);
+		},
+	);
 
 	api.patch(
 		"/projects/:projectId/assets/:assetId",

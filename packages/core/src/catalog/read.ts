@@ -72,6 +72,8 @@ export interface ProjectSummary {
 		byOrigin: Record<string, number>;
 		/** The same, for the sources of each kind. */
 		byKindOrigin: Record<string, Record<string, number>>;
+		/** Sources with no source type set yet (origin class unknown). */
+		needSourceType: number;
 	};
 	/** Signed copies: how many, and the newest. */
 	signed: ReturnType<typeof signedCopies>;
@@ -121,6 +123,9 @@ export function projectSummary(db: DatabaseSync): ProjectSummary {
 			sources: count("removed_at IS NULL AND is_output = 0"),
 			byOrigin: sourceOrigins(db),
 			byKindOrigin: kindOrigins(db),
+			needSourceType: count(
+				"removed_at IS NULL AND is_output = 0 AND origin_class = 'unknown'",
+			),
 		},
 		signed: signedCopies(db),
 		recent: recentWork(db),

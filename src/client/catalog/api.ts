@@ -111,6 +111,8 @@ export interface ProjectSummary {
 		byOrigin: Record<string, number>;
 		/** The same, for the sources of each kind. */
 		byKindOrigin: Record<string, Record<string, number>>;
+		/** Sources with no source type set yet. */
+		needSourceType: number;
 	};
 	/** Signed copies: how many, and the newest. */
 	signed: {

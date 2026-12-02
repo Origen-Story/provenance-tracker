@@ -70,6 +70,7 @@ describe("projectSummary", () => {
 					unknown: 0,
 				},
 			},
+			needSourceType: 0,
 		});
 		expect(s.lastRuns.map((r) => r.kind)).toEqual([
 			"create",

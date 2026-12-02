@@ -35,7 +35,7 @@ export default function ProjectHome() {
 	if (isLoading) return <Loading />;
 	if (error || !data)
 		return <Problem error={error ?? "This project could not be read"} />;
-	const unknown = data.counts.byOrigin.unknown ?? 0;
+	const unknown = data.counts.needSourceType;
 	const rootsAway = data.roots.filter((r) => r.status !== "ok");
 	return (
 		<div className="space-y-8">
@@ -87,7 +87,7 @@ export default function ProjectHome() {
 					action="See all assets"
 				/>
 				<CountCard
-					to="assets?position=unknown"
+					to="assets?class=unknown"
 					label="Need a source type"
 					value={unknown}
 					action={unknown ? "Say how they were made" : "None waiting"}

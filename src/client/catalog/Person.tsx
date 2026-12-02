@@ -1,6 +1,7 @@
 // The name edits from this machine are recorded under (this machine's
-// settings, never a project's). Edits are refused until it is set, so the
-// Projects page asks for it first.
+// settings, never a project's). Edits are refused until it is set. It is
+// changed from the header: the person's name there opens this form in a
+// popover (PERSON_POPOVER), and any page can open it the same way.
 
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,6 +9,9 @@ import { machine } from "./api.ts";
 import { Button, Card, Problem, TextField } from "./ui.tsx";
 
 export const machineKey = ["catalog", "machine"];
+
+/** The id of the header's popover holding PersonForm: a button opens it with popoverTarget. */
+export const PERSON_POPOVER = "your-name";
 
 export function useMachine() {
 	return useQuery({ queryKey: machineKey, queryFn: machine.get });

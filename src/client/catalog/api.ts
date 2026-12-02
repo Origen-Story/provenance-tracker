@@ -55,6 +55,13 @@ export interface KnownProject {
 	name: string | null;
 	status: ProjectStatus;
 	detail?: string;
+	/** What the project holds, when it opens. */
+	counts?: {
+		sources: number;
+		outputs: number;
+		/** Sources at each spectrum position, every position present. */
+		byOrigin: Record<string, number>;
+	};
 }
 
 export interface Root {
@@ -79,6 +86,10 @@ export interface ProjectSummary {
 		unsorted: number;
 		outputs: number;
 		removed: number;
+		/** The assets that are not finished edits. */
+		sources: number;
+		/** Sources at each spectrum position, every position present. */
+		byOrigin: Record<string, number>;
 	};
 	lastRuns: Array<{
 		kind: string;
@@ -157,6 +168,8 @@ export interface WebCredentials {
 export interface MachineView {
 	person: string | null;
 	credentialsOnTheWeb: WebCredentials;
+	/** Whether "Choose folder…" can open this machine's folder dialog (D90). */
+	folderDialog: boolean;
 }
 
 /**
@@ -180,6 +193,9 @@ export const machine = {
 	get: () => api<MachineView>("GET", "/machine"),
 	setPerson: (person: string) =>
 		api<MachineView>("PATCH", "/machine", { fields: { person } }),
+	/** The system's folder dialog, on this machine: the folder picked, or null (D90). */
+	chooseFolder: () =>
+		api<{ folder: string | null }>("POST", "/machine/choose-folder"),
 	setWebCredentialMode: (mode: WebCredentialMode) =>
 		api<{ credentialsOnTheWeb: WebCredentials }>(
 			"PUT",

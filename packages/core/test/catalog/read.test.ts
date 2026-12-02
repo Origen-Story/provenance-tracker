@@ -43,6 +43,15 @@ describe("projectSummary", () => {
 			unsorted: 0,
 			outputs: 1,
 			removed: 1,
+			sources: 2,
+			byOrigin: {
+				captured: 1,
+				digital: 0,
+				assisted: 0,
+				hybrid: 0,
+				synthetic: 1,
+				unknown: 0,
+			},
 		});
 		expect(s.lastRuns.map((r) => r.kind)).toEqual([
 			"create",

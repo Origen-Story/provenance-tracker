@@ -11,7 +11,12 @@ import express, {
 } from "express";
 import type { Machine } from "@provenancetracker/core-node/machine.ts";
 import { catalogApi, type CatalogApiOptions } from "./api/catalog.ts";
-import { allowedHostnames, localOnly } from "./lib/core/local-only.js";
+import {
+	allowedHostnames,
+	isLoopbackHost,
+	listenHost,
+	localOnly,
+} from "./lib/core/local-only.js";
 import { createLogger } from "./lib/logger.js";
 
 const log = createLogger("server");
@@ -84,7 +89,14 @@ export function createApp(opts: {
 		next();
 	});
 
-	app.use("/api", catalogApi({ ...opts.catalog, machine: opts.machine }));
+	// The folder dialog opens on the machine the server runs on, so it is
+	// offered only when no other machine can reach the page (D90).
+	const catalog: CatalogApiOptions = {
+		...opts.catalog,
+		machine: opts.machine,
+	};
+	if (!isLoopbackHost(listenHost(opts.env))) catalog.chooseFolder = null;
+	app.use("/api", catalogApi(catalog));
 	opts.mount?.(app);
 
 	// Express 5 forwards rejected promises from async routes here. Answer in JSON

@@ -479,10 +479,12 @@ describe("the settings pages' API client", () => {
 		expect(await machine.get()).toEqual({
 			person: "Test Person",
 			credentialsOnTheWeb: nothingChosen,
+			folderDialog: true,
 		});
 		expect(await machine.setPerson("Another Person")).toEqual({
 			person: "Another Person",
 			credentialsOnTheWeb: nothingChosen,
+			folderDialog: true,
 		});
 
 		// What this machine does about Content Credentials kept on the web (D74).

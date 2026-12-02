@@ -8,6 +8,28 @@ import { machinesForTests } from "./helpers/machine.ts";
 
 const { machine, tempDir } = machinesForTests();
 
+describe("knownProjects", () => {
+	it("gives each project that opens its sources by origin and its finished edits, every position present", () => {
+		const m = machine();
+		const folder = path.join(tempDir(), "Film");
+		createProject(folder, { name: "Film", machine: m });
+		const [film] = knownProjects(m);
+		expect(film).toMatchObject({ name: "Film", status: "ok" });
+		expect(film.counts).toEqual({
+			sources: 0,
+			outputs: 0,
+			byOrigin: {
+				captured: 0,
+				digital: 0,
+				assisted: 0,
+				hybrid: 0,
+				synthetic: 0,
+				unknown: 0,
+			},
+		});
+	});
+});
+
 describe("forgetProject", () => {
 	it("drops the project from this machine's settings and leaves its folder and catalog as they were", () => {
 		const m = machine();

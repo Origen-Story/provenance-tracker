@@ -123,7 +123,27 @@ describe("the catalog API", () => {
 		const api = await serve(m);
 
 		expect((await api.get("/api/projects")).body).toEqual({
-			projects: [{ projectId, folder, name: "Demo", status: "ok" }],
+			projects: [
+				{
+					projectId,
+					folder,
+					name: "Demo",
+					status: "ok",
+					// Nothing is placed on the spectrum until it is classified.
+					counts: {
+						sources: 2,
+						outputs: 0,
+						byOrigin: {
+							captured: 0,
+							digital: 0,
+							assisted: 0,
+							hybrid: 0,
+							synthetic: 0,
+							unknown: 2,
+						},
+					},
+				},
+			],
 		});
 		const p = await api.get(`/api/projects/${projectId}`);
 		expect(p.status).toBe(200);
@@ -654,5 +674,92 @@ describe("editing through the catalog API", () => {
 			(await api.patch(`${base}/settings`, { fields: { project_id: "x" } }))
 				.status,
 		).toBe(400);
+	});
+});
+
+describe("the folder dialog (D90)", () => {
+	async function serveWith(
+		env: Record<string, string>,
+		chooseFolder?: () => Promise<string | null>,
+	) {
+		const m = machineIn(tempDir());
+		const server = createApp({
+			env,
+			machine: m,
+			catalog: chooseFolder ? { chooseFolder } : {},
+		}).listen(0, "127.0.0.1");
+		servers.push(server);
+		await new Promise((r) => server.once("listening", r));
+		const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+		return {
+			machine: async () =>
+				(await (await fetch(`${base}/machine`)).json()) as {
+					folderDialog: boolean;
+				},
+			choose: async () => {
+				const res = await fetch(`${base}/machine/choose-folder`, {
+					method: "POST",
+				});
+				return {
+					status: res.status,
+					body: (await res.json()) as {
+						folder?: string | null;
+						error?: string;
+					},
+				};
+			},
+		};
+	}
+
+	it("answers with the folder picked, or null when the dialog is closed, and opens one dialog for two presses", async () => {
+		let shown = 0;
+		let pick: (f: string | null) => void = () => {};
+		const api = await serveWith({}, () => {
+			shown++;
+			return new Promise((r) => (pick = r));
+		});
+		expect((await api.machine()).folderDialog).toBe(true);
+		const first = api.choose();
+		const second = api.choose();
+		await new Promise((r) => setTimeout(r, 50));
+		pick("D:/Films/New");
+		expect(await first).toEqual({
+			status: 200,
+			body: { folder: "D:/Films/New" },
+		});
+		expect(await second).toEqual({
+			status: 200,
+			body: { folder: "D:/Films/New" },
+		});
+		expect(shown).toBe(1);
+		const again = api.choose();
+		await new Promise((r) => setTimeout(r, 50));
+		pick(null);
+		expect((await again).body).toEqual({ folder: null });
+		expect(shown).toBe(2);
+	});
+
+	it("is not offered when the server listens beyond this machine", async () => {
+		let shown = 0;
+		const api = await serveWith({ HOST: "0.0.0.0" }, async () => {
+			shown++;
+			return "C:/x";
+		});
+		expect((await api.machine()).folderDialog).toBe(false);
+		const r = await api.choose();
+		expect(r.status).toBe(409);
+		expect(r.body.error).toMatch(/Paste the folder's path/);
+		expect(shown).toBe(0);
+	});
+
+	it("says to paste the path when this machine has no dialog to show", async () => {
+		const api = await serveWith({}, async () => {
+			throw new Error(
+				"This machine has no folder dialog the tracker can open. Paste the folder's path instead.",
+			);
+		});
+		const r = await api.choose();
+		expect(r.status).toBe(409);
+		expect(r.body.error).toMatch(/Paste the folder's path/);
 	});
 });

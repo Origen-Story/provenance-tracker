@@ -1,11 +1,12 @@
 // The app's frame: the mark, the project and its pages, and on the right who
-// is working on this machine and the project's settings.
+// is working on this machine (pressed, it opens the name form) and the
+// project's settings.
 
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useParams } from "react-router";
 import { projects } from "./api.ts";
 import { WorkingNote } from "./media/Jobs.tsx";
-import { useMachine } from "./Person.tsx";
+import PersonForm, { PERSON_POPOVER, useMachine } from "./Person.tsx";
 import Logo from "./Logo.tsx";
 
 function initials(name: string): string {
@@ -41,7 +42,8 @@ export default function CatalogShell() {
 		queryFn: () => projects.summary(projectId!),
 		enabled: !!projectId,
 	});
-	const person = useMachine().data?.person ?? "";
+	const machineView = useMachine().data;
+	const person = machineView?.person ?? "";
 	const tab = ({ isActive }: { isActive: boolean }) =>
 		`flex items-center no-underline text-[15px] ${isActive ? "text-white font-semibold shadow-[inset_0_-3px_0_#8fa6ff]" : "text-[#c3c8d1] font-medium hover:text-white"}`;
 	const base = `/catalog/${projectId}`;
@@ -95,11 +97,21 @@ export default function CatalogShell() {
 				)}
 				<span className="grow" />
 				<div className="flex items-center gap-4 py-3">
+					{machineView && !person && (
+						<button
+							type="button"
+							popoverTarget={PERSON_POPOVER}
+							className="h-10 px-3 rounded-lg text-sm font-semibold text-[#ffd27a] bg-[#3a2c0a] border border-[#7a5a12] hover:border-[#ffd27a] cursor-pointer"
+						>
+							Set your name
+						</button>
+					)}
 					{person && (
-						<Link
-							to="/catalog"
-							className="no-underline flex items-center gap-2.5 text-white hover:text-white"
-							title="Your name on this machine: edits are recorded under it. Change it on the Projects page."
+						<button
+							type="button"
+							popoverTarget={PERSON_POPOVER}
+							className="flex items-center gap-2.5 text-left text-white cursor-pointer rounded-lg px-1.5 py-1 -mx-1.5 hover:bg-[#23262e]"
+							title="Your name on this machine: edits are recorded under it."
 						>
 							<span
 								className="size-[34px] rounded-full bg-[#8fa6ff] text-[#14161b] flex items-center justify-center text-[13px] font-bold"
@@ -115,7 +127,7 @@ export default function CatalogShell() {
 									records edits as you
 								</span>
 							</span>
-						</Link>
+						</button>
 					)}
 					{projectId && (
 						<NavLink
@@ -131,6 +143,14 @@ export default function CatalogShell() {
 					)}
 				</div>
 			</header>
+			{/* Your name, opened from the header or any page (popoverTarget). */}
+			<div
+				id={PERSON_POPOVER}
+				popover="auto"
+				className="inset-auto top-20 right-8 m-0 w-[min(440px,calc(100vw-2rem))] p-0 bg-transparent backdrop:bg-black/10"
+			>
+				<PersonForm />
+			</div>
 			<main className="mx-auto max-w-[1240px] px-8 pt-10 pb-20">
 				<Outlet />
 			</main>

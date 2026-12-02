@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { projects, type ProjectSummary } from "./api.ts";
 import { KIND_LABEL } from "./labels.ts";
+import { ImportIcon } from "./media/Jobs.tsx";
 import { whenShort, workLine } from "./recent-words.ts";
 import OriginMix from "../components/origin/OriginMix.tsx";
 import { POSITIONS, dotStyle } from "../components/origin/originClasses.js";
@@ -273,21 +274,5 @@ function RecentWork({ data }: { data: ProjectSummary }) {
 				</ol>
 			)}
 		</InfoPanel>
-	);
-}
-
-function ImportIcon() {
-	return (
-		<svg
-			width="18"
-			height="18"
-			viewBox="0 0 18 18"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			aria-hidden="true"
-		>
-			<path d="M9 3v9M5 8l4 4 4-4M3 15h12" />
-		</svg>
 	);
 }

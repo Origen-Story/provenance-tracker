@@ -1,14 +1,16 @@
 // Bringing files in: dropped or chosen from this computer, or downloaded
-// from an address, into a folder inside one of the project's media
-// folders. Each is then imported (scanned, read, classified) as a job.
-// Files already somewhere in a media folder need no adding: Import finds them.
+// from an address, into one of the project's media folders. Each is then
+// imported (found, read, given a suggested source type) as a job. Files
+// already somewhere in a media folder need no copying: Import finds them.
 
 import { useRef, useState, type DragEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { media, type Placed, type Root } from "../api.ts";
-import { Button, Card, Problem, Select, TextField } from "../ui.tsx";
+import { FoldMark } from "../asset/Essentials.tsx";
+import { Button, Problem, Select, TextField } from "../ui.tsx";
 import { jobsKey } from "./Jobs.tsx";
 
+/** Which media folder, and a folder inside it. */
 function Where({
 	roots,
 	root,
@@ -23,12 +25,15 @@ function Where({
 	setFolder: (v: string) => void;
 }) {
 	return (
-		<div className="grid md:grid-cols-2 gap-3">
+		<div className="space-y-3">
 			<Select
-				label="Into the media folder"
+				label="Copy them to"
 				value={root}
 				onChange={setRoot}
-				options={roots.map((r) => ({ value: r.name, label: r.name }))}
+				options={roots.map((r) => ({
+					value: r.name,
+					label: r.folder ? `${r.name}: ${r.folder}` : r.name,
+				}))}
 			/>
 			<TextField
 				label="Folder inside it (optional)"
@@ -36,12 +41,13 @@ function Where({
 				onChange={setFolder}
 				placeholder="day 1/cards"
 				hint="Made if it is not there. Use / between folders."
+				mono
 			/>
 		</div>
 	);
 }
 
-export function AddFiles({
+export function CopyIn({
 	projectId,
 	roots,
 }: {
@@ -49,19 +55,42 @@ export function AddFiles({
 	roots: Root[];
 }) {
 	const here = roots.filter((r) => r.status === "ok");
-	if (here.length === 0)
-		return (
-			<Card>
-				<p className="text-sm text-text-secondary">
-					Add a media folder on this machine first; files are placed inside one.
-				</p>
-			</Card>
-		);
 	return (
-		<div className="space-y-4">
-			<Upload projectId={projectId} roots={here} />
-			<FromAddress projectId={projectId} roots={here} />
-		</div>
+		<section
+			aria-labelledby="copy-in"
+			className="bg-card-bg border border-border rounded-xl p-5.5 space-y-3"
+		>
+			<h2 id="copy-in" className="text-lg text-text-primary">
+				Copy new files in
+			</h2>
+			{here.length === 0 ? (
+				<p className="text-sm text-text-secondary">
+					Add a media folder on this machine first: copied files go into one.
+				</p>
+			) : (
+				<>
+					<Upload projectId={projectId} roots={here} />
+					<FromAddress projectId={projectId} roots={here} />
+				</>
+			)}
+		</section>
+	);
+}
+
+function UploadIcon() {
+	return (
+		<svg
+			width="28"
+			height="28"
+			viewBox="0 0 28 28"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.6"
+			aria-hidden="true"
+			className="text-text-primary/75"
+		>
+			<path d="M14 18V5M9 10l5-5 5 5M5 19v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3" />
+		</svg>
 	);
 }
 
@@ -96,17 +125,7 @@ function Upload({ projectId, roots }: { projectId: string; roots: Root[] }) {
 		if (!send.isPending) take(e.dataTransfer.files);
 	};
 	return (
-		<Card className="space-y-3">
-			<h4 className="font-medium text-text-primary">
-				Add files from this computer
-			</h4>
-			<Where
-				roots={roots}
-				root={root}
-				setRoot={setRoot}
-				folder={folder}
-				setFolder={setFolder}
-			/>
+		<div className="space-y-3">
 			<div
 				onDragOver={(e) => {
 					e.preventDefault();
@@ -114,26 +133,28 @@ function Upload({ projectId, roots }: { projectId: string; roots: Root[] }) {
 				}}
 				onDragLeave={() => setOver(false)}
 				onDrop={drop}
-				className={`border-2 border-dashed rounded-lg p-8 text-center text-sm ${over ? "border-accent bg-accent/5" : "border-border"}`}
+				className={`border-2 border-dashed rounded-lg px-4 py-6.5 flex flex-col items-center gap-2 text-center ${over ? "border-accent bg-accent/5" : "border-border-strong"}`}
 			>
 				{send.isPending ? (
-					<p className="text-text-secondary">
+					<p className="text-sm text-text-secondary">
 						Copying the files into the project…
 					</p>
 				) : (
 					<>
-						<p className="text-text-primary">Drop files here</p>
-						<p className="text-text-secondary text-xs mt-1">
+						<UploadIcon />
+						<span className="text-sm font-semibold text-text-primary">
+							Drop files here
+						</span>
+						<span className="text-[13px] text-text-secondary">
 							or{" "}
 							<button
 								type="button"
-								className="text-accent hover:underline"
+								className="link text-[13px] font-semibold"
 								onClick={() => input.current?.click()}
 							>
-								choose them
+								choose files
 							</button>
-							. They are copied in; the files you drop are left where they are.
-						</p>
+						</span>
 					</>
 				)}
 				<input
@@ -147,9 +168,20 @@ function Upload({ projectId, roots }: { projectId: string; roots: Root[] }) {
 					}}
 				/>
 			</div>
+			<Where
+				roots={roots}
+				root={root}
+				setRoot={setRoot}
+				folder={folder}
+				setFolder={setFolder}
+			/>
+			<p className="text-[13px] text-text-secondary">
+				A copy goes into that media folder, then Import runs on it. The files
+				you dropped are not moved.
+			</p>
 			<Problem error={send.error} />
 			{placed.length > 0 && (
-				<div className="text-xs space-y-0.5">
+				<div className="text-[13px] space-y-0.5" role="status">
 					<p className="text-text-secondary">
 						{note ? "Copied in:" : "Copied in, and importing now:"}
 					</p>
@@ -166,8 +198,8 @@ function Upload({ projectId, roots }: { projectId: string; roots: Root[] }) {
 					))}
 				</div>
 			)}
-			{note && <p className="text-xs text-warning">{note}</p>}
-		</Card>
+			{note && <p className="text-[13px] text-warning">{note}</p>}
+		</div>
 	);
 }
 
@@ -191,17 +223,18 @@ function FromAddress({
 		},
 	});
 	return (
-		<Card>
+		<details className="group border-t border-border pt-3">
+			<summary className="cursor-pointer text-sm font-semibold text-accent hover:text-accent-hover list-none flex items-center gap-1.5">
+				<FoldMark />
+				Or download one from an address
+			</summary>
 			<form
-				className="space-y-3"
+				className="space-y-3 mt-3"
 				onSubmit={(e) => {
 					e.preventDefault();
 					if (url.trim() && !get.isPending) get.mutate();
 				}}
 			>
-				<h4 className="font-medium text-text-primary">
-					Download from an address
-				</h4>
 				<TextField
 					label="Address of the file"
 					value={url}
@@ -211,6 +244,7 @@ function FromAddress({
 					}}
 					placeholder="https://example.org/archive/photo.jpg"
 					hint="A picture, video or sound file. The address and today's date are kept with it as where it came from."
+					mono
 				/>
 				<Where
 					roots={roots}
@@ -219,16 +253,21 @@ function FromAddress({
 					folder={folder}
 					setFolder={setFolder}
 				/>
-				<Button type="submit" disabled={!url.trim() || get.isPending}>
-					Download
+				<Button
+					type="submit"
+					variant="secondary"
+					disabled={!url.trim() || get.isPending}
+					why="Paste the file's address first."
+				>
+					{get.isPending ? "Starting…" : "Download"}
 				</Button>
 				<Problem error={get.error} />
 				{get.isSuccess && (
-					<p className="text-xs text-text-secondary">
-						Downloading; see the work list above.
+					<p role="status" className="text-[13px] text-text-secondary">
+						Downloading; Import shows how it goes.
 					</p>
 				)}
 			</form>
-		</Card>
+		</details>
 	);
 }

@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { editRow } from "../../src/catalog/edit.ts";
-import { recentWork, signedCopies } from "../../src/catalog/recent.ts";
+import {
+	recentRuns,
+	recentWork,
+	signedCopies,
+} from "../../src/catalog/recent.ts";
 import { finishRun, startRun } from "../../src/catalog/runs.ts";
 import { PERSON } from "../helpers/catalog.ts";
 import { catalogsForTests } from "../helpers/catalog-tests.ts";
@@ -78,6 +82,11 @@ describe("recentWork", () => {
 				outcome: "ok",
 				numbers: { newAssets: 12, newVersions: 0, gone: 1 },
 			},
+		]);
+		// The runs alone: no edits among them, newest first.
+		expect(recentRuns(db, 2).map((r) => [r.kind, r.at])).toEqual([
+			["sign", "2099-01-01T12:00:00.000Z"],
+			["scan", "2099-01-01T09:01:00.000Z"],
 		]);
 	});
 });

@@ -142,7 +142,11 @@ export type ButtonVariant = "primary" | "secondary" | "danger" | "quiet";
 
 const BUTTON_BASE =
 	"inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap no-underline transition-colors";
-const BUTTON_SIZE = { md: "h-10 px-4 text-sm", sm: "h-8 px-3 text-[13px]" };
+const BUTTON_SIZE = {
+	lg: "h-13 px-6 text-base",
+	md: "h-10 px-4 text-sm",
+	sm: "h-8 px-3 text-[13px]",
+};
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
 	primary:
 		"bg-accent text-white border border-accent hover:bg-accent-hover hover:border-accent-hover hover:text-white",
@@ -158,7 +162,7 @@ const BUTTON_WAITING =
 
 export function buttonClass(
 	variant: ButtonVariant = "secondary",
-	size: "md" | "sm" = "md",
+	size: "lg" | "md" | "sm" = "md",
 ) {
 	return `${BUTTON_BASE} ${BUTTON_SIZE[size]} ${BUTTON_VARIANT[variant]}`;
 }
@@ -182,7 +186,7 @@ export function Button({
 	quiet?: boolean;
 	/** Default: primary for a form's submit button, else secondary. */
 	variant?: ButtonVariant;
-	size?: "md" | "sm";
+	size?: "lg" | "md" | "sm";
 	/** While disabled: what is missing, said when the button is pressed. */
 	why?: string;
 	/** An accessible name, for a button whose text alone is unclear. */

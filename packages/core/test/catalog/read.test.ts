@@ -5,6 +5,7 @@ import {
 	ftsQuery,
 	listAssets,
 	projectSummary,
+	rootFiles,
 } from "../../src/catalog/read.ts";
 import { foldedLike, placeWriter } from "../../src/catalog/locations.ts";
 import { PERSON, PROJECT_ID, sha } from "../helpers/catalog.ts";
@@ -71,6 +72,7 @@ describe("projectSummary", () => {
 				},
 			},
 			needSourceType: 0,
+			byRoot: rootFiles(db),
 		});
 		expect(s.lastRuns.map((r) => r.kind)).toEqual([
 			"create",
@@ -79,6 +81,23 @@ describe("projectSummary", () => {
 			"scan",
 			"sign",
 		]);
+	});
+});
+
+describe("rootFiles", () => {
+	it("counts each root's files still there, with when a scan last saw one", () => {
+		const db = sample();
+		const before = rootFiles(db).media;
+		expect(before.files).toBeGreaterThan(0);
+		expect(before.lastSeenAt).toMatch(/^\d{4}-/);
+		createRow(db, "roots", { name: "empty" }, PERSON);
+		db.exec(
+			"UPDATE locations SET gone_run_id = 1 WHERE id = (SELECT min(id) FROM locations)",
+		);
+		expect(rootFiles(db)).toEqual({
+			media: { files: before.files - 1, lastSeenAt: before.lastSeenAt },
+			empty: { files: 0, lastSeenAt: null },
+		});
 	});
 });
 

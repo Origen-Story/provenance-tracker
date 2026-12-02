@@ -17,7 +17,7 @@ describe("workLine", () => {
 				numbers: { newAssets: 12, newVersions: 0, gone: 1 },
 			}),
 		).toEqual({
-			title: "Scan finished",
+			title: "Files found",
 			detail: "12 new files, 1 gone",
 			failed: false,
 		});

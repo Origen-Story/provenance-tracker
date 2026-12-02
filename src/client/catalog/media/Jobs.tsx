@@ -1,16 +1,28 @@
-// The project's work: scan, read, classify, import, download. One runs at a
-// time per project (the API refuses a second); while one runs the list is
-// asked again every second, and when one ends the pages showing what it
-// changed are refreshed.
+// The project's work: import (find, read, suggest), each step alone, and a
+// download. One runs at a time per project (the API refuses a second);
+// while one runs the list is asked again every second, and when one ends
+// the pages showing what it changed are refreshed.
 
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { media, type Job, type UnfinishedRun } from "../api.ts";
-import { bytes } from "../labels.ts";
-import { Button, Card, Problem, when } from "../ui.tsx";
+import { media, type ProjectSummary, type UnfinishedRun } from "../api.ts";
+import { whenShort, workLine } from "../recent-words.ts";
+import { Button, InfoPanel, Problem } from "../ui.tsx";
+import {
+	importSteps,
+	jobOutcome,
+	type StepKind,
+	type StepView,
+} from "./import-steps.ts";
 
 export const jobsKey = (projectId: string) => ["catalog", projectId, "jobs"];
+
+const unfinishedKey = (projectId: string) => [
+	"catalog",
+	projectId,
+	"unfinished-runs",
+];
 
 /** The project's jobs, newest first, kept fresh while one is running. */
 export function useJobs(projectId: string) {
@@ -45,25 +57,19 @@ export function useJobs(projectId: string) {
 }
 
 const KIND: Record<string, string> = {
-	scan: "Scan",
+	scan: "Find files",
 	extract: "Read files",
-	classify: "Classify",
-	import: "Import (scan, read, classify)",
+	classify: "Suggest source types",
+	import: "Import",
 	download: "Download",
 	sign: "Sign",
 };
 
-const unfinishedKey = (projectId: string) => [
-	"catalog",
-	projectId,
-	"unfinished-runs",
-];
-
-/** The catalog's run kinds, as the buttons and pages name the work. */
+/** The catalog's run kinds, as the page names the work. */
 const RUN_KIND: Record<string, string> = {
-	scan: "Scan",
+	scan: "Find files",
 	extract: "Read files",
-	classify: "Classify",
+	classify: "Suggest source types",
 	sign: "Signing",
 	timeline: "Timeline import",
 	migrate: "Migration",
@@ -71,38 +77,6 @@ const RUN_KIND: Record<string, string> = {
 
 /** Work done again where it stopped: a scan, read or classify keeps what it finished. */
 const RESUMES = new Set(["scan", "extract", "classify"]);
-
-/**
- * Work cut off before it finished. Jobs live in the server's memory, so a
- * restart ends them without a word; the catalog still has the run it opened.
- */
-function Unfinished({ runs }: { runs: UnfinishedRun[] }) {
-	if (runs.length === 0) return null;
-	return (
-		<div className="border border-warning/40 rounded p-3 space-y-1 text-sm">
-			<h4 className="font-medium text-warning">Did not finish</h4>
-			<ul className="space-y-1">
-				{runs.map((r) => (
-					<li key={r.id}>
-						<span className="font-medium text-text-primary">
-							{RUN_KIND[r.kind] ?? r.kind}
-						</span>
-						<span className="text-text-secondary">
-							, started {when(r.startedAt)}.{" "}
-							{RESUMES.has(r.kind)
-								? "Run it again: what it finished is kept, and it does the rest."
-								: "Do it again."}
-						</span>
-					</li>
-				))}
-			</ul>
-			<p className="text-xs text-text-secondary">
-				The tracker's server stopped while this ran, or another window is
-				running it still. The note goes once the same work runs to the end.
-			</p>
-		</div>
-	);
-}
 
 /** The header's note of work in progress, linking to the Media page. */
 export function WorkingNote({ projectId }: { projectId: string }) {
@@ -114,7 +88,7 @@ export function WorkingNote({ projectId }: { projectId: string }) {
 			to={`/catalog/${projectId}/media`}
 			className="no-underline text-xs font-semibold text-[#ffd27a] hover:text-white bg-[#3a2c0a] rounded-full px-3 py-1.5"
 		>
-			Working:{KIND[job.kind] ?? job.kind}
+			Working: {KIND[job.kind] ?? job.kind}
 			{job.progress?.total
 				? ` ${job.progress.done} of ${job.progress.total}`
 				: "…"}
@@ -122,13 +96,37 @@ export function WorkingNote({ projectId }: { projectId: string }) {
 	);
 }
 
-type Work = "scan" | "extract" | "classify" | "import";
+export function ImportIcon() {
+	return (
+		<svg
+			width="18"
+			height="18"
+			viewBox="0 0 18 18"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.8"
+			aria-hidden="true"
+		>
+			<path d="M9 3v9M5 8l4 4 4-4M3 15h12" />
+		</svg>
+	);
+}
 
-export function JobsPanel({ projectId }: { projectId: string }) {
+type Work = StepKind | "import";
+
+/** Import: the button that runs all three steps, and each step as it stands. */
+export function ImportPanel({
+	projectId,
+	summary,
+}: {
+	projectId: string;
+	summary: ProjectSummary;
+}) {
 	const qc = useQueryClient();
 	const { data, error, dataUpdatedAt } = useJobs(projectId);
 	const jobs = data?.jobs ?? [];
 	const running = jobs.find((j) => j.state === "running");
+	const newest = jobs.find((j) => j.state !== "running");
 	// The job this page started. The server keeps jobs in memory: if it
 	// restarted, a list fetched after the start no longer has it, even when
 	// the job was cut off before it wrote anything to the catalog.
@@ -139,9 +137,8 @@ export function JobsPanel({ projectId }: { projectId: string }) {
 		queryKey: unfinishedKey(projectId),
 		queryFn: () => media.unfinishedRuns(projectId),
 	});
-	const cutOff = unfinished.data?.runs ?? [];
 	const vanished =
-		cutOff.length === 0 &&
+		(unfinished.data?.runs.length ?? 0) === 0 &&
 		started !== null &&
 		dataUpdatedAt > started.at &&
 		!jobs.some((j) => j.id === started.id);
@@ -156,231 +153,313 @@ export function JobsPanel({ projectId }: { projectId: string }) {
 		mutationFn: (id: string) => media.cancel(projectId, id),
 		onSuccess: () => qc.invalidateQueries({ queryKey: jobsKey(projectId) }),
 	});
-	const work: Array<{ kind: Work; label: string; hint: string }> = [
-		{
-			kind: "import",
-			label: "Import",
-			hint: "Scan, read and classify, one after another: what to run after adding files.",
-		},
-		{
-			kind: "scan",
-			label: "Scan",
-			hint: "Find new, changed, moved and missing files in every media folder.",
-		},
-		{
-			kind: "extract",
-			label: "Read files",
-			hint: "Read metadata and Content Credentials from files not read yet.",
-		},
-		{
-			kind: "classify",
-			label: "Classify",
-			hint: "Propose kinds and source types from what was read. A person's choices are kept.",
-		},
-	];
+	const steps = importSteps(jobs, summary.lastRuns);
+	const outcome = running ? null : jobOutcome(newest);
+	const noFolders = summary.roots.length === 0;
+	const again = outcome?.tone === "done" && newest?.kind === "import";
+
 	return (
-		<Card className="space-y-4">
-			<div className="grid md:grid-cols-4 gap-3">
-				{work.map((w) => (
-					<div key={w.kind} className="space-y-1">
+		<section
+			aria-labelledby="import"
+			className="bg-card-bg border border-border rounded-xl p-7 space-y-5"
+		>
+			<div className="flex flex-wrap items-center justify-between gap-5">
+				<div className="max-w-2xl space-y-1.5">
+					<h2 id="import" className="text-2xl text-text-primary">
+						Import
+					</h2>
+					<p className="text-[15px] leading-normal text-text-primary/80">
+						One button runs all three steps in order: find new and changed files
+						in your media folders, read what is inside them, and suggest a
+						source type for each.
+					</p>
+				</div>
+				<div className="flex flex-wrap items-center gap-3">
+					{running ? (
+						<>
+							<Button disabled size="lg">
+								{running.kind === "import" ? "Importing…" : "Working…"}
+							</Button>
+							<Button
+								onClick={() => cancel.mutate(running.id)}
+								disabled={cancel.isPending}
+							>
+								{cancel.isPending ? "Stopping…" : "Stop"}
+							</Button>
+						</>
+					) : noFolders ? (
 						<Button
-							onClick={() => start.mutate(w.kind)}
-							disabled={!!running || start.isPending}
+							disabled
+							size="lg"
+							why="Add a media folder below first: Import looks inside them."
 						>
-							{w.label}
+							<ImportIcon />
+							Import
 						</Button>
-						<p className="text-xs text-text-secondary">{w.hint}</p>
-					</div>
-				))}
+					) : (
+						<Button
+							variant={again ? "secondary" : "primary"}
+							size="lg"
+							onClick={() => start.mutate("import")}
+							disabled={start.isPending}
+						>
+							{!again && <ImportIcon />}
+							{again ? "Import again" : "Import"}
+						</Button>
+					)}
+				</div>
 			</div>
-			<Problem error={start.error ?? error} />
+
+			<ol aria-label="Import steps" className="flex flex-wrap gap-2.5">
+				{steps.map((s) => (
+					<Step
+						key={s.kind}
+						step={s}
+						canRun={!running && !noFolders && !start.isPending}
+						onRun={() => start.mutate(s.kind)}
+					/>
+				))}
+			</ol>
+
+			<Problem error={start.error ?? cancel.error ?? error} />
 			{vanished && !running && (
-				<p className="text-sm text-warning">
+				<p role="status" className="text-sm text-warning">
 					The work you started was cut off: the tracker's server restarted while
 					it ran. Run it again.
 				</p>
 			)}
-			{!running && <Unfinished runs={cutOff} />}
-			{running && (
-				<RunningJob
-					job={running}
-					onCancel={() => cancel.mutate(running.id)}
-					cancelling={cancel.isPending}
+			{outcome && (
+				<OutcomeLine
+					projectId={projectId}
+					outcome={outcome}
+					needSourceType={summary.counts.needSourceType}
 				/>
 			)}
-			<Problem error={cancel.error} />
-			{jobs.filter((j) => j.state !== "running").length > 0 && (
-				<div>
-					<h4 className="text-sm font-medium text-text-secondary mb-1">
-						Done since the server started
-					</h4>
-					<ul className="divide-y divide-border text-sm">
-						{jobs
-							.filter((j) => j.state !== "running")
-							.slice(0, 12)
-							.map((j) => (
-								<FinishedJob key={j.id} job={j} projectId={projectId} />
-							))}
-					</ul>
-				</div>
-			)}
-		</Card>
+		</section>
 	);
 }
 
-function RunningJob({
-	job,
-	onCancel,
-	cancelling,
+const STEP_LOOK: Record<StepView["state"], string> = {
+	idle: "border border-border bg-app-bg/60 p-4",
+	waiting: "border border-border bg-app-bg/60 p-4",
+	active: "border-2 border-accent bg-accent/5 p-[15px]",
+	done: "border border-success/35 bg-success/6 p-4",
+};
+
+const NUM_LOOK: Record<StepView["state"], string> = {
+	idle: "bg-border text-text-primary/80",
+	waiting: "bg-border text-text-primary/80",
+	active: "bg-accent text-white",
+	done: "bg-success text-white",
+};
+
+function Step({
+	step,
+	canRun,
+	onRun,
 }: {
-	job: Job;
-	onCancel: () => void;
-	cancelling: boolean;
+	step: StepView;
+	canRun: boolean;
+	onRun: () => void;
 }) {
-	const p = job.progress;
-	const share = p && p.total ? Math.round((p.done / p.total) * 100) : null;
 	return (
-		<div className="border border-warning/40 rounded p-3 space-y-2">
-			<div className="flex items-center gap-3 text-sm">
-				<span className="font-medium text-text-primary">
-					{KIND[job.kind] ?? job.kind}
+		<li
+			className={`flex-1 basis-0 min-w-48 rounded-xl flex flex-col gap-2.5 ${STEP_LOOK[step.state]}`}
+		>
+			<div className="flex items-center gap-2.5">
+				<span
+					className={`size-7 rounded-full flex items-center justify-center text-[13px] font-bold shrink-0 ${NUM_LOOK[step.state]}`}
+				>
+					{step.n}
 				</span>
-				<span className="text-text-secondary">
-					{p ? `${p.step}: ${p.done} of ${p.total}` : "starting…"}
-				</span>
-				<span className="ml-auto">
-					<Button quiet onClick={onCancel} disabled={cancelling}>
-						{cancelling ? "Stopping…" : "Stop"}
-					</Button>
+				<span className="font-bold text-[15px] text-text-primary">
+					{step.title}
 				</span>
 			</div>
-			<div className="h-1.5 bg-app-bg rounded overflow-hidden">
+			<span className="text-[13px] leading-snug text-text-secondary">
+				{step.body}
+			</span>
+			<div
+				className="h-1.5 rounded-full bg-border overflow-hidden"
+				role="progressbar"
+				aria-label={`Step ${step.n}, ${step.title}`}
+				aria-valuemin={0}
+				aria-valuemax={100}
+				aria-valuenow={step.pct ?? undefined}
+			>
 				<div
-					className="h-full bg-accent transition-all"
-					style={{ width: `${share ?? 5}%` }}
+					className={`h-full rounded-full transition-all ${step.state === "done" ? "bg-success" : "bg-accent"} ${step.pct === null ? "animate-pulse" : ""}`}
+					style={{ width: `${step.pct ?? 35}%` }}
 				/>
 			</div>
-			{p?.file && (
-				<p className="text-xs text-text-secondary truncate" title={p.file}>
-					{p.file}
-				</p>
-			)}
-		</div>
-	);
-}
-
-function FinishedJob({ job, projectId }: { job: Job; projectId: string }) {
-	const lines = describe(job);
-	const assetId = (job.result as { assetId?: number } | null)?.assetId;
-	return (
-		<li className="py-2">
-			<div className="flex gap-3">
-				<span className="font-medium text-text-primary">
-					{KIND[job.kind] ?? job.kind}
-				</span>
+			<span className="text-[13px] font-semibold text-text-primary/80">
+				{step.status}
+			</span>
+			{step.file && (
 				<span
-					className={
-						job.state === "done"
-							? "text-success"
-							: job.state === "failed"
-								? "text-danger"
-								: "text-text-secondary"
-					}
+					className="text-xs font-mono text-text-secondary truncate"
+					title={step.file}
 				>
-					{job.state === "done"
-						? "done"
-						: job.state === "failed"
-							? "failed"
-							: "stopped"}
+					{step.file}
 				</span>
-				<span className="text-xs text-text-secondary ml-auto">
-					{when(job.finishedAt)}
-				</span>
-			</div>
-			{job.error && <p className="text-xs text-danger">{job.error}</p>}
-			{lines.map((l) => (
-				<p key={l} className="text-xs text-text-secondary">
-					{l}
-				</p>
-			))}
-			{assetId && (
-				<Link
-					to={`/catalog/${projectId}/assets/${assetId}`}
-					className="text-xs text-accent"
-				>
-					Open the downloaded asset
-				</Link>
+			)}
+			{canRun && (
+				<div className="mt-auto pt-1">
+					<button
+						type="button"
+						onClick={onRun}
+						className="link text-[13px] font-semibold"
+						aria-label={`Run only step ${step.n}, ${step.title}`}
+					>
+						Run this step only
+					</button>
+				</div>
 			)}
 		</li>
 	);
 }
 
-type Counts = Record<string, number>;
-type Part = {
-	counts?: Counts;
-	skipped?: number;
-	contents?: number;
-	written?: number;
-	examined?: number;
-	changed?: number;
-};
+function OutcomeLine({
+	projectId,
+	outcome,
+	needSourceType,
+}: {
+	projectId: string;
+	outcome: NonNullable<ReturnType<typeof jobOutcome>>;
+	needSourceType: number;
+}) {
+	if (outcome.tone === "failed") return <Problem error={outcome.text} />;
+	if (outcome.tone === "stopped")
+		return (
+			<p
+				role="status"
+				className="text-sm text-text-primary bg-info-bg rounded-lg px-4 py-3"
+			>
+				{outcome.text}
+			</p>
+		);
+	return (
+		<div
+			role="status"
+			className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4.5 py-3.5 rounded-lg bg-success/6 border border-success/35 text-[15px]"
+		>
+			<svg
+				width="20"
+				height="20"
+				viewBox="0 0 20 20"
+				fill="none"
+				stroke="currentColor"
+				strokeWidth="2"
+				aria-hidden="true"
+				className="text-success shrink-0"
+			>
+				<circle cx="10" cy="10" r="8" />
+				<path d="M6.5 10.5l2.5 2.5 4.5-5" />
+			</svg>
+			<span className="font-semibold text-text-primary">{outcome.text}</span>
+			{needSourceType > 0 && (
+				<>
+					<span className="text-text-primary">
+						{needSourceType} {needSourceType === 1 ? "needs" : "need"} a source
+						type.
+					</span>
+					<Link
+						to={`/catalog/${projectId}/assets?class=unknown`}
+						className="link font-semibold"
+					>
+						Review {needSourceType === 1 ? "it" : "them"}
+					</Link>
+				</>
+			)}
+		</div>
+	);
+}
 
-/** What a finished job reported, in a line or two. */
-function describe(job: Job): string[] {
-	const r = job.result as Record<string, unknown> | null;
-	if (!r) return [];
-	const scan = (s?: Part) => {
-		if (!s?.counts) return null;
-		const c = s.counts;
-		const bits = [
-			`${c.files} files`,
-			c.newAssets && `${c.newAssets} new assets`,
-			c.newVersions && `${c.newVersions} new versions`,
-			c.moved && `${c.moved} moved`,
-			c.replaced && `${c.replaced} replaced`,
-			c.gone && `${c.gone} missing`,
-			s.skipped && `${s.skipped} skipped`,
-		].filter(Boolean);
-		return `Scan: ${bits.join(", ")}${c.hashedBytes ? ` (${bytes(c.hashedBytes)} read)` : ""}.`;
-	};
-	const read = (e?: Part) =>
-		e
-			? `Read: ${e.written ?? 0} readings from ${e.contents ?? 0} files.`
-			: null;
-	const cls = (k?: Part) =>
-		k
-			? `Classify: ${k.changed ?? 0} changes across ${k.examined ?? 0} assets.`
-			: null;
-	const imported = (i?: Record<string, Part> & { cancelled?: boolean }) =>
-		i
-			? [
-					scan(i.scan),
-					read(i.extract),
-					cls(i.classify),
-					i.cancelled ? "Stopped part way." : null,
-				]
-			: [];
-	const out: Array<string | null> =
-		job.kind === "scan"
-			? [scan(r as Part)]
-			: job.kind === "extract"
-				? [read(r as Part)]
-				: job.kind === "classify"
-					? [cls(r as Part)]
-					: job.kind === "import"
-						? imported(r as Record<string, Part>)
-						: job.kind === "download"
-							? [
-									(() => {
-										const placed = r.placed as
-											| { root: string; path: string; renamed: boolean }
-											| undefined;
-										return placed
-											? `Saved as ${placed.root} / ${placed.path}${placed.renamed ? " (that name was taken)" : ""}${typeof r.size === "number" ? `, ${bytes(r.size)}` : ""}.`
-											: null;
-									})(),
-									...imported(r.import as Record<string, Part>),
-								]
-							: [];
-	return out.filter((l): l is string => !!l);
+/**
+ * The newest runs, from the catalog, with any work cut off before it
+ * finished first. Jobs live in the server's memory, so a restart ends them
+ * without a word; the catalog still has the run it opened.
+ */
+export function RecentRuns({
+	projectId,
+	runs,
+}: {
+	projectId: string;
+	runs: ProjectSummary["runs"];
+}) {
+	const qc = useQueryClient();
+	const unfinished = useQuery({
+		queryKey: unfinishedKey(projectId),
+		queryFn: () => media.unfinishedRuns(projectId),
+	});
+	const jobs = useJobs(projectId);
+	const working = jobs.data?.jobs.some((j) => j.state === "running") ?? false;
+	const again = useMutation({
+		mutationFn: (kind: StepKind) => media.start(projectId, kind),
+		onSuccess: () => qc.invalidateQueries({ queryKey: jobsKey(projectId) }),
+	});
+	const cutOff: UnfinishedRun[] = working ? [] : (unfinished.data?.runs ?? []);
+	return (
+		<InfoPanel className="p-5.5 space-y-3">
+			<h2 id="runs" className="text-lg text-text-primary">
+				Recent runs
+			</h2>
+			{cutOff.length === 0 && runs.length === 0 ? (
+				<p className="text-sm text-text-secondary">Nothing has run yet.</p>
+			) : (
+				<ol className="space-y-3">
+					{cutOff.map((r) => (
+						<li key={`cut-${r.id}`} className="text-sm">
+							<span className="block font-semibold text-warning">
+								{RUN_KIND[r.kind] ?? r.kind} · did not finish
+							</span>
+							<span className="block text-[13px] text-text-primary/80">
+								Started {whenShort(r.startedAt)} · cut off when the server
+								stopped
+								{RESUMES.has(r.kind) ? (
+									<>
+										{" · "}
+										<button
+											type="button"
+											className="link text-[13px] font-semibold"
+											disabled={again.isPending}
+											onClick={() => again.mutate(r.kind as StepKind)}
+										>
+											Run again
+										</button>
+									</>
+								) : (
+									" · do it again"
+								)}
+							</span>
+						</li>
+					))}
+					{runs.map((item, i) => {
+						const line = workLine(item);
+						return (
+							<li key={i} className="text-sm">
+								<span
+									className={`block font-semibold ${line.failed ? "text-warning" : "text-text-primary"}`}
+								>
+									{line.title}
+								</span>
+								<span className="block text-[13px] text-text-primary/80">
+									{[whenShort(item.at), line.detail]
+										.filter(Boolean)
+										.join(" · ")}
+								</span>
+							</li>
+						);
+					})}
+				</ol>
+			)}
+			{cutOff.length > 0 && (
+				<p className="text-xs text-text-secondary">
+					Run again picks up where it stopped; what it finished is kept. If
+					another window is still running it, the note goes once it ends.
+				</p>
+			)}
+			<Problem error={again.error} />
+		</InfoPanel>
+	);
 }

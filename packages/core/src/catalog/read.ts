@@ -18,7 +18,12 @@ import { readIdentity } from "../manifest/identity.ts";
 import { interpretReport } from "../manifest/verify.js";
 import { publicationOf } from "./publications.ts";
 import { originOf } from "./composition.ts";
-import { recentWork, signedCopies, type WorkItem } from "./recent.ts";
+import {
+	recentRuns,
+	recentWork,
+	signedCopies,
+	type WorkItem,
+} from "./recent.ts";
 
 /** The identity a stored reading shows, by name and verdict (D55). */
 function identityOf(
@@ -74,11 +79,15 @@ export interface ProjectSummary {
 		byKindOrigin: Record<string, Record<string, number>>;
 		/** Sources with no source type set yet (origin class unknown). */
 		needSourceType: number;
+		/** Each root's files, by root name (rootFiles). */
+		byRoot: Record<string, RootFiles>;
 	};
 	/** Signed copies: how many, and the newest. */
 	signed: ReturnType<typeof signedCopies>;
 	/** What happened lately, newest first (recent.ts). */
 	recent: WorkItem[];
+	/** The newest finished runs alone, newest first. */
+	runs: WorkItem[];
 	/** The newest finished run of each kind. */
 	lastRuns: Array<{
 		kind: string;
@@ -126,9 +135,11 @@ export function projectSummary(db: DatabaseSync): ProjectSummary {
 			needSourceType: count(
 				"removed_at IS NULL AND is_output = 0 AND origin_class = 'unknown'",
 			),
+			byRoot: rootFiles(db),
 		},
 		signed: signedCopies(db),
 		recent: recentWork(db),
+		runs: recentRuns(db, 5),
 		lastRuns: db
 			.prepare(
 				`SELECT kind, finished_at AS finishedAt, outcome FROM runs r
@@ -157,6 +168,33 @@ export function sourceOrigins(db: DatabaseSync): Record<string, number> {
 		.all() as Array<{ originClass: string; aiAssisted: number; n: number }>)
 		out[spectrumPosition(r.originClass, { aiAssisted: r.aiAssisted === 1 })] +=
 			r.n;
+	return out;
+}
+
+/** What a root holds: its files there now, and when a scan last saw one. */
+export interface RootFiles {
+	files: number;
+	/** When the newest scan that saw a file there finished; null before any. */
+	lastSeenAt: string | null;
+}
+
+/**
+ * Every root's files now present (a location no scan has marked gone), by
+ * root name; a root with none is there at 0.
+ */
+export function rootFiles(db: DatabaseSync): Record<string, RootFiles> {
+	const out: Record<string, RootFiles> = {};
+	for (const r of db
+		.prepare(
+			`SELECT ro.name, count(l.id) AS files,
+				(SELECT max(ru.finished_at) FROM runs ru
+				 WHERE ru.id = max(l.last_seen_run_id)) AS lastSeenAt
+			 FROM roots ro LEFT JOIN locations l
+				ON l.root_id = ro.id AND l.gone_run_id IS NULL
+			 GROUP BY ro.id ORDER BY ro.id`,
+		)
+		.all() as Array<{ name: string; files: number; lastSeenAt: string | null }>)
+		out[r.name] = { files: r.files, lastSeenAt: r.lastSeenAt };
 	return out;
 }
 

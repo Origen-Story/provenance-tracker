@@ -1,14 +1,14 @@
-// Getting files into the project: its media folders, adding files to them,
-// and the work that finds and reads what is there.
+// Getting files into the project: Import (find, read, suggest), its media
+// folders, copying or downloading new files in, and what ran lately.
 
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { projects } from "./api.ts";
-import { AddFiles } from "./media/AddFiles.tsx";
-import { JobsPanel } from "./media/Jobs.tsx";
+import { CopyIn } from "./media/AddFiles.tsx";
+import { ImportPanel, RecentRuns } from "./media/Jobs.tsx";
 import { OnTheWeb } from "./media/OnTheWeb.tsx";
-import { Roots } from "./media/Roots.tsx";
-import { Loading, PageTitle, Problem, Section } from "./ui.tsx";
+import { MediaFolders } from "./media/Roots.tsx";
+import { Loading, PageTitle, Problem } from "./ui.tsx";
 
 export default function MediaPage() {
 	const { projectId } = useParams();
@@ -20,23 +20,24 @@ export default function MediaPage() {
 	if (error || !data)
 		return <Problem error={error ?? "This project could not be read"} />;
 	return (
-		<div className="max-w-4xl space-y-8">
+		<div className="space-y-7">
 			<PageTitle
 				title="Media"
-				description="Where this project's files are, adding more, and finding and reading what is there."
+				description="Where this project's files live, and bringing new ones in."
 			/>
-			<Section title="Work">
-				<div className="space-y-4">
-					<JobsPanel projectId={projectId!} />
-					<OnTheWeb projectId={projectId!} />
-				</div>
-			</Section>
-			<Section title="Media folders">
-				<Roots projectId={projectId!} roots={data.roots} />
-			</Section>
-			<Section title="Add files">
-				<AddFiles projectId={projectId!} roots={data.roots} />
-			</Section>
+			<ImportPanel projectId={projectId!} summary={data} />
+			<OnTheWeb projectId={projectId!} />
+			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
+				<MediaFolders
+					projectId={projectId!}
+					roots={data.roots}
+					byRoot={data.counts.byRoot}
+				/>
+				<aside className="space-y-4 min-w-0">
+					<CopyIn projectId={projectId!} roots={data.roots} />
+					<RecentRuns projectId={projectId!} runs={data.runs} />
+				</aside>
+			</div>
 		</div>
 	);
 }

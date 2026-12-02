@@ -16,6 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { editRow } from "@provenancetracker/core/catalog/edit.ts";
+import { startRun } from "@provenancetracker/core/catalog/runs.ts";
 import type { Machine } from "@provenancetracker/core-node/machine.ts";
 import {
 	catalogPathOf,
@@ -466,6 +467,55 @@ describe("editing through the catalog API", () => {
 			actorKind: "person",
 			actor: "A. Person",
 		});
+	});
+
+	it("names work a restart cut off, and only work from before this server started", async () => {
+		const dir = tempDir();
+		const m = machineIn(dir);
+		const { projectId, folder } = await demoProject(m, dir);
+		const project = openProject(folder, { machine: m });
+		try {
+			// A read the server's last life started and never finished.
+			startRun(project.db, {
+				kind: "extract",
+				tool: { name: "provenancetracker", version: "0.0.0" },
+				now: "2026-12-02T10:41:18.847Z",
+			});
+		} finally {
+			project.db.close();
+		}
+		const jobs = new JobRunner({ now: "2026-12-02T10:41:20.000Z" });
+		const server = createApp({ env: {}, machine: m, catalog: { jobs } }).listen(
+			0,
+			"127.0.0.1",
+		);
+		servers.push(server);
+		await new Promise((r) => server.once("listening", r));
+		const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/projects/${projectId}/unfinished-runs`;
+		const res = await fetch(at);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({
+			runs: [
+				{
+					id: expect.any(Number),
+					kind: "extract",
+					startedAt: "2026-12-02T10:41:18.847Z",
+				},
+			],
+		});
+
+		// A server started before that run is still running it: nothing to say.
+		const earlier = createApp({
+			env: {},
+			machine: m,
+			catalog: { jobs: new JobRunner({ now: "2026-12-02T10:00:00.000Z" }) },
+		}).listen(0, "127.0.0.1");
+		servers.push(earlier);
+		await new Promise((r) => earlier.once("listening", r));
+		const again = await fetch(
+			`http://127.0.0.1:${(earlier.address() as AddressInfo).port}/api/projects/${projectId}/unfinished-runs`,
+		);
+		expect(await again.json()).toEqual({ runs: [] });
 	});
 
 	it("forgets a project on this machine, leaving its folder, and not while work runs on it", async () => {

@@ -3,10 +3,10 @@
 // asked again every second, and when one ends the pages showing what it
 // changed are refreshed.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { media, type Job } from "../api.ts";
+import { media, type Job, type UnfinishedRun } from "../api.ts";
 import { bytes } from "../labels.ts";
 import { Button, Card, Problem, when } from "../ui.tsx";
 
@@ -32,6 +32,7 @@ export function useJobs(projectId: string) {
 		const ended = [...running.current].some((id) => !now.has(id));
 		running.current = now;
 		if (ended) {
+			qc.invalidateQueries({ queryKey: unfinishedKey(projectId) });
 			qc.invalidateQueries({ queryKey: ["catalog", projectId, "summary"] });
 			qc.invalidateQueries({ queryKey: ["catalog", projectId, "assets"] });
 			qc.invalidateQueries({ queryKey: ["catalog", projectId, "asset"] });
@@ -51,6 +52,57 @@ const KIND: Record<string, string> = {
 	download: "Download",
 	sign: "Sign",
 };
+
+const unfinishedKey = (projectId: string) => [
+	"catalog",
+	projectId,
+	"unfinished-runs",
+];
+
+/** The catalog's run kinds, as the buttons and pages name the work. */
+const RUN_KIND: Record<string, string> = {
+	scan: "Scan",
+	extract: "Read files",
+	classify: "Classify",
+	sign: "Signing",
+	timeline: "Timeline import",
+	migrate: "Migration",
+};
+
+/** Work done again where it stopped: a scan, read or classify keeps what it finished. */
+const RESUMES = new Set(["scan", "extract", "classify"]);
+
+/**
+ * Work cut off before it finished. Jobs live in the server's memory, so a
+ * restart ends them without a word; the catalog still has the run it opened.
+ */
+function Unfinished({ runs }: { runs: UnfinishedRun[] }) {
+	if (runs.length === 0) return null;
+	return (
+		<div className="border border-warning/40 rounded p-3 space-y-1 text-sm">
+			<h4 className="font-medium text-warning">Did not finish</h4>
+			<ul className="space-y-1">
+				{runs.map((r) => (
+					<li key={r.id}>
+						<span className="font-medium text-text-primary">
+							{RUN_KIND[r.kind] ?? r.kind}
+						</span>
+						<span className="text-text-secondary">
+							, started {when(r.startedAt)}.{" "}
+							{RESUMES.has(r.kind)
+								? "Run it again: what it finished is kept, and it does the rest."
+								: "Do it again."}
+						</span>
+					</li>
+				))}
+			</ul>
+			<p className="text-xs text-text-secondary">
+				The tracker's server stopped while this ran, or another window is
+				running it still. The note goes once the same work runs to the end.
+			</p>
+		</div>
+	);
+}
 
 /** The header's note of work in progress, linking to the Media page. */
 export function WorkingNote({ projectId }: { projectId: string }) {
@@ -74,12 +126,31 @@ type Work = "scan" | "extract" | "classify" | "import";
 
 export function JobsPanel({ projectId }: { projectId: string }) {
 	const qc = useQueryClient();
-	const { data, error } = useJobs(projectId);
+	const { data, error, dataUpdatedAt } = useJobs(projectId);
 	const jobs = data?.jobs ?? [];
 	const running = jobs.find((j) => j.state === "running");
+	// The job this page started. The server keeps jobs in memory: if it
+	// restarted, a list fetched after the start no longer has it, even when
+	// the job was cut off before it wrote anything to the catalog.
+	const [started, setStarted] = useState<{ id: string; at: number } | null>(
+		null,
+	);
+	const unfinished = useQuery({
+		queryKey: unfinishedKey(projectId),
+		queryFn: () => media.unfinishedRuns(projectId),
+	});
+	const cutOff = unfinished.data?.runs ?? [];
+	const vanished =
+		cutOff.length === 0 &&
+		started !== null &&
+		dataUpdatedAt > started.at &&
+		!jobs.some((j) => j.id === started.id);
 	const start = useMutation({
 		mutationFn: (kind: Work) => media.start(projectId, kind),
-		onSuccess: () => qc.invalidateQueries({ queryKey: jobsKey(projectId) }),
+		onSuccess: (r) => {
+			setStarted({ id: r.job.id, at: Date.now() });
+			qc.invalidateQueries({ queryKey: jobsKey(projectId) });
+		},
 	});
 	const cancel = useMutation({
 		mutationFn: (id: string) => media.cancel(projectId, id),
@@ -123,6 +194,13 @@ export function JobsPanel({ projectId }: { projectId: string }) {
 				))}
 			</div>
 			<Problem error={start.error ?? error} />
+			{vanished && !running && (
+				<p className="text-sm text-warning">
+					The work you started was cut off: the tracker's server restarted while
+					it ran. Run it again.
+				</p>
+			)}
+			{!running && <Unfinished runs={cutOff} />}
 			{running && (
 				<RunningJob
 					job={running}

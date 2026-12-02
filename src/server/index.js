@@ -64,7 +64,8 @@ app.listen(PORT, HOST, () => {
 });
 
 // Surface crashes instead of hanging silently. uncaughtException may leave state
-// corrupt, so exit and let the supervisor (node --watch, pm2, systemd) restart.
+// corrupt, so exit and let a supervisor (pm2, systemd) restart; under
+// `npm run dev` the watcher waits for an edit (scripts/lib/watch-server.mjs).
 // unhandledRejection is logged but non-fatal.
 process.on("uncaughtException", (err) => {
 	log.error("uncaught exception (fatal):", err);

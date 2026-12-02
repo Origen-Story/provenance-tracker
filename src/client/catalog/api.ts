@@ -464,6 +464,14 @@ export interface Job {
 	error: string | null;
 }
 
+/** Work the catalog says started before this server did and never finished. */
+export interface UnfinishedRun {
+	id: number;
+	/** The catalog's run kind: scan, extract, classify, sign, timeline, migrate. */
+	kind: string;
+	startedAt: string;
+}
+
 export interface Placed {
 	root: string;
 	path: string;
@@ -517,6 +525,11 @@ export const media = {
 		}),
 	jobs: (projectId: string) =>
 		api<{ jobs: Job[] }>("GET", `/projects/${projectId}/jobs`),
+	unfinishedRuns: (projectId: string) =>
+		api<{ runs: UnfinishedRun[] }>(
+			"GET",
+			`/projects/${projectId}/unfinished-runs`,
+		),
 	cancel: (projectId: string, jobId: string) =>
 		api<{ job: Job }>(
 			"POST",

@@ -16,6 +16,7 @@ import {
 import multer from "multer";
 import { classifyCatalog } from "@provenancetracker/core/catalog/classify.ts";
 import { editRow } from "@provenancetracker/core/catalog/edit.ts";
+import { unfinishedRuns } from "@provenancetracker/core/catalog/runs.ts";
 import {
 	extractProject,
 	machineReaders,
@@ -953,6 +954,25 @@ export function catalogApi(opts: CatalogApiOptions): Router {
 	api.get("/projects/:projectId/jobs", (req: Request, res: Response) => {
 		res.json({ jobs: jobs.list(String(req.params.projectId)) });
 	});
+
+	// Work the catalog says started before this server did and never finished:
+	// jobs live in memory, so a restart cuts them off without a word. Asked
+	// once per page and after each job, not with every poll of the list above.
+	api.get(
+		"/projects/:projectId/unfinished-runs",
+		(req: Request, res: Response) => {
+			const runs = withProject(machine, String(req.params.projectId), (p) =>
+				unfinishedRuns(p.db, { before: jobs.startedAt }),
+			);
+			res.json({
+				runs: runs.map((r) => ({
+					id: r.id,
+					kind: r.kind,
+					startedAt: r.startedAt,
+				})),
+			});
+		},
+	);
 
 	api.get("/projects/:projectId/jobs/:jobId", (req: Request, res: Response) => {
 		const job = jobs.get(

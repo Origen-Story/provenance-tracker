@@ -46,6 +46,15 @@ const view = ({ controller: _c, finished: _f, ...rest }: Job): JobView => ({
 
 export class JobRunner {
 	private jobs = new Map<string, Job>();
+	/**
+	 * When this runner, and so this server, started. A catalog run still open
+	 * that started earlier is no job of this server's: it was cut off.
+	 */
+	readonly startedAt: string;
+
+	constructor(opts: { now?: string } = {}) {
+		this.startedAt = opts.now ?? new Date().toISOString();
+	}
 
 	/**
 	 * Start a job. `run` gets a signal that says it was asked to stop, and a

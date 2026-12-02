@@ -47,3 +47,38 @@ export function finishRun(
 		);
 	if (result.changes !== 1) throw new Error(`No run ${id}`);
 }
+
+export interface UnfinishedRun {
+	id: number;
+	kind: string;
+	startedAt: string;
+}
+
+/**
+ * Runs that started before `before` and never finished, newest first: the
+ * program running them stopped part way (a server restart, a closed window,
+ * a crash), or is running them still in another window. Read only: an open
+ * run is left open, because only the program running it may end it. A run
+ * stops being listed once a later run of the same kind has finished, since
+ * that run did the work again.
+ */
+export function unfinishedRuns(
+	db: DatabaseSync,
+	opts: { before: string },
+): UnfinishedRun[] {
+	return db
+		.prepare(
+			`SELECT r.id, r.kind, r.started_at AS startedAt FROM runs r
+			 WHERE r.finished_at IS NULL AND r.started_at < ?
+			   AND NOT EXISTS (SELECT 1 FROM runs later
+			                   WHERE later.kind = r.kind AND later.id > r.id
+			                     AND later.finished_at IS NOT NULL)
+			 ORDER BY r.id DESC`,
+		)
+		.all(opts.before)
+		.map((row) => ({
+			id: Number(row.id),
+			kind: String(row.kind),
+			startedAt: String(row.startedAt),
+		}));
+}

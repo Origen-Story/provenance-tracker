@@ -21,9 +21,9 @@ import {
 	Button,
 	Card,
 	Checkbox,
+	Fold,
 	Loading,
 	Problem,
-	Section,
 	when,
 } from "../ui.tsx";
 import {
@@ -205,6 +205,8 @@ function TimelineView({
 	});
 	const b = t.breakdown;
 	const comp = b?.composition ?? null;
+	const files = t.sources.filter((s) => s.kind === "file");
+	const unmatched = files.filter((s) => s.matchMethod === "unmatched").length;
 	const duration =
 		b?.durationSeconds ?? secondsOf(t.durationFrames ?? 0, t.fps);
 	return (
@@ -256,16 +258,24 @@ function TimelineView({
 				</div>
 			)}
 			{comp ? (
-				<Composition
-					composition={comp}
-					src={
-						kind === "video" || kind === "audio"
-							? fileUrl(projectId, cut.sha256)
-							: null
-					}
-					kind={kind === "video" || kind === "audio" ? kind : null}
-					asset={{ durationSeconds: duration }}
-				/>
+				<section
+					aria-labelledby="what-plays"
+					className="bg-card-bg border border-border rounded-xl p-6 space-y-3.5"
+				>
+					<h2 id="what-plays" className="text-xl text-text-primary">
+						What plays when
+					</h2>
+					<Composition
+						composition={comp}
+						src={
+							kind === "video" || kind === "audio"
+								? fileUrl(projectId, cut.sha256)
+								: null
+						}
+						kind={kind === "video" || kind === "audio" ? kind : null}
+						asset={{ durationSeconds: duration }}
+					/>
+				</section>
 			) : (
 				<Card>
 					<p className="text-sm text-text-secondary">
@@ -274,21 +284,34 @@ function TimelineView({
 					</p>
 				</Card>
 			)}
-			<Section title="Files the timeline uses">
+			<Fold
+				id="files"
+				title="Files the timeline uses"
+				hint={`${files.length} file${files.length === 1 ? "" : "s"} · ${unmatched ? `${unmatched} not matched to an asset` : "all matched to assets"}`}
+				open
+			>
 				<Sources projectId={projectId} asset={asset} timeline={t} />
-			</Section>
-			<Section title="Clips">
+			</Fold>
+			<Fold
+				id="clips"
+				title="Clips"
+				hint={`${t.clips.length} clip${t.clips.length === 1 ? "" : "s"}, each with its in and out points`}
+			>
 				<Clips projectId={projectId} asset={asset} timeline={t} />
-			</Section>
-			<Section title="Remove this timeline">
-				<Card className="space-y-2">
+			</Fold>
+			<Fold
+				id="remove-timeline"
+				title="Remove this timeline"
+				hint="Takes it out of the composition and of signing"
+			>
+				<div className="p-5 space-y-3">
 					<p className="text-sm text-text-secondary">
 						Takes this import out of the composition and of signing. The output,
 						its files and its earlier signings stay; the removal is kept in the
 						history.
 					</p>
 					<Button
-						quiet
+						variant="danger"
 						disabled={remove.isPending}
 						onClick={() => {
 							if (
@@ -302,8 +325,8 @@ function TimelineView({
 						Remove the timeline
 					</Button>
 					<Problem error={remove.error} />
-				</Card>
-			</Section>
+				</div>
+			</Fold>
 		</div>
 	);
 }
@@ -330,7 +353,7 @@ function Sources({
 	const files = t.sources.filter((s) => s.kind === "file");
 	const others = t.sources.filter((s) => s.kind !== "file");
 	return (
-		<Card className="space-y-3">
+		<Card bare className="space-y-3 overflow-x-auto">
 			<p className="text-xs text-text-secondary">
 				Every clip of a file follows that file's match. A file's source type is
 				its asset's: set it on the asset's page, and every edit that uses it
@@ -491,7 +514,7 @@ function Clips({
 	const sources = new Map(t.sources.map((s) => [s.id, s]));
 	const shown = t.clips.filter((c) => audio || c.trackKind === "video");
 	return (
-		<Card className="space-y-2">
+		<Card bare className="space-y-2 overflow-x-auto">
 			<div className="flex items-center justify-between gap-4">
 				<p className="text-xs text-text-secondary">
 					A source type set here is for that one clip alone, say a shot an

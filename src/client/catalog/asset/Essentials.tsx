@@ -10,7 +10,14 @@ import { originClassDef } from "@provenancetracker/core/origin-vocabulary.js";
 import { assets, type AssetRecord } from "../api.ts";
 import { CLASS_OPTIONS, KIND_LABEL, KINDS } from "../labels.ts";
 import { OriginBadge } from "../badge.tsx";
-import { Button, Checkbox, Problem, Select, TextArea } from "../ui.tsx";
+import {
+	Button,
+	Checkbox,
+	FoldMark,
+	Problem,
+	Select,
+	TextArea,
+} from "../ui.tsx";
 import { useReportUnsaved } from "./dirty.tsx";
 import { changedFields, str, useTakeAnswer } from "./shared.ts";
 
@@ -214,23 +221,5 @@ export default function Essentials({
 			</div>
 			<Problem error={save.error} />
 		</section>
-	);
-}
-
-/** The arrow on a folded section: right when closed, down when open. */
-export function FoldMark() {
-	return (
-		<svg
-			width="14"
-			height="14"
-			viewBox="0 0 14 14"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			aria-hidden="true"
-			className="transition-transform group-open:rotate-90 shrink-0"
-		>
-			<path d="M5 3l4 4-4 4" />
-		</svg>
 	);
 }

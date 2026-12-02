@@ -7,7 +7,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { outputs, type AssetRecord } from "../api.ts";
 import { assetKey } from "../asset/shared.ts";
 import { bytes, SIGNED_STATUS } from "../labels.ts";
-import { Button, Card, Loading, Problem, TextField, when } from "../ui.tsx";
+import {
+	Button,
+	buttonClass,
+	Card,
+	Fold,
+	Loading,
+	Problem,
+	Select,
+	TextField,
+	when,
+} from "../ui.tsx";
 import { fmtClock } from "./strip.tsx";
 
 export default function ExportTab({
@@ -41,68 +51,85 @@ export default function ExportTab({
 	const d = e.data;
 	const untitled =
 		d?.ingredients.filter((i) => i.title === i.fileName).length ?? 0;
+	const chosenOne = signed.find((s) => s.id === selected);
 	return (
-		<div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-6 items-start">
-			<div className="space-y-3">
-				<Card className="space-y-2 text-xs text-text-secondary">
-					<p>
-						A JSON file for the public viewer: the composition strip, the
-						statement, the ingredients with their public titles, and how the
-						signed copy read back. It holds file names but no paths.
-					</p>
-					<p>
-						Publish the signed copy beside it: the export carries its SHA-256,
-						so anyone can check the download.
-					</p>
-				</Card>
-				{signed.map((s) => (
-					<label
-						key={s.id}
-						className={`flex items-center gap-2 border rounded-lg p-2.5 cursor-pointer ${selected === s.id ? "border-accent bg-accent/5" : "border-border bg-card-bg"}`}
-					>
-						<input
-							type="radio"
-							name="export-signature"
-							checked={selected === s.id}
-							onChange={() => setChosen(s.id)}
+		<div className="space-y-4.5">
+			<section
+				aria-labelledby="export-web"
+				className="bg-card-bg border border-border rounded-xl p-6 space-y-4"
+			>
+				<h2 id="export-web" className="text-xl text-text-primary">
+					Export for the web
+				</h2>
+				<p className="text-[15px] leading-normal text-text-primary/80 max-w-3xl">
+					Makes a small JSON record of a signed copy: the composition strip, the
+					statement, the ingredients with their public titles, and how the
+					signed copy read back. A provenance page on your own site reads it to
+					show where every piece came from, styled however your site looks. It
+					holds file names, never paths. Publish the signed copy beside it: the
+					record carries its SHA-256, so anyone can check the download.
+				</p>
+				<div className="flex flex-wrap items-end gap-3">
+					<div className="w-96 max-w-full">
+						<Select
+							label="Signed copy"
+							value={selected == null ? "" : String(selected)}
+							onChange={(v) => setChosen(Number(v))}
+							options={signed.map((s, i) => ({
+								value: String(s.id),
+								label: `v${s.version}${i === 0 ? " (newest)" : ""} · ${SIGNED_STATUS[s.status] ?? s.status}`,
+							}))}
 						/>
-						<span className="text-sm text-text-primary">v{s.version}</span>
-						<span className="text-xs text-text-secondary">
-							{SIGNED_STATUS[s.status] ?? s.status}
+					</div>
+					{selected != null && (
+						<a
+							href={outputs.publicExportUrl(projectId, selected)}
+							download
+							className={buttonClass("primary")}
+						>
+							Download the export
+						</a>
+					)}
+					{chosenOne && (
+						<span className="text-[13px] text-text-secondary pb-2.5">
+							Signed {when(chosenOne.signedAt)}
 						</span>
-						<span className="text-xs text-text-secondary ml-auto">
-							{when(s.signedAt)}
-						</span>
-					</label>
-				))}
-				{selected != null && (
+					)}
+				</div>
+			</section>
+			{selected != null && (
+				<Fold
+					id="published"
+					title="Where it's published"
+					hint="Optional. Only if you put the film and its page online"
+					open={
+						!!(
+							chosenOne?.publication?.fileUrl || chosenOne?.publication?.pageUrl
+						)
+					}
+				>
 					<Published
 						key={selected}
 						projectId={projectId}
 						asset={asset}
 						signatureId={selected}
 					/>
-				)}
-			</div>
+				</Fold>
+			)}
 			<div>
 				{e.isLoading && <Loading />}
 				<Problem error={e.error} />
 				{d && selected != null && (
 					<Card className="space-y-3">
 						<div className="flex flex-wrap items-center gap-2">
-							<h4 className="font-medium text-text-primary">{d.film.title}</h4>
+							<h3 className="text-base text-text-primary">
+								What the record holds: {d.film.title}
+							</h3>
 							{d.film.durationSeconds != null && (
 								<span className="text-xs text-text-secondary">
 									{fmtClock(d.film.durationSeconds)}
 								</span>
 							)}
-							<a
-								href={outputs.publicExportUrl(projectId, selected)}
-								download
-								className="ml-auto text-sm text-accent hover:text-accent-hover px-3 py-1.5 border border-accent/30 hover:border-accent rounded"
-							>
-								Download the export
-							</a>
 						</div>
 						<dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
 							<dt className="text-text-secondary">Ingredients</dt>
@@ -173,7 +200,7 @@ export default function ExportTab({
 								) : (
 									<span className="text-text-secondary">
 										none: say where v{d.signedFile.version ?? ""} is published
-										on the left, and download the export again
+										above, and download the export again
 									</span>
 								)}
 							</dd>
@@ -249,10 +276,11 @@ function Published({
 	const changed =
 		fileUrl.trim() !== saved.fileUrl || pageUrl.trim() !== saved.pageUrl;
 	return (
-		<Card className="space-y-3">
-			<h4 className="text-sm font-medium text-text-primary">
-				Where v{signing?.version} is published
-			</h4>
+		<Card bare className="space-y-3">
+			<p className="text-sm text-text-secondary">
+				Lets the record point to the public copy of v{signing?.version}, so
+				anyone holding the file can find its page.
+			</p>
 			<TextField
 				label="Where is the signed file hosted?"
 				value={fileUrl}

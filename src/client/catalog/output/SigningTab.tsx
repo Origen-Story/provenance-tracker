@@ -1,25 +1,31 @@
-// Signing a finished edit: the certificate this machine signs the project
-// with, signing a new copy (a job: the engine reads the film and each source),
-// and the signed copies so far.
+// Signing a finished edit, as numbered steps: the thumbnail verifiers show,
+// what of the sources' own credentials becomes public (D62), a summary of
+// what a verifier will see, then signing a new copy (a job: the engine
+// reads the film and each source). Above them, what signs this project on
+// this machine; below, the signed copies so far.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { fileUrl, outputs, projects, type AssetRecord } from "../api.ts";
 import { SIGNED_STATUS, engineLabel, IDENTITY_STATUS } from "../labels.ts";
 import { jobsKey, useJobs } from "../media/Jobs.tsx";
+import { whenShort } from "../recent-words.ts";
 import {
 	Button,
 	Card,
 	Checkbox,
+	FoldMark,
+	InfoPanel,
 	Problem,
-	Section,
 	Status,
 	TextField,
 	when,
 } from "../ui.tsx";
 import { previewKey } from "./shared.tsx";
 import Thumbnail from "./Thumbnail.tsx";
-import Reveals from "./Reveals.tsx";
+import { SourceChoices, WhatItCarries } from "./Reveals.tsx";
+import { verifierLines } from "./verifier-words.ts";
 import {
 	revealedAgain,
 	startingChoice,
@@ -48,19 +54,96 @@ export default function SigningTab({
 	asset: AssetRecord;
 }) {
 	return (
-		<div className="max-w-4xl space-y-8">
-			<Section title="Sign this edit">
-				<SignOutput projectId={projectId} asset={asset} />
-			</Section>
-			<Section title="What verifiers show">
+		<div className="space-y-4.5">
+			<SignsAs projectId={projectId} />
+			<StepPanel n={1} title="Pick the thumbnail">
 				<Thumbnail projectId={projectId} asset={asset} />
-			</Section>
-			<Section title="Signed copies">
-				<SignedCopies projectId={projectId} asset={asset} />
-			</Section>
-			<Section title="What signs this project on this machine">
-				<SigningSetUp projectId={projectId} />
-			</Section>
+			</StepPanel>
+			<SignOutput projectId={projectId} asset={asset} />
+			<SignedCopies projectId={projectId} asset={asset} />
+		</div>
+	);
+}
+
+/** A numbered step: its number, its title, and what is in it. */
+function StepPanel({
+	n,
+	title,
+	intro,
+	flush,
+	children,
+}: {
+	n: number;
+	title: string;
+	intro?: ReactNode;
+	/** Rows that run to the panel's edges. */
+	flush?: boolean;
+	children: ReactNode;
+}) {
+	const headed = `step-${n}`;
+	return (
+		<section
+			aria-labelledby={headed}
+			className={`bg-card-bg border border-border rounded-xl space-y-4 ${flush ? "pt-6 pb-2" : "p-6"}`}
+		>
+			<div className={`space-y-2 ${flush ? "px-6" : ""}`}>
+				<div className="flex items-center gap-3">
+					<span
+						aria-hidden="true"
+						className="size-7.5 rounded-full bg-header text-white flex items-center justify-center text-sm font-bold shrink-0"
+					>
+						{n}
+					</span>
+					<h2 id={headed} className="text-xl text-text-primary">
+						<span className="sr-only">Step {n}: </span>
+						{title}
+					</h2>
+				</div>
+				{intro && (
+					<div className="text-sm text-text-secondary md:pl-10.5">{intro}</div>
+				)}
+			</div>
+			{children}
+		</section>
+	);
+}
+
+/** What signs this project here, in a line; its set-up opens in place. */
+function SignsAs({ projectId }: { projectId: string }) {
+	const { data: s } = useSigning(projectId);
+	const [open, setOpen] = useState(false);
+	if (!s) return null;
+	const ready = s.configured && !s.problem;
+	return (
+		<div className="space-y-3">
+			<InfoPanel className="px-4.5 py-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+				<span className="text-text-secondary">Signs as</span>
+				<strong className="text-text-primary">
+					{s.certificate?.commonName ?? "nothing set up yet"}
+				</strong>
+				<Status ok={ready}>
+					{!s.configured
+						? "not set up"
+						: s.problem
+							? "needs attention"
+							: "ready"}
+				</Status>
+				<span className="flex-1 basis-52 text-[13px] text-text-secondary">
+					{s.problem ??
+						"The certificate is kept in this machine's settings, for this project. Your identity, if any, is in Project settings."}
+				</span>
+				{s.configured && (
+					<button
+						type="button"
+						className="link text-sm font-semibold"
+						aria-expanded={open}
+						onClick={() => setOpen((v) => !v)}
+					>
+						{open ? "Close" : "Change"}
+					</button>
+				)}
+			</InfoPanel>
+			{(open || !s.configured) && <SigningSetUp projectId={projectId} />}
 		</div>
 	);
 }
@@ -99,6 +182,7 @@ export function Interrupted() {
 	);
 }
 
+/** Steps 2 and 3, and between them what a verifier will see. */
 function SignOutput({
 	projectId,
 	asset,
@@ -114,12 +198,12 @@ function SignOutput({
 	});
 	// What to keep out of the signed film (D62): starts from the last signing.
 	const [choice, setChoice] = useState<WithholdChoice | null>(null);
-	const reveals = preview.data?.reveals ?? [];
-	const last = preview.data?.lastWithheld ?? null;
+	const p = preview.data;
+	const reveals = p?.reveals ?? [];
+	const last = p?.lastWithheld ?? null;
 	const chosen = choice ?? startingChoice(reveals, last);
 	const again = revealedAgain(chosen, last, reveals);
 	const unread = unreviewed(chosen, reveals);
-	const withholding = chosen.redact.size + chosen.leaveOut.size > 0;
 	const { start, job, busy, interrupted } = useSignJob(projectId, asset.id);
 	const next =
 		Math.max(
@@ -130,7 +214,7 @@ function SignOutput({
 		) + 1;
 	const blockers = [
 		...(signing.data && signing.data.problem ? [signing.data.problem] : []),
-		...(preview.data?.blockers ?? []),
+		...(p?.blockers ?? []),
 		...unread.map(
 			(title) =>
 				`${title} has Content Credentials that could not be read, so the review cannot show what they say. Leave its credentials out to sign.`,
@@ -139,105 +223,189 @@ function SignOutput({
 	// What the signing said about the choices it carried from the last one.
 	const said = (job?.result as { notes?: string[] } | null)?.notes ?? [];
 	const running = job?.state === "running";
+	const ingredients = p?.statement?.ingredients ?? [];
+	const positions: Record<number, string> = {};
+	(p?.ingredientAssetIds ?? []).forEach((id, i) => {
+		if (ingredients[i]) positions[id] = ingredients[i].position;
+	});
+	const others = Math.max(0, ingredients.length - reveals.length);
+	const lines = p
+		? verifierLines({
+				signerName: signing.data?.certificate?.commonName ?? null,
+				identityName: p.identity?.name ?? null,
+				hasStatement: !!p.statement?.text.trim(),
+				sources: ingredients.length,
+				reveals,
+				choice: chosen,
+				filesCarry: p.filesCarry,
+			})
+		: [];
+	const fullOpen =
+		!!p && p.filesCarry.some((f) => f.details.length > 0 || !f.read);
+
 	return (
-		<Card className="space-y-3">
-			<p className="text-sm text-text-secondary">
-				Writes a new file beside the cut, <code>…signed.v{next}</code>, with
-				Content Credentials: the cut as parent, each asset the timeline uses
-				placed as an ingredient with its class and when it plays, the thumbnail
-				picked below, and the saved statement. The cut itself is not changed.
-				Ingredients that carry credentials of their own keep them inside the new
-				file.
-			</p>
-			{preview.data?.statement && (
-				<details
-					className="border border-border rounded-lg p-3"
-					open={
-						reveals.length > 0 ||
-						preview.data.filesCarry.some((f) => f.details.length > 0)
-					}
+		<>
+			<StepPanel
+				n={2}
+				title="Choose what becomes public"
+				flush
+				intro={
+					reveals.length > 0 ? (
+						<>
+							{reveals.length === 1
+								? "One source carries"
+								: `${reveals.length} sources carry`}{" "}
+							Content Credentials of {reveals.length === 1 ? "its" : "their"}{" "}
+							own. For each, keep them in (verifiers can follow them back to who
+							signed them) or leave them out (only the source's name and origin
+							are shown). Some things can only be kept out by leaving that
+							source's credentials out entirely.
+						</>
+					) : undefined
+				}
+			>
+				<Problem error={preview.error} />
+				{p && (
+					<SourceChoices
+						reveals={reveals}
+						positions={positions}
+						choice={chosen}
+						onChange={setChoice}
+						disabled={running}
+					/>
+				)}
+				{(last?.notes ?? []).map((note) => (
+					<p key={note} className="px-6 text-[13px] text-warning">
+						{note}
+					</p>
+				))}
+				{again.length > 0 && (
+					<p className="px-6 text-[13px] text-warning">
+						The last signed copy kept out {again.join("; ")}. This one would
+						reveal {again.length === 1 ? "it" : "them"}.
+					</p>
+				)}
+				{p && reveals.length > 0 && others > 0 && (
+					<p className="px-6 pb-3 text-sm text-text-secondary">
+						{others === 1
+							? "1 other source has"
+							: `${others} other sources have`}{" "}
+						no credentials of {others === 1 ? "its" : "their"} own.{" "}
+						{others === 1 ? "It is" : "They are"} listed by name and origin
+						only.
+					</p>
+				)}
+			</StepPanel>
+
+			{p && (
+				<section
+					aria-labelledby="verifiers"
+					className="bg-header text-white rounded-xl p-6 space-y-3"
 				>
-					<summary className="text-sm text-text-primary cursor-pointer">
-						What the signed film will reveal
-						{withholding &&
-							` · keeping ${chosen.redact.size + chosen.leaveOut.size} out`}
+					<h2 id="verifiers" className="text-lg">
+						What a verifier will see
+					</h2>
+					<ul className="list-disc pl-5 space-y-1.5 text-sm leading-normal text-[#e3e6eb]">
+						{lines.map((l) => (
+							<li key={l.text} className={l.warn ? "text-[#ffd27a]" : ""}>
+								{l.text}
+							</li>
+						))}
+					</ul>
+				</section>
+			)}
+
+			{p?.statement && (
+				<details
+					className="group bg-card-bg border border-border rounded-xl"
+					open={fullOpen}
+				>
+					<summary className="list-none cursor-pointer flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4 rounded-xl hover:bg-card-hover">
+						<span className="text-accent">
+							<FoldMark />
+						</span>
+						<span className="font-display text-lg font-bold tracking-[-0.02em] text-text-primary">
+							In full
+						</span>
+						<span className="text-[13px] text-text-secondary">
+							Everything else the signed film will carry, name by name
+						</span>
 					</summary>
-					<div className="mt-3">
-						<Reveals
-							statement={preview.data.statement}
-							identityName={preview.data.identity?.name ?? null}
+					<div className="border-t border-border p-5">
+						<WhatItCarries
+							statement={p.statement}
+							identityName={p.identity?.name ?? null}
 							signerName={signing.data?.certificate?.commonName ?? null}
-							reveals={reveals}
-							sourceSigners={preview.data.sourceSigners}
-							filesCarry={preview.data.filesCarry}
+							sourceSigners={p.sourceSigners}
+							filesCarry={p.filesCarry}
 							choice={chosen}
-							onChange={setChoice}
-							disabled={running}
 						/>
 					</div>
 				</details>
 			)}
-			{(last?.notes ?? []).map((note) => (
-				<p key={note} className="text-xs text-warning">
-					{note}
-				</p>
-			))}
-			{again.length > 0 && (
-				<p className="text-xs text-warning">
-					The last signed copy kept out {again.join("; ")}. This one would
-					reveal {again.length === 1 ? "it" : "them"}.
-				</p>
-			)}
-			<Checkbox
-				label="Add a trusted time stamp"
-				checked={timestamp}
-				onChange={setTimestamp}
-				hint="Sends a hash of the credentials, not the film, to DigiCert's time-stamp server."
-			/>
-			{blockers.length > 0 && (
-				<div className="text-xs text-warning space-y-0.5">
-					{blockers.map((b) => (
-						<p key={b}>{b}</p>
-					))}
-				</div>
-			)}
-			<div className="flex items-center gap-3">
-				<Button
-					onClick={() =>
-						start.mutate({
-							timestamp,
-							withhold: {
-								redact: [...chosen.redact],
-								leave_out: [...chosen.leaveOut],
-							},
-						})
-					}
-					disabled={blockers.length > 0 || start.isPending || running || !!busy}
-				>
-					{running ? "Signing…" : `Sign a new copy (v${next})`}
-				</Button>
-				{busy && !running && (
-					<span className="text-xs text-text-secondary">
-						Waiting for other work to finish.
-					</span>
+
+			<StepPanel n={3} title="Sign">
+				<Checkbox
+					label="Add a trusted time stamp"
+					checked={timestamp}
+					onChange={setTimestamp}
+					hint="Proves when it was signed. Sends a hash of the credentials, not the film, to DigiCert's time-stamp server; leave it off to stay offline."
+				/>
+				{blockers.length > 0 && (
+					<ul className="text-sm text-warning space-y-1 list-disc pl-5">
+						{blockers.map((b) => (
+							<li key={b}>{b}</li>
+						))}
+					</ul>
 				)}
-			</div>
-			<Problem error={start.error} />
-			{job?.state === "failed" && <Problem error={job.error} />}
-			{interrupted && <Interrupted />}
-			{job?.state === "done" && (
-				<div className="space-y-1">
-					<p className="text-sm text-success">
-						Signed. The new copy is listed below.
-					</p>
-					{said.map((note) => (
-						<p key={note} className="text-xs text-text-secondary">
-							{note}
-						</p>
-					))}
+				<div className="flex flex-wrap items-center gap-3.5">
+					<Button
+						variant="primary"
+						size="lg"
+						onClick={() =>
+							start.mutate({
+								timestamp,
+								withhold: {
+									redact: [...chosen.redact],
+									leave_out: [...chosen.leaveOut],
+								},
+							})
+						}
+						disabled={
+							blockers.length > 0 || start.isPending || running || !!busy
+						}
+						why={
+							blockers.length > 0
+								? "Signing waits for what is listed above."
+								: busy && !running
+									? "Other work is running; sign once it ends."
+									: undefined
+						}
+					>
+						{running ? "Signing…" : `Sign as v${next}`}
+					</Button>
+					<span className="text-[13px] text-text-secondary">
+						Writes a new signed copy, <code>…signed.v{next}</code>, next to the
+						cut. The cut itself is never changed.
+					</span>
 				</div>
-			)}
-		</Card>
+				<Problem error={start.error} />
+				{job?.state === "failed" && <Problem error={job.error} />}
+				{interrupted && <Interrupted />}
+				{job?.state === "done" && (
+					<div role="status" className="space-y-1">
+						<p className="text-sm font-semibold text-success">
+							Signed. The new copy is listed below.
+						</p>
+						{said.map((note) => (
+							<p key={note} className="text-[13px] text-text-secondary">
+								{note}
+							</p>
+						))}
+					</div>
+				)}
+			</StepPanel>
+		</>
 	);
 }
 
@@ -259,70 +427,90 @@ function SignedCopies({
 		.filter((s) => s.kind === "output")
 		.slice()
 		.reverse();
-	if (signed.length === 0)
-		return (
-			<Card>
-				<p className="text-sm text-text-secondary">Not signed yet.</p>
-			</Card>
-		);
 	return (
-		<div className="space-y-2">
-			{signed.map((s) => {
-				const content = asset.contents.find((c) => c.sha256 === s.signedSha256);
-				const place =
-					content?.places.find((p) => p.live) ?? content?.places[0] ?? null;
-				const folder = place ? folders.get(place.root) : null;
-				const full = place && folder ? joinPath(folder, place.path) : null;
-				const ok = s.status === "valid" || s.status === "unrecognised_issuer";
-				return (
-					<Card key={s.id} className="space-y-1.5">
-						<div className="flex flex-wrap items-center gap-2">
-							<span className="text-sm font-medium text-text-primary">
-								v{s.version}
-							</span>
-							<span className="text-sm text-text-primary truncate">
-								{place ? `${place.root} / ${place.path}` : "file not found"}
-							</span>
-							<Status ok={ok}>
-								{SIGNED_STATUS[s.status] ?? (s.status || "not read back")}
-							</Status>
-							<span className="ml-auto text-xs text-text-secondary">
-								{when(s.signedAt)}
-							</span>
-						</div>
-						<p className="text-xs text-text-secondary">
-							Signed by {s.signerName || "an unnamed signer"} with{" "}
-							{engineLabel(s.engine, s.engineVersion)}
-							{s.timestamped ? ", time-stamped" : ", no trusted time stamp"}
-							{s.identity &&
-								`, with the identity of ${s.identity.name} (${IDENTITY_STATUS[s.identity.status] ?? s.identity.status})`}
-							{place &&
-								!place.live &&
-								". The file is not where it was last seen"}
-						</p>
-						<div className="flex flex-wrap gap-3 text-xs">
-							{place?.live && (
-								<a
-									href={fileUrl(projectId, s.signedSha256)}
-									// Its own name; a bare download attribute saves it as "file".
-									download={place.path.split("/").pop()}
-									className="text-accent hover:underline"
-								>
-									Download the signed copy
-								</a>
-							)}
-						</div>
-						{full && (
-							<p className="text-xs text-text-secondary break-all">
-								The status above is the tracker's own reading of this copy, made
-								with the C2PA library as it was signed. The file is at{" "}
-								<span className="select-all">{full}</span>.
-							</p>
-						)}
-					</Card>
-				);
-			})}
-		</div>
+		<section
+			aria-labelledby="signed-copies"
+			className="bg-card-bg border border-border rounded-xl p-6 space-y-3"
+		>
+			<h2 id="signed-copies" className="text-lg text-text-primary">
+				Signed copies
+			</h2>
+			{signed.length === 0 ? (
+				<p className="text-sm text-text-secondary">Not signed yet.</p>
+			) : (
+				<ul className="divide-y divide-border border border-border rounded-lg">
+					{signed.map((s, i) => {
+						const content = asset.contents.find(
+							(c) => c.sha256 === s.signedSha256,
+						);
+						const place =
+							content?.places.find((pl) => pl.live) ??
+							content?.places[0] ??
+							null;
+						const folder = place ? folders.get(place.root) : null;
+						const full = place && folder ? joinPath(folder, place.path) : null;
+						const ok =
+							s.status === "valid" || s.status === "unrecognised_issuer";
+						return (
+							<li key={s.id} className="px-4 py-3 space-y-1.5">
+								<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+									<strong className="text-text-primary">v{s.version}</strong>
+									{i === 0 && (
+										<span className="text-xs font-semibold text-success">
+											newest
+										</span>
+									)}
+									<span className="font-mono text-[13px] text-text-primary wrap-anywhere">
+										{place ? `${place.root} / ${place.path}` : "file not found"}
+									</span>
+									<Status ok={ok}>
+										{SIGNED_STATUS[s.status] ?? (s.status || "not read back")}
+									</Status>
+									<span
+										className="ml-auto text-[13px] text-text-secondary"
+										title={when(s.signedAt)}
+									>
+										{whenShort(s.signedAt)}
+									</span>
+								</div>
+								<p className="text-[13px] text-text-secondary">
+									Signed by {s.signerName || "an unnamed signer"} with{" "}
+									{engineLabel(s.engine, s.engineVersion)}
+									{s.timestamped ? ", time-stamped" : ", no trusted time stamp"}
+									{s.identity &&
+										`, with the identity of ${s.identity.name} (${IDENTITY_STATUS[s.identity.status] ?? s.identity.status})`}
+									{place &&
+										!place.live &&
+										". The file is not where it was last seen"}
+								</p>
+								<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+									{place?.live && (
+										<a
+											href={fileUrl(projectId, s.signedSha256)}
+											// Its own name; a bare download attribute saves it as "file".
+											download={place.path.split("/").pop()}
+											className="link font-semibold"
+										>
+											Download the signed copy
+										</a>
+									)}
+									<Link to="?tab=export" className="link font-semibold">
+										Export it for the web
+									</Link>
+								</div>
+								{full && (
+									<p className="text-xs text-text-secondary wrap-anywhere">
+										The status is the tracker's own reading of this copy, made
+										with the C2PA library as it was signed. The file is at{" "}
+										<span className="select-all font-mono">{full}</span>.
+									</p>
+								)}
+							</li>
+						);
+					})}
+				</ul>
+			)}
+		</section>
 	);
 }
 

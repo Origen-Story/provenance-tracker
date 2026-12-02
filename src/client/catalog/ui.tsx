@@ -478,3 +478,62 @@ export function SaveBar({
 		</div>
 	);
 }
+
+/** The arrow on a folded section: right when closed, down when open. */
+export function FoldMark() {
+	return (
+		<svg
+			width="14"
+			height="14"
+			viewBox="0 0 14 14"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.8"
+			aria-hidden="true"
+			className="transition-transform group-open:rotate-90 shrink-0"
+		>
+			<path d="M5 3l4 4-4 4" />
+		</svg>
+	);
+}
+
+/** A section that folds: its title, a hint beside it, and what is in it. */
+export function Fold({
+	id,
+	title,
+	hint,
+	aside,
+	open,
+	children,
+}: {
+	id: string;
+	title: string;
+	hint: string;
+	aside?: string;
+	open?: boolean;
+	children: ReactNode;
+}) {
+	return (
+		<details
+			id={id}
+			open={open}
+			className="group bg-card-bg border border-border rounded-xl scroll-mt-24"
+		>
+			<summary className="list-none cursor-pointer flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4 rounded-xl hover:bg-card-hover">
+				<span className="text-accent">
+					<FoldMark />
+				</span>
+				<span className="font-display text-lg font-bold tracking-[-0.02em] text-text-primary">
+					{title}
+				</span>
+				<span className="text-[13px] text-text-secondary">{hint}</span>
+				{aside && (
+					<span className="ml-auto text-[13px] text-text-secondary">
+						{aside}
+					</span>
+				)}
+			</summary>
+			<div className="border-t border-border">{children}</div>
+		</details>
+	);
+}

@@ -9,7 +9,10 @@ import type {
 	FileCarries,
 	SourceReveal,
 } from "../../../src/client/catalog/api.ts";
-import Reveals from "../../../src/client/catalog/output/Reveals.tsx";
+import {
+	SourceChoices,
+	WhatItCarries,
+} from "../../../src/client/catalog/output/Reveals.tsx";
 
 const ingredient = (title: string, over: Record<string, unknown> = {}) =>
 	({
@@ -132,32 +135,44 @@ const filesCarry: FileCarries[] = [
 	},
 ];
 
-const render = (leaveOut: number[] = [], verified = true) =>
-	renderToStaticMarkup(
-		createElement(Reveals, {
-			statement,
-			identityName: null,
-			signerName: "Example Signer",
-			reveals,
-			sourceSigners: [
-				{
-					assetId: 2,
-					title: "still.png",
-					signer: "Example Camera Co",
-					verified,
-				},
-			],
-			filesCarry,
-			choice: { redact: new Set<string>(), leaveOut: new Set(leaveOut) },
-			onChange: () => {},
-		}),
-	)
-		// As read, not as marked up: React's own markers between pieces of
-		// text go, and each tag is a break.
-		.replace(/<!-- -->/g, "")
-		.replace(/<[^>]+>/g, " ")
-		.replace(/&#x27;/g, "'")
-		.replace(/\s+/g, " ");
+const render = (leaveOut: number[] = [], verified = true) => {
+	const choice = { redact: new Set<string>(), leaveOut: new Set(leaveOut) };
+	return (
+		(
+			renderToStaticMarkup(
+				createElement(WhatItCarries, {
+					statement,
+					identityName: null,
+					signerName: "Example Signer",
+					sourceSigners: [
+						{
+							assetId: 2,
+							title: "still.png",
+							signer: "Example Camera Co",
+							verified,
+						},
+					],
+					filesCarry,
+					choice,
+				}),
+			) +
+			renderToStaticMarkup(
+				createElement(SourceChoices, {
+					reveals,
+					positions: { 2: "captured" },
+					choice,
+					onChange: () => {},
+				}),
+			)
+		)
+			// As read, not as marked up: React's own markers between pieces of
+			// text go, and each tag is a break.
+			.replace(/<!-- -->/g, "")
+			.replace(/<[^>]+>/g, " ")
+			.replace(/&#x27;/g, "'")
+			.replace(/\s+/g, " ")
+	);
+};
 
 describe("the review before signing, as shown", () => {
 	const text = render();

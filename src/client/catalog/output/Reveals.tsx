@@ -2,14 +2,14 @@
 // will reveal, and the choice to keep some of it out. Three things go into
 // it, and each is shown in full:
 //
+// - what sources carry in their own credentials (SourceChoices, step 2 of
+//   the Signing tab). This can be kept out: a source's credentials are kept
+//   in or left out entirely, and inside one kept in, an assertion can be
+//   redacted (the file then says something was removed, and why);
 // - what the tracker writes itself (names, notes, the statement), changed at
-//   its source;
+//   its source (WhatItCarries);
 // - what the cut and the thumbnail carry in their own metadata, outside any
-//   credentials, changed where the file is made;
-// - what sources carry in their own credentials. This can be kept out: an
-//   assertion is redacted (the file then says something was removed, and
-//   why), or a source's credentials are left out entirely, for what a
-//   redaction cannot reach.
+//   credentials, changed where the file is made (WhatItCarries).
 //
 // The public record shows what is in the file, so this one review covers
 // both (decision 7). Choices start from the last signing of this edit
@@ -17,6 +17,9 @@
 
 import type { ReactNode } from "react";
 import type { BuiltStatement, FileCarries, SourceReveal } from "../api.ts";
+import { positionLabel } from "../labels.ts";
+import { dotStyle, pillStyle } from "../../components/origin/originClasses.js";
+import { FoldMark } from "../ui.tsx";
 import type { WithholdChoice } from "./withhold-choice.ts";
 
 const KIND_WORDS: Record<string, string> = {
@@ -41,6 +44,237 @@ const DETAIL_WORDS: Record<string, string> = {
 const plural = (n: number, one: string, many = `${one}s`) =>
 	`${n} ${n === 1 ? one : many}`;
 
+/** A spectrum position as a small chip. */
+export function PositionChip({ position }: { position: string }) {
+	return (
+		<span
+			className="inline-flex items-center gap-1.5 h-6 px-2 rounded-full border text-xs font-semibold self-start"
+			style={pillStyle(position)}
+		>
+			<span className="size-2 rounded-full" style={dotStyle(position)} />
+			{positionLabel(position)}
+		</span>
+	);
+}
+
+/** Who signed which sources, kept to the sources whose credentials go in. */
+export type SourceSigner = {
+	assetId: number;
+	title: string;
+	signer: string;
+	verified: boolean;
+};
+
+/**
+ * Step 2: each source that carries credentials of its own, what they say,
+ * and whether they go into the signed film.
+ */
+export function SourceChoices({
+	reveals,
+	positions,
+	choice,
+	onChange,
+	disabled,
+}: {
+	reveals: SourceReveal[];
+	/** Each source's spectrum position, by asset id, where the statement has it. */
+	positions: Record<number, string>;
+	choice: WithholdChoice;
+	onChange: (next: WithholdChoice) => void;
+	disabled?: boolean;
+}) {
+	const toggleRedact = (uri: string, on: boolean) => {
+		const redact = new Set(choice.redact);
+		if (on) redact.add(uri);
+		else redact.delete(uri);
+		onChange({ ...choice, redact });
+	};
+	const setLeaveOut = (id: number, on: boolean) => {
+		const leaveOut = new Set(choice.leaveOut);
+		if (on) leaveOut.add(id);
+		else leaveOut.delete(id);
+		onChange({ ...choice, leaveOut });
+	};
+	if (reveals.length === 0)
+		return (
+			<p className="px-6 text-sm text-text-secondary">
+				No source of this edit carries credentials of its own.
+			</p>
+		);
+	return (
+		<div role="table" aria-label="Sources with their own credentials">
+			<div
+				role="row"
+				className="hidden md:grid grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_220px] gap-4 px-6 py-2 border-y border-border"
+			>
+				{["Source", "What its credentials reveal", "In the signed copy"].map(
+					(h) => (
+						<span
+							key={h}
+							role="columnheader"
+							className="text-xs font-semibold uppercase tracking-[0.06em] text-text-secondary"
+						>
+							{h}
+						</span>
+					),
+				)}
+			</div>
+			{reveals.map((r) => {
+				const out = choice.leaveOut.has(r.assetId);
+				const redacted = r.reveal.items.filter((i) =>
+					choice.redact.has(i.uri),
+				).length;
+				const position = positions[r.assetId];
+				return (
+					<div
+						key={r.assetId}
+						role="row"
+						className="grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_220px] gap-x-4 gap-y-2 px-6 py-3.5 border-b border-border items-start"
+					>
+						<span role="cell" className="flex flex-col gap-1.5 min-w-0">
+							<span className="text-sm font-semibold text-text-primary break-words">
+								{r.title}
+								{r.parent ? " (the cut itself)" : ""}
+							</span>
+							{position && <PositionChip position={position} />}
+						</span>
+						<span role="cell" className="text-sm text-text-primary/85 min-w-0">
+							{r.reveal.unreadable ? (
+								<span className="text-warning">
+									Its Content Credentials could not be read (
+									{r.reveal.unreadable}), so what they say cannot be shown here.
+									They can only be left out.
+								</span>
+							) : (
+								<>
+									{plural(r.reveal.manifests, "manifest")},{" "}
+									{r.reveal.manifests === 1
+										? "whose signature names"
+										: "whose signatures name"}{" "}
+									{r.reveal.signers.join(", ") || "no one"}
+									{r.reveal.generators.length > 0 &&
+										` · made with ${r.reveal.generators.join(", ")}`}
+									{r.reveal.otherAssertions > 0 &&
+										` · ${r.reveal.otherAssertions} more that only bind or picture the file (hashes, thumbnails, time stamps, plain edit steps)`}
+								</>
+							)}
+							{r.reveal.items.length === 0 && !r.reveal.unreadable && (
+								<span className="block text-[13px] text-text-secondary mt-1">
+									They say nothing else.
+								</span>
+							)}
+							{r.reveal.items.length > 0 && (
+								<details className="group mt-2" open={redacted > 0}>
+									<summary className="list-none cursor-pointer inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent hover:text-accent-hover">
+										<FoldMark />
+										What they say, item by item ({r.reveal.items.length})
+										{redacted > 0 && ` · ${redacted} kept out`}
+									</summary>
+									<p className="mt-2 text-[13px] text-text-secondary">
+										Tick an item to remove it: the film then records that
+										something was removed, and why.
+									</p>
+									<ul className="mt-2 space-y-1.5">
+										{r.reveal.items.map((i) => (
+											<li key={i.uri} className="text-sm">
+												<label
+													className={`flex items-start gap-2 ${i.redactable && !out && !disabled ? "cursor-pointer" : ""}`}
+												>
+													<input
+														type="checkbox"
+														className="mt-1 size-4 accent-accent"
+														disabled={!i.redactable || out || disabled}
+														checked={out || choice.redact.has(i.uri)}
+														onChange={(e) =>
+															toggleRedact(i.uri, e.target.checked)
+														}
+													/>
+													<span>
+														<span className="text-text-primary">
+															{KIND_WORDS[i.kind] ?? i.kind}: {i.what}
+														</span>
+														{i.values.length > 0 && (
+															<span className="block text-xs text-text-secondary break-all">
+																{i.values.join(" · ")}
+															</span>
+														)}
+														{!i.redactable && (
+															<span className="block text-xs text-warning">
+																Cannot be removed on its own: leave this
+																source's credentials out to keep it out.
+															</span>
+														)}
+													</span>
+												</label>
+											</li>
+										))}
+									</ul>
+								</details>
+							)}
+						</span>
+						<span role="cell">
+							<KeepOrLeave
+								name={r.title}
+								out={out}
+								disabled={disabled}
+								onChange={(v) => setLeaveOut(r.assetId, v)}
+							/>
+							{out && (
+								<span className="block mt-1.5 text-[13px] text-text-secondary">
+									Only its name and source type are shown; readers can no longer
+									check where it came from.
+								</span>
+							)}
+						</span>
+					</div>
+				);
+			})}
+		</div>
+	);
+}
+
+/** Two buttons, one pressed: the source's credentials kept in, or left out. */
+function KeepOrLeave({
+	name,
+	out,
+	disabled,
+	onChange,
+}: {
+	name: string;
+	out: boolean;
+	disabled?: boolean;
+	onChange: (out: boolean) => void;
+}) {
+	const look = (on: boolean) =>
+		`flex-1 h-8.5 rounded-md text-[13px] font-semibold ${on ? "bg-card-bg text-text-primary shadow-[0_1px_3px_rgba(20,22,27,0.18)]" : "text-text-primary/75 hover:text-text-primary"} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`;
+	return (
+		<span
+			role="group"
+			aria-label={`Credentials of ${name}`}
+			className="flex gap-0.5 p-[3px] bg-info-bg rounded-[9px]"
+		>
+			<button
+				type="button"
+				aria-pressed={!out}
+				disabled={disabled}
+				className={look(!out)}
+				onClick={() => onChange(false)}
+			>
+				Keep in
+			</button>
+			<button
+				type="button"
+				aria-pressed={out}
+				disabled={disabled}
+				className={look(out)}
+				onClick={() => onChange(true)}
+			>
+				Leave out
+			</button>
+		</span>
+	);
+}
+
 /** A count that opens into the whole list: nothing is only counted. */
 function Listed({ summary, items }: { summary: string; items: ReactNode[] }) {
 	if (items.length === 0) return null;
@@ -58,45 +292,26 @@ function Listed({ summary, items }: { summary: string; items: ReactNode[] }) {
 	);
 }
 
-export default function Reveals({
+/**
+ * Everything else the signed film carries, in full: what the tracker writes
+ * into it, and what the cut and the thumbnail carry in their own metadata.
+ */
+export function WhatItCarries({
 	statement,
 	identityName,
 	signerName,
-	reveals,
 	sourceSigners,
 	filesCarry,
 	choice,
-	onChange,
-	disabled,
 }: {
 	statement: BuiltStatement | null;
 	identityName: string | null;
 	signerName: string | null;
-	reveals: SourceReveal[];
 	/** Who signed each source that names a signer, whatever the choice. */
-	sourceSigners: Array<{
-		assetId: number;
-		title: string;
-		signer: string;
-		verified: boolean;
-	}>;
+	sourceSigners: SourceSigner[];
 	filesCarry: FileCarries[];
 	choice: WithholdChoice;
-	onChange: (next: WithholdChoice) => void;
-	disabled?: boolean;
 }) {
-	const toggleRedact = (uri: string, on: boolean) => {
-		const redact = new Set(choice.redact);
-		if (on) redact.add(uri);
-		else redact.delete(uri);
-		onChange({ ...choice, redact });
-	};
-	const toggleLeaveOut = (id: number, on: boolean) => {
-		const leaveOut = new Set(choice.leaveOut);
-		if (on) leaveOut.add(id);
-		else leaveOut.delete(id);
-		onChange({ ...choice, leaveOut });
-	};
 	const ingredients = statement?.ingredients ?? [];
 	const notes = ingredients.filter((i) => i.note.trim());
 	const titled = ingredients.filter((i) => i.publicTitle.trim());
@@ -110,12 +325,12 @@ export default function Reveals({
 	// "Who signed" only when every one of those signatures verified (D67).
 	const allVerified = named.every((s) => s.verified);
 	return (
-		<div className="space-y-4">
+		<div className="space-y-5">
 			<div className="space-y-1.5">
-				<h4 className="text-sm font-medium text-text-primary">
+				<h3 className="text-base text-text-primary">
 					What the tracker writes into the signed film
-				</h4>
-				<p className="text-xs text-text-secondary">
+				</h3>
+				<p className="text-[13px] text-text-secondary">
 					Readable by anyone who has the signed film, and shown on its public
 					page. Change these where they come from: the statement, the timeline,
 					or a source's file name, public title and note on its page.
@@ -172,10 +387,10 @@ export default function Reveals({
 
 			{filesCarry.length > 0 && (
 				<div className="space-y-1.5">
-					<h4 className="text-sm font-medium text-text-primary">
+					<h3 className="text-base text-text-primary">
 						What the cut and the thumbnail carry in their own metadata
-					</h4>
-					<p className="text-xs text-text-secondary">
+					</h3>
+					<p className="text-[13px] text-text-secondary">
 						The signed copy is the cut's own bytes with credentials added, and
 						the thumbnail is embedded as it is, so whatever their metadata says
 						is published with the film. The tracker never changes a file: to
@@ -214,108 +429,6 @@ export default function Reveals({
 					))}
 				</div>
 			)}
-
-			<div className="space-y-2">
-				<h4 className="text-sm font-medium text-text-primary">
-					What sources carry in their own credentials
-				</h4>
-				{reveals.length === 0 ? (
-					<p className="text-xs text-text-secondary">
-						No source of this edit carries credentials of its own.
-					</p>
-				) : (
-					<p className="text-xs text-text-secondary">
-						These travel inside the signed film. Everything they say is listed,
-						except what only binds or pictures the file. Keep an item out and it
-						is removed, and the film records that something was removed, and
-						why. Some things can only be removed by leaving that source's
-						credentials out entirely; readers then can no longer check where
-						that source came from.
-					</p>
-				)}
-				{reveals.map((r) => {
-					const out = choice.leaveOut.has(r.assetId);
-					return (
-						<fieldset
-							key={r.assetId}
-							className="border border-border rounded-lg p-3 space-y-2"
-						>
-							<legend className="px-1 text-sm text-text-primary">
-								{r.title}
-								{r.parent ? " (the cut itself)" : ""}
-							</legend>
-							{r.reveal.unreadable ? (
-								<p className="text-xs text-warning">
-									Its Content Credentials could not be read (
-									{r.reveal.unreadable}), so what they say cannot be shown here.
-									They can only be left out.
-								</p>
-							) : (
-								<p className="text-xs text-text-secondary">
-									{plural(r.reveal.manifests, "manifest")},{" "}
-									{r.reveal.manifests === 1
-										? "whose signature names"
-										: "whose signatures name"}{" "}
-									{r.reveal.signers.join(", ") || "no one"}
-									{r.reveal.generators.length > 0 &&
-										` · made with ${r.reveal.generators.join(", ")}`}
-									{r.reveal.otherAssertions > 0 &&
-										` · ${r.reveal.otherAssertions} more that only bind or picture the file (hashes, thumbnails, time stamps, plain edit steps)`}
-								</p>
-							)}
-							{r.reveal.items.length === 0 && !r.reveal.unreadable && (
-								<p className="text-xs text-text-secondary">
-									They say nothing else.
-								</p>
-							)}
-							<ul className="space-y-1.5">
-								{r.reveal.items.map((i) => (
-									<li key={i.uri} className="text-sm">
-										<label
-											className={`flex items-start gap-2 ${i.redactable && !out && !disabled ? "cursor-pointer" : ""}`}
-										>
-											<input
-												type="checkbox"
-												className="mt-1"
-												disabled={!i.redactable || out || disabled}
-												checked={out || choice.redact.has(i.uri)}
-												onChange={(e) => toggleRedact(i.uri, e.target.checked)}
-											/>
-											<span>
-												<span className="text-text-primary">
-													{KIND_WORDS[i.kind] ?? i.kind}: {i.what}
-												</span>
-												{i.values.length > 0 && (
-													<span className="block text-xs text-text-secondary break-all">
-														{i.values.join(" · ")}
-													</span>
-												)}
-												{!i.redactable && (
-													<span className="block text-xs text-warning">
-														Cannot be removed on its own: leave this source's
-														credentials out to keep it out.
-													</span>
-												)}
-											</span>
-										</label>
-									</li>
-								))}
-							</ul>
-							<label
-								className={`flex items-center gap-2 text-sm text-text-primary ${disabled ? "" : "cursor-pointer"}`}
-							>
-								<input
-									type="checkbox"
-									disabled={disabled}
-									checked={out}
-									onChange={(e) => toggleLeaveOut(r.assetId, e.target.checked)}
-								/>
-								Leave all of this source's own credentials out
-							</label>
-						</fieldset>
-					);
-				})}
-			</div>
 		</div>
 	);
 }

@@ -6,8 +6,7 @@
 import { useRef, useState, type DragEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { media, type Placed, type Root } from "../api.ts";
-import { FoldMark } from "../asset/Essentials.tsx";
-import { Button, Problem, Select, TextField } from "../ui.tsx";
+import { Button, FoldMark, Problem, Select, TextField } from "../ui.tsx";
 import { jobsKey } from "./Jobs.tsx";
 
 /** Which media folder, and a folder inside it. */

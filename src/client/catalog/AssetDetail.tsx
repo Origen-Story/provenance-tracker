@@ -10,11 +10,19 @@ import { Link, useParams } from "react-router";
 import { assets, fileUrl, type AssetRecord } from "./api.ts";
 import { OriginBadge } from "./badge.tsx";
 import { bytes, KIND_LABEL, mediaKind } from "./labels.ts";
-import { Button, InfoPanel, Loading, Problem, when } from "./ui.tsx";
+import {
+	Button,
+	Fold,
+	FoldMark,
+	InfoPanel,
+	Loading,
+	Problem,
+	when,
+} from "./ui.tsx";
 import Credits from "./asset/Credits.tsx";
 import DetailsForm, { filledOf } from "./asset/DetailsForm.tsx";
 import { DirtyProvider, type Unsaved } from "./asset/dirty.tsx";
-import Essentials, { FoldMark } from "./asset/Essentials.tsx";
+import Essentials from "./asset/Essentials.tsx";
 import Files, { CredentialsSummary } from "./asset/Files.tsx";
 import Generation from "./asset/Generation.tsx";
 import History from "./asset/History.tsx";
@@ -260,46 +268,6 @@ function Strip({
 }
 
 /** A section of the page that folds: a bar to open it, its contents below. */
-function Fold({
-	id,
-	title,
-	hint,
-	aside,
-	open,
-	children,
-}: {
-	id: string;
-	title: string;
-	hint: string;
-	aside?: string;
-	open?: boolean;
-	children: ReactNode;
-}) {
-	return (
-		<details
-			id={id}
-			open={open}
-			className="group bg-card-bg border border-border rounded-xl scroll-mt-24"
-		>
-			<summary className="list-none cursor-pointer flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4 rounded-xl hover:bg-card-hover">
-				<span className="text-accent">
-					<FoldMark />
-				</span>
-				<span className="font-display text-lg font-bold tracking-[-0.02em] text-text-primary">
-					{title}
-				</span>
-				<span className="text-[13px] text-text-secondary">{hint}</span>
-				{aside && (
-					<span className="ml-auto text-[13px] text-text-secondary">
-						{aside}
-					</span>
-				)}
-			</summary>
-			<div className="border-t border-border">{children}</div>
-		</details>
-	);
-}
-
 function SubFold({
 	title,
 	count,

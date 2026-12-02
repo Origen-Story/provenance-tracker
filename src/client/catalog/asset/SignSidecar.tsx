@@ -48,7 +48,7 @@ export default function SignSidecar({
 	const problem = signing.data?.problem ?? null;
 	const confirmed = !!f.origin_class_confirmed;
 	return (
-		<Card className="space-y-3">
+		<Card bare className="space-y-3">
 			{sidecars.length > 0 && (
 				<ul className="text-xs text-text-secondary space-y-0.5">
 					{sidecars

@@ -1,29 +1,30 @@
-// One asset: a preview, everything known about it, and the edits a person
-// makes, each recorded under their name with its history.
+// One asset, in tiers: how it was made (the two things every file needs),
+// then folded sections for its details, links, and files and history, and
+// last a red zone to remove it. On the side, what its own Content
+// Credentials say, signing, and the file. Each form saves on its own, under
+// the person's name with its history; the header says where anything is
+// unsaved.
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { assets, fileUrl, type AssetRecord } from "./api.ts";
 import { OriginBadge } from "./badge.tsx";
-import { KIND_LABEL, mediaKind } from "./labels.ts";
-import {
-	Button,
-	Card,
-	Loading,
-	PageTitle,
-	Problem,
-	Section,
-	when,
-} from "./ui.tsx";
+import { bytes, KIND_LABEL, mediaKind } from "./labels.ts";
+import { Button, InfoPanel, Loading, Problem, when } from "./ui.tsx";
 import Credits from "./asset/Credits.tsx";
-import DetailsForm from "./asset/DetailsForm.tsx";
-import Files from "./asset/Files.tsx";
+import DetailsForm, { filledOf } from "./asset/DetailsForm.tsx";
+import { DirtyProvider, type Unsaved } from "./asset/dirty.tsx";
+import Essentials, { FoldMark } from "./asset/Essentials.tsx";
+import Files, { CredentialsSummary } from "./asset/Files.tsx";
 import Generation from "./asset/Generation.tsx";
 import History from "./asset/History.tsx";
 import Links from "./asset/Links.tsx";
-import OriginForm from "./asset/OriginForm.tsx";
 import SignSidecar from "./asset/SignSidecar.tsx";
 import { assetKey, str, useTakeAnswer } from "./asset/shared.ts";
+import type { ReactNode } from "react";
+
+/** The page's sticky header's height: the forms' save bars stick below it. */
+const STRIP = 72;
 
 export default function AssetDetail() {
 	const { projectId, assetId } = useParams();
@@ -43,108 +44,294 @@ export default function AssetDetail() {
 	const fileName = asset.contents[0]?.places[0]?.path.split("/").pop();
 	const title = str(f.title) || fileName || `Asset ${asset.id}`;
 	const p = projectId!;
+	const removed = !!f.removed_at;
+	const filled = filledOf(asset);
+	const changes = asset.history.length;
 
 	return (
-		<div key={asset.id} className="max-w-5xl space-y-8">
-			<div>
-				<Link
-					to=".."
-					relative="path"
-					className="text-xs text-text-secondary hover:text-text-primary"
-				>
-					← All assets
-				</Link>
-				<PageTitle
-					title={title}
-					description={
-						<span className="flex flex-wrap items-center gap-2">
-							<OriginBadge
-								originClass={str(f.origin_class) || "unknown"}
-								confirmed={!!f.origin_class_confirmed}
-								aiAssisted={!!f.ai_assisted}
-								origin={asset.origin}
-								note={str(f.origin_class_note)}
-								signedBy={str(f.signed_by)}
-								signerName={str(f.signer_name)}
+		<DirtyProvider key={asset.id}>
+			{(unsaved) => (
+				<div style={{ ["--sticky-offset" as string]: `${STRIP}px` }}>
+					<Strip
+						title={title}
+						asset={asset}
+						fileName={fileName}
+						unsaved={unsaved}
+					/>
+					{removed && <Removed projectId={p} asset={asset} />}
+					<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
+						<div className="space-y-4 min-w-0">
+							<Essentials
+								projectId={p}
+								asset={asset}
+								preview={<Preview projectId={p} asset={asset} />}
 							/>
-							<span>{KIND_LABEL[str(f.kind)] ?? str(f.kind)}</span>
-							{!!f.is_output && (
-								<Link
-									to={`/catalog/${p}/outputs/${asset.id}`}
-									className="text-accent hover:underline"
-								>
-									finished edit: its timeline and signing
-								</Link>
-							)}
-							{!f.is_output &&
-								!f.removed_at &&
-								mediaKind(fileName) === "video" && (
-									<Link
-										to={`/catalog/${p}/outputs/${asset.id}`}
-										className="text-accent hover:underline"
-									>
-										a new export? Make it a finished edit
-									</Link>
+							<Fold
+								id="details"
+								title="Details"
+								hint="Title, description, dates, credits and generation details"
+								aside={`${filled.filled} of ${filled.of} filled`}
+								open={unsaved.some(
+									(u) => u.id === "details" || u.id === "generation",
 								)}
-							{str(f.code) && <span>{str(f.code)}</span>}
-							<span>· changed {when(asset.updatedAt)}</span>
+							>
+								<DetailsForm projectId={p} asset={asset} />
+								<SubFold
+									title="Credits"
+									count={asset.credits.length}
+									open={asset.credits.length > 0}
+								>
+									<Credits projectId={p} asset={asset} />
+								</SubFold>
+								{(str(f.kind) === "generated" || asset.generation) && (
+									<SubFold
+										title="Generation details"
+										note="tool, model, prompt"
+									>
+										<Generation projectId={p} asset={asset} />
+									</SubFold>
+								)}
+							</Fold>
+							<Fold
+								id="links"
+								title="Links to other assets"
+								hint={linksHint(asset)}
+							>
+								<Links projectId={p} asset={asset} />
+							</Fold>
+							<Fold
+								id="files"
+								title="Files and history"
+								hint={`${asset.contents.length} file${asset.contents.length === 1 ? "" : "s"} · ${changes} change${changes === 1 ? "" : "s"}`}
+							>
+								<div className="px-5 pb-5 space-y-6">
+									<Files projectId={p} asset={asset} />
+									<div>
+										<h3 className="text-sm font-semibold text-text-primary mb-2">
+											History
+										</h3>
+										<History asset={asset} />
+									</div>
+								</div>
+							</Fold>
+							{!removed && <RemoveZone projectId={p} asset={asset} />}
+						</div>
+						<aside className="space-y-4">
+							<section
+								aria-labelledby="own-credentials"
+								className="bg-card-bg border border-border rounded-xl p-5"
+							>
+								<h2
+									id="own-credentials"
+									className="text-base text-text-primary mb-3"
+								>
+									Its own Content Credentials
+								</h2>
+								<CredentialsSummary asset={asset} />
+							</section>
+							<section
+								aria-labelledby="signing"
+								className="bg-card-bg border border-border rounded-xl"
+							>
+								<h2
+									id="signing"
+									className="text-base text-text-primary px-5 pt-5"
+								>
+									{f.is_output ? "Timeline and signing" : "Signing"}
+								</h2>
+								{f.is_output ? (
+									<OutputSummary projectId={p} asset={asset} />
+								) : (
+									<SignSidecar projectId={p} asset={asset} />
+								)}
+							</section>
+							<FileFacts asset={asset} />
+						</aside>
+					</div>
+				</div>
+			)}
+		</DirtyProvider>
+	);
+}
+
+function linksHint(asset: AssetRecord): string {
+	const n = asset.relationships.length;
+	return n
+		? `${n} link${n === 1 ? "" : "s"}: what it was made from, and what uses it`
+		: "What it was made from, and what uses it";
+}
+
+/** The page's header: back, what it is, and anything unsaved below. Sticky. */
+function Strip({
+	title,
+	asset,
+	fileName,
+	unsaved,
+}: {
+	title: string;
+	asset: AssetRecord;
+	fileName: string | undefined;
+	unsaved: Unsaved[];
+}) {
+	const f = asset.fields;
+	const total = unsaved.reduce((n, u) => n + u.count, 0);
+	return (
+		<div
+			className="sticky top-0 z-20 -mx-8 -mt-10 px-8 mb-6 bg-app-bg/95 backdrop-blur border-b border-border flex flex-wrap items-center gap-x-4 gap-y-2"
+			style={{ minHeight: STRIP }}
+		>
+			<Link
+				to=".."
+				relative="path"
+				className="link text-sm flex items-center gap-1"
+			>
+				<svg
+					width="16"
+					height="16"
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="1.8"
+					aria-hidden="true"
+				>
+					<path d="M10 3L5 8l5 5" />
+				</svg>
+				Assets
+			</Link>
+			<span className="w-px h-6 bg-border" aria-hidden="true" />
+			<h1 className="text-2xl text-text-primary min-w-0 truncate">{title}</h1>
+			<OriginBadge
+				originClass={str(f.origin_class) || "unknown"}
+				confirmed={!!f.origin_class_confirmed}
+				aiAssisted={!!f.ai_assisted}
+				origin={asset.origin}
+				note={str(f.origin_class_note)}
+				signedBy={str(f.signed_by)}
+				signerName={str(f.signer_name)}
+			/>
+			<span className="text-sm text-text-secondary">
+				{KIND_LABEL[str(f.kind)] ?? str(f.kind)}
+				{str(f.code) && ` · ${str(f.code)}`}
+			</span>
+			{!f.is_output && !f.removed_at && mediaKind(fileName) === "video" && (
+				<Link
+					to={`../../outputs/${asset.id}`}
+					relative="path"
+					className="link text-sm"
+				>
+					A new export? Make it a finished edit
+				</Link>
+			)}
+			{!!f.is_output && (
+				<Link
+					to={`../../outputs/${asset.id}`}
+					relative="path"
+					className="link text-sm"
+				>
+					Its timeline and signing
+				</Link>
+			)}
+			<span className="grow" />
+			{total > 0 ? (
+				<span role="status" className="flex items-center gap-2 text-sm">
+					<span
+						className="size-2.5 rounded-full bg-unsaved"
+						aria-hidden="true"
+					/>
+					<span className="font-semibold text-warning">
+						{total} unsaved change{total > 1 ? "s" : ""} in
+					</span>
+					{unsaved.map((u, i) => (
+						<span key={u.id}>
+							<a href={`#${u.id}`} className="link font-semibold">
+								{u.label}
+							</a>
+							{i < unsaved.length - 1 ? "," : ""}
 						</span>
-					}
-				/>
-				{!!f.removed_at && <Removal projectId={p} asset={asset} />}
-			</div>
-
-			<Preview projectId={p} asset={asset} />
-
-			<Section title="Details">
-				<DetailsForm projectId={p} asset={asset} />
-			</Section>
-			<Section title="How it was made">
-				<OriginForm projectId={p} asset={asset} />
-			</Section>
-			<Section title="Credits">
-				<Credits projectId={p} asset={asset} />
-			</Section>
-			{(str(f.kind) === "generated" || asset.generation) && (
-				<Section title="Generation details">
-					<Generation projectId={p} asset={asset} />
-				</Section>
-			)}
-			<Section title="Links to other assets">
-				<Links projectId={p} asset={asset} />
-			</Section>
-			{f.is_output ? (
-				<Section title="Timeline and signing">
-					<OutputSummary projectId={p} asset={asset} />
-				</Section>
+					))}
+				</span>
 			) : (
-				<Section title="Sign with Content Credentials">
-					<SignSidecar projectId={p} asset={asset} />
-				</Section>
-			)}
-			<Section title="Files">
-				<Files projectId={p} asset={asset} />
-			</Section>
-			<Section title="History">
-				<History asset={asset} />
-			</Section>
-			{!f.removed_at && (
-				<Section title="Remove from the project">
-					<Card>
-						<Removal projectId={p} asset={asset} />
-					</Card>
-				</Section>
+				<span className="text-sm text-text-secondary">
+					Changed {when(asset.updatedAt)}
+				</span>
 			)}
 		</div>
 	);
 }
 
-/**
- * Removing hides an asset from lists; restoring undoes it. Its files stay
- * where they are. Remove sits at the foot of the page, away from the edits;
- * once removed, the notice and Restore show at the top.
- */
-function Removal({
+/** A section of the page that folds: a bar to open it, its contents below. */
+function Fold({
+	id,
+	title,
+	hint,
+	aside,
+	open,
+	children,
+}: {
+	id: string;
+	title: string;
+	hint: string;
+	aside?: string;
+	open?: boolean;
+	children: ReactNode;
+}) {
+	return (
+		<details
+			id={id}
+			open={open}
+			className="group bg-card-bg border border-border rounded-xl scroll-mt-24"
+		>
+			<summary className="list-none cursor-pointer flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-4 rounded-xl hover:bg-card-hover">
+				<span className="text-accent">
+					<FoldMark />
+				</span>
+				<span className="font-display text-lg font-bold tracking-[-0.02em] text-text-primary">
+					{title}
+				</span>
+				<span className="text-[13px] text-text-secondary">{hint}</span>
+				{aside && (
+					<span className="ml-auto text-[13px] text-text-secondary">
+						{aside}
+					</span>
+				)}
+			</summary>
+			<div className="border-t border-border">{children}</div>
+		</details>
+	);
+}
+
+function SubFold({
+	title,
+	count,
+	note,
+	open,
+	children,
+}: {
+	title: string;
+	count?: number;
+	note?: string;
+	open?: boolean;
+	children: ReactNode;
+}) {
+	return (
+		<details open={open} className="group border-t border-border">
+			<summary className="list-none cursor-pointer flex items-center gap-2 px-5 py-3 text-sm font-semibold text-accent hover:text-accent-hover">
+				<FoldMark />
+				{title}
+				{count !== undefined && (
+					<span className="font-normal text-text-secondary">{count}</span>
+				)}
+				{note && (
+					<span className="font-normal text-text-secondary">{note}</span>
+				)}
+			</summary>
+			{children}
+		</details>
+	);
+}
+
+/** The red zone at the foot of the page. The file stays on disk. */
+function RemoveZone({
 	projectId,
 	asset,
 }: {
@@ -152,32 +339,73 @@ function Removal({
 	asset: AssetRecord;
 }) {
 	const take = useTakeAnswer(projectId, asset.id);
-	const removed = !!asset.fields.removed_at;
-	const act = useMutation({
-		mutationFn: () =>
-			removed
-				? assets.restore(projectId, asset.id)
-				: assets.remove(projectId, asset.id),
+	const remove = useMutation({
+		mutationFn: () => assets.remove(projectId, asset.id),
 		onSuccess: take,
 	});
 	return (
-		<div className="space-y-2">
-			{!removed && (
-				<p className="text-sm text-text-secondary">
-					Removing hides this asset from lists and from new timeline matches.
-					Its files are not touched, and it can be restored at any time.
-				</p>
-			)}
-			{removed && (
-				<p className="text-sm text-danger">
-					Removed {when(str(asset.fields.removed_at))}. It is hidden from lists;
-					its files are untouched.
-				</p>
-			)}
-			<Button quiet onClick={() => act.mutate()} disabled={act.isPending}>
-				{removed ? "Restore this asset" : "Remove from the project"}
+		<section
+			aria-labelledby="remove-title"
+			className="border border-danger/40 bg-danger/5 rounded-xl p-5 flex flex-wrap items-center gap-4 mt-8"
+		>
+			<span className="flex-1 min-w-60">
+				<h2 id="remove-title" className="text-base text-danger">
+					Remove from the project
+				</h2>
+				<span className="block text-[13px] text-text-secondary mt-1">
+					The file stays on disk. It is hidden from lists and from new timeline
+					matches; its record and history are kept, and you can bring it back.
+				</span>
+			</span>
+			<Button
+				variant="danger"
+				disabled={remove.isPending}
+				onClick={() => {
+					if (
+						confirm(
+							"Remove this asset from the project? Its file is not touched, and it can be restored.",
+						)
+					)
+						remove.mutate();
+				}}
+			>
+				Remove…
 			</Button>
-			<Problem error={act.error} />
+			<div className="basis-full">
+				<Problem error={remove.error} />
+			</div>
+		</section>
+	);
+}
+
+/** Once removed: say so at the top, with the way back. */
+function Removed({
+	projectId,
+	asset,
+}: {
+	projectId: string;
+	asset: AssetRecord;
+}) {
+	const take = useTakeAnswer(projectId, asset.id);
+	const restore = useMutation({
+		mutationFn: () => assets.restore(projectId, asset.id),
+		onSuccess: take,
+	});
+	return (
+		<div
+			role="status"
+			className="mb-6 border border-danger/40 bg-danger/5 rounded-xl px-5 py-4 flex flex-wrap items-center gap-4"
+		>
+			<p className="flex-1 text-sm text-danger">
+				Removed {when(str(asset.fields.removed_at))}. It is hidden from lists;
+				its files are untouched.
+			</p>
+			<Button onClick={() => restore.mutate()} disabled={restore.isPending}>
+				Bring it back
+			</Button>
+			<div className="basis-full">
+				<Problem error={restore.error} />
+			</div>
 		</div>
 	);
 }
@@ -197,22 +425,59 @@ function Preview({
 	if (!current || !kind) return null;
 	const src = fileUrl(projectId, current.sha256);
 	return (
-		<Card className="flex justify-center bg-app-bg">
+		<div className="rounded-xl bg-header flex justify-center overflow-hidden">
 			{kind === "image" && (
-				<img src={src} alt="" className="max-h-[28rem] object-contain" />
+				<img src={src} alt="" className="max-h-[22rem] object-contain" />
 			)}
 			{kind === "video" && (
 				<video
 					src={src}
 					controls
 					preload="metadata"
-					className="max-h-[28rem] w-full"
+					className="max-h-[22rem] w-full"
 				/>
 			)}
 			{kind === "audio" && (
-				<audio src={src} controls preload="metadata" className="w-full" />
+				<audio src={src} controls preload="metadata" className="w-full m-3" />
 			)}
-		</Card>
+		</div>
+	);
+}
+
+/** The current file: where it is, what it is, and its fingerprint. */
+function FileFacts({ asset }: { asset: AssetRecord }) {
+	const current = asset.contents.find((c) => !c.signedCopy);
+	const place = current?.places.find((p) => p.live);
+	const t = current?.technical ?? {};
+	const facts = [
+		t.width && t.height ? `${t.width}×${t.height}` : "",
+		t.duration_seconds ? `${Number(t.duration_seconds).toFixed(1)} s` : "",
+		t.sample_rate ? `${Number(t.sample_rate) / 1000} kHz` : "",
+		current ? bytes(current.size) : "",
+	].filter(Boolean);
+	return (
+		<InfoPanel className="space-y-2">
+			<h2 className="text-base text-text-primary">File</h2>
+			{!current && (
+				<p className="text-sm text-text-secondary">No file recorded.</p>
+			)}
+			{current && (
+				<>
+					<p className="font-mono text-[13px] text-text-primary break-all">
+						{place ? `${place.root} / ${place.path}` : "Not on this machine"}
+					</p>
+					{facts.length > 0 && (
+						<p className="text-sm text-text-secondary">{facts.join(" · ")}</p>
+					)}
+					<p
+						className="font-mono text-xs text-text-secondary"
+						title={current.sha256}
+					>
+						SHA-256 {current.sha256.slice(0, 8)}…{current.sha256.slice(-4)}
+					</p>
+				</>
+			)}
+		</InfoPanel>
 	);
 }
 
@@ -225,11 +490,8 @@ function OutputSummary({
 	asset: AssetRecord;
 }) {
 	return (
-		<Card className="space-y-2 text-sm">
-			<Link
-				to={`/catalog/${projectId}/outputs/${asset.id}`}
-				className="text-accent hover:underline"
-			>
+		<div className="p-5 space-y-2 text-sm">
+			<Link to={`/catalog/${projectId}/outputs/${asset.id}`} className="link">
 				Open its timeline, statement and signing
 			</Link>
 			{asset.timelines.length === 0 && (
@@ -246,13 +508,6 @@ function OutputSummary({
 					</span>
 				</p>
 			))}
-			{asset.statements.length > 0 && (
-				<p className="text-text-secondary">
-					{asset.statements.length} saved statement
-					{asset.statements.length > 1 ? "s" : ""}, the newest by{" "}
-					{asset.statements[0].author || "no one named"}
-				</p>
-			)}
 			{asset.signatures.map((s) => (
 				<p key={s.id}>
 					Signed v{s.version} ({s.kind === "asset" ? "sidecar" : "signed copy"})
@@ -263,6 +518,6 @@ function OutputSummary({
 					</span>
 				</p>
 			))}
-		</Card>
+		</div>
 	);
 }

@@ -17,7 +17,7 @@ export default function History({ asset }: { asset: AssetRecord }) {
 			</Card>
 		);
 	return (
-		<Card className="overflow-x-auto">
+		<Card bare className="overflow-x-auto">
 			<table className="w-full text-xs">
 				<thead className="text-text-secondary text-left">
 					<tr>

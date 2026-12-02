@@ -1,18 +1,12 @@
 // The asset's own words: titles, description, notes, where it came from.
 // Saving sends only what changed, with the person's reason if they give one.
+// Its kind is set with its source type (Essentials.tsx).
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { assets, type AssetRecord } from "../api.ts";
-import { KIND_LABEL, KINDS } from "../labels.ts";
-import {
-	Card,
-	Checkbox,
-	SaveBar,
-	Select,
-	TextArea,
-	TextField,
-} from "../ui.tsx";
+import { Card, Checkbox, SaveBar, TextArea, TextField } from "../ui.tsx";
+import { useReportUnsaved } from "./dirty.tsx";
 import { changedFields, str, useTakeAnswer } from "./shared.ts";
 
 type Spec = { key: string; label: string; long?: boolean; hint?: string };
@@ -69,11 +63,16 @@ const GROUPS: Array<{ title: string; fields: Spec[] }> = [
 	},
 ];
 
-const KEYS = [
-	"kind",
-	"is_output",
-	...GROUPS.flatMap((g) => g.fields.map((f) => f.key)),
-];
+const TEXT_KEYS = GROUPS.flatMap((g) => g.fields.map((f) => f.key));
+const KEYS = ["is_output", ...TEXT_KEYS];
+
+/** How many of the asset's own words are filled in, of how many. */
+export function filledOf(asset: AssetRecord): { filled: number; of: number } {
+	return {
+		filled: TEXT_KEYS.filter((k) => str(asset.fields[k]).trim()).length,
+		of: TEXT_KEYS.length,
+	};
+}
 
 function initialOf(asset: AssetRecord): Record<string, unknown> {
 	return Object.fromEntries(
@@ -118,9 +117,10 @@ export default function DetailsForm({
 		save.reset();
 	};
 	const count = Object.keys(changed).length;
+	useReportUnsaved("details", count);
 
 	return (
-		<Card className="space-y-6">
+		<Card bare className="space-y-6">
 			<SaveBar
 				count={count}
 				saving={save.isPending}
@@ -131,25 +131,15 @@ export default function DetailsForm({
 				onNote={setNote}
 				saveLabel="Save details"
 			/>
-			<div className="grid md:grid-cols-2 gap-3">
-				<Select
-					label="Kind"
-					value={str(draft.kind)}
-					onChange={set("kind")}
-					options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] ?? k }))}
-				/>
-				<div className="pt-6">
-					<Checkbox
-						label="A finished edit"
-						checked={!!draft.is_output}
-						onChange={set("is_output")}
-						hint="A film or mix made from other assets, which can be signed with its sources."
-					/>
-				</div>
-			</div>
+			<Checkbox
+				label="A finished edit"
+				checked={!!draft.is_output}
+				onChange={set("is_output")}
+				hint="A film or mix made from other assets, which can be signed with its sources. Finished edits are listed on their own page."
+			/>
 			{GROUPS.map((g) => (
 				<div key={g.title}>
-					<h4 className="text-sm font-medium text-text-secondary mb-2">
+					<h4 className="text-xs font-semibold uppercase tracking-[0.06em] text-text-secondary mb-2">
 						{g.title}
 					</h4>
 					<div className="grid md:grid-cols-2 gap-3">

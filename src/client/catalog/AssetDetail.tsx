@@ -62,6 +62,7 @@ export default function AssetDetail() {
 								originClass={str(f.origin_class) || "unknown"}
 								confirmed={!!f.origin_class_confirmed}
 								aiAssisted={!!f.ai_assisted}
+								origin={asset.origin}
 								note={str(f.origin_class_note)}
 								signedBy={str(f.signed_by)}
 								signerName={str(f.signer_name)}

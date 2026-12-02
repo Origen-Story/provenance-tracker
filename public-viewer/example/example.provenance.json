@@ -433,39 +433,39 @@
 		"positions": [
 			{
 				"id": "captured",
-				"label": "Camera-captured",
-				"long": "Camera-captured only",
-				"desc": "Recorded from real life by a camera, a microphone or a scanner. No generative AI."
+				"label": "Captured",
+				"long": "Captured from real life",
+				"desc": "Recorded from real life by a camera, a microphone or a scanner, and edited, if at all, without generative AI."
 			},
 			{
 				"id": "digital",
-				"label": "Digital, no AI",
-				"long": "Digital, no AI",
-				"desc": "Made or recorded on a computer without a generative model: titles, graphics, screen recordings."
+				"label": "Digital, no generative AI",
+				"long": "Digital, no generative AI",
+				"desc": "Made on a computer without a generative model: titles, graphics, screen recordings, charts."
 			},
 			{
 				"id": "assisted",
-				"label": "AI-assisted",
-				"long": "AI-assisted adjustments",
-				"desc": "A model helped, but did not invent the content: an upscale or clean-up, or code an AI wrote that an ordinary program rendered."
+				"label": "Enhanced",
+				"long": "Enhanced by an algorithm",
+				"desc": "Sharpened, denoised, upscaled or restored by an algorithm without changing what it shows. A model that invents detail makes it a generative edit, which is Hybrid."
 			},
 			{
 				"id": "hybrid",
 				"label": "Hybrid",
-				"long": "Hybrid generated elements",
-				"desc": "Real and generated material in one asset: a generative edit, or a composite that includes AI."
+				"long": "Hybrid: human and generative AI",
+				"desc": "Human and generative-AI work in one asset: a composite with an AI-generated piece, a generative edit, or graphics whose code an AI wrote."
 			},
 			{
 				"id": "synthetic",
-				"label": "Fully synthetic",
-				"long": "Fully synthetic",
+				"label": "Generative AI",
+				"long": "Made by generative AI",
 				"desc": "Made by a generative model."
 			},
 			{
 				"id": "unknown",
 				"label": "Unknown",
-				"long": "Not on the spectrum yet",
-				"desc": "Nothing reliable says how this was made."
+				"long": "Not known yet",
+				"desc": "Nothing reliable says whether generative AI is in it."
 			}
 		],
 		"classes": {
@@ -500,9 +500,9 @@
 				"iptc": "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture"
 			},
 			"algorithmicallyEnhanced": {
-				"label": "AI-enhanced",
+				"label": "Enhanced",
 				"position": "assisted",
-				"desc": "Upscaled, restored or cleaned by an algorithm without changing what it shows.",
+				"desc": "Sharpened, denoised, upscaled or restored by an algorithm without changing what it shows. One that invents detail with a generative model is an edit with generative AI.",
 				"iptc": "http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicallyEnhanced"
 			},
 			"compositeWithTrainedAlgorithmicMedia": {

@@ -90,37 +90,48 @@ Deprecated: `c2pa.color_adjustments` (use `c2pa.adjustedColor`).
 | `componentOf` | The current asset is composed of multiple parts, this ingredient being one of them.                                                           |
 | `inputTo`     | This ingredient was used as input to a computational process, such as an AI/ML model, that led to the creation or modification of this asset. |
 
-## How the tracker uses them (decision D11)
+## How the tracker uses them (decisions D11, D88)
 
-The tracker's origin class is the IPTC code itself. Labels are the tracker's own, chosen to be plain. The left column is the spectrum position, which sets the colour.
+An asset's **source type** is the IPTC code itself (the catalog field is `origin_class`). Labels are the tracker's own, chosen to be plain. Its **origin** is its place on the **origin spectrum**, which measures one thing: generative AI in what you see or hear (D88). The origin sets the colour. The left column is the origin; the position ids in the files (`captured`, `digital`, `assisted`, `hybrid`, `synthetic`, `unknown`) never change, so records made before D88 still read.
 
-| Spectrum position | Class label                                          | IPTC code                              | In the picker's short list         |
-| ----------------- | ---------------------------------------------------- | -------------------------------------- | ---------------------------------- |
-| Camera-captured   | Captured                                             | `digitalCapture`                       | yes                                |
-|                   | Captured (multi-frame)                               | `computationalCapture`                 | no, kept when a device declares it |
-|                   | Scanned                                              | `print`                                | yes                                |
-|                   | Scanned from a negative                              | `negativeFilm`                         | no                                 |
-|                   | Scanned from a transparency                          | `positiveFilm`                         | no                                 |
-|                   | Composite, camera only                               | `compositeCapture`                     | yes                                |
-|                   | Human-edited                                         | `humanEdits`                           | no                                 |
-| Digital, no AI    | Rendered from code                                   | `algorithmicMedia`                     | yes                                |
-|                   | Human-made                                           | `digitalCreation`                      | yes                                |
-|                   | Screen capture                                       | `screenCapture`                        | yes                                |
-|                   | Virtual event recording                              | `virtualRecording`                     | yes                                |
-|                   | Data-driven                                          | `dataDrivenMedia`                      | no                                 |
-| AI-assisted       | AI-enhanced                                          | `algorithmicallyEnhanced`              | yes                                |
-|                   | any "Digital, no AI" class with the AI-assisted flag | unchanged                              | flag                               |
-| Hybrid            | Edited with generative AI                            | `compositeWithTrainedAlgorithmicMedia` | yes                                |
-|                   | Composite with AI                                    | `compositeSynthetic`                   | yes                                |
-|                   | Composite                                            | `composite`                            | no                                 |
-| Fully synthetic   | AI-generated                                         | `trainedAlgorithmicMedia`              | yes                                |
-| Unknown           | Unknown                                              | none                                   | yes                                |
+| Origin (id)                           | Source type label                                        | IPTC code                              | In the picker's short list         |
+| ------------------------------------- | -------------------------------------------------------- | -------------------------------------- | ---------------------------------- |
+| Captured (`captured`)                 | Captured                                                 | `digitalCapture`                       | yes                                |
+|                                       | Captured (multi-frame)                                   | `computationalCapture`                 | no, kept when a device declares it |
+|                                       | Scanned                                                  | `print`                                | yes                                |
+|                                       | Scanned from a negative                                  | `negativeFilm`                         | no                                 |
+|                                       | Scanned from a transparency                              | `positiveFilm`                         | no                                 |
+|                                       | Composite, camera only                                   | `compositeCapture`                     | yes                                |
+|                                       | Human-edited                                             | `humanEdits`                           | no                                 |
+| Digital, no generative AI (`digital`) | Rendered from code                                       | `algorithmicMedia`                     | yes                                |
+|                                       | Human-made                                               | `digitalCreation`                      | yes                                |
+|                                       | Screen capture                                           | `screenCapture`                        | yes                                |
+|                                       | Data-driven                                              | `dataDrivenMedia`                      | no                                 |
+| Enhanced (`assisted`)                 | Enhanced                                                 | `algorithmicallyEnhanced`              | yes                                |
+| Hybrid (`hybrid`)                     | Edited with generative AI                                | `compositeWithTrainedAlgorithmicMedia` | yes                                |
+|                                       | Composite with AI                                        | `compositeSynthetic`                   | yes                                |
+|                                       | any "Digital, no generative AI" type, instructions by AI | unchanged                              | flag                               |
+| Generative AI (`synthetic`)           | AI-generated                                             | `trainedAlgorithmicMedia`              | yes                                |
+| Unknown (`unknown`)                   | Composite                                                | `composite`                            | no                                 |
+|                                       | Virtual event recording                                  | `virtualRecording`                     | yes                                |
+|                                       | Unknown                                                  | none                                   | yes                                |
 
-Three things the IPTC list does not cover are attributes of an asset, not classes:
+Why these places (D88):
 
-- **Signed by.** Nobody, the capture device, the tool that made the file, or the creator at ingest. A class says how the media was made; a signature says who vouches for that.
-- **From an archive.** Custody and age, not a way of making media. The colour follows how the material was made: a scanned print is camera-captured, an upscale of it is AI-assisted.
-- **AI-assisted.** An AI model wrote the instructions (code, a design file) and an ordinary program made the pixels. `algorithmicMedia` assumes no trained model was involved and `digitalCreation` assumes a human with non-generative tools, so code written by an AI and rendered deterministically fits neither exactly. The tracker keeps the class that describes the pixels and adds the flag, which moves the asset from "Digital, no AI" to "AI-assisted". The flag is narrow: it is for a model authoring the instructions, not for general help along the way.
+- **Enhanced** is IPTC's "algorithmically-altered media": sharpened, denoised, upscaled or restored without changing the main content. It is not generative and often not AI at all. A restoration or upscale whose model invents detail is a generative edit (`compositeWithTrainedAlgorithmicMedia`), so Hybrid.
+- **Hybrid** is human and generative-AI work in one asset: a composite with an AI-generated piece, a generative edit, or graphics whose code an AI wrote.
+- **`composite` and `virtualRecording` are Unknown** because IPTC's own definitions allow generative AI in them or not ("any of which may or may not be generative AI"; a virtual event "based on Generative AI and/or captured elements").
+- **`humanEdits` is Captured.** IPTC added it in 2024 in place of "original media with minor human edits" (example: a retouched magazine photo): real media edited by people without generative tools.
+- **A finished edit's origin comes from its cut**, not its term. The tracker writes IPTC's `composite` for a cut that mixes pieces without generative AI and is not all captures, as IPTC has no closer term; its origin is then the furthest position among its pieces (Captured, Digital or Enhanced). Any generated or hybrid piece makes it Hybrid, and a piece of unknown origin leaves it Unknown (`compositePosition`). A person who confirms `composite` by hand gets IPTC's meaning: Unknown.
+- **Unknown is a starting point.** A person sets the source type, and the change goes into the asset's history. A file's own signed credentials stay as they are; the classification is the creator's claim beside them.
+- **Known gap:** a single file that mixes real footage with graphics made without AI has no exact IPTC term (`compositeCapture` needs every piece to be a capture).
+
+Two things the IPTC list does not cover are attributes of an asset, not source types:
+
+- **Signed by.** Nobody, the capture device, the tool that made the file, or the creator at ingest. A source type says how the media was made; a signature says who vouches for that.
+- **Instructions written by AI** (`ai_assisted`). An AI model wrote the instructions (code, a design file) and an ordinary program drew the pixels, as with motion graphics coded with an AI assistant. `algorithmicMedia` assumes no trained model was involved and `digitalCreation` a human with non-generative tools, so neither fits exactly. The tracker keeps the source type that describes the pixels and adds the flag, which moves the asset to Hybrid (D88; before it, to a position called AI-assisted): a generative model decided much of what is seen. The flag is narrow: generative fill on part of a picture is a source type of its own, Edited with generative AI. C2PA has a term for the code itself, `trainedAlgorithmicData`; recording it as an ingredient is planned (docs/planned-features.md).
+
+An asset's type (`archival` among them) still marks material from an archive. It says nothing about how the material was made, so it never moves the origin: a scanned print is Captured, an upscale of it Enhanced. The app's redesign stops asking for it and keeps the context instead: who supplied the material, as a credit, and when it was recorded, as its original date.
 
 ### What real tools write
 
@@ -137,13 +148,13 @@ Read from files in a test project on 2026-11-11. Tools apply the terms loosely, 
 
 One colour per spectrum position, as CSS custom properties in `src/client/app.css`. The defaults below are the dark theme; a light theme and any downstream brand override the same six names.
 
-| Position        | Custom property         | Dark default                |
-| --------------- | ----------------------- | --------------------------- |
-| Camera-captured | `--pt-origin-captured`  | `#5cb88a`                   |
-| Digital, no AI  | `--pt-origin-digital`   | `#a8d0ba`                   |
-| AI-assisted     | `--pt-origin-assisted`  | `#d4a054`                   |
-| Hybrid          | `--pt-origin-hybrid`    | `#5a9fd4`                   |
-| Fully synthetic | `--pt-origin-synthetic` | `#a264ef`                   |
-| Unknown         | `--pt-origin-unknown`   | `#888888`, drawn as a hatch |
+| Origin                    | Custom property         | Dark default                |
+| ------------------------- | ----------------------- | --------------------------- |
+| Captured                  | `--pt-origin-captured`  | `#5cb88a`                   |
+| Digital, no generative AI | `--pt-origin-digital`   | `#a8d0ba`                   |
+| Enhanced                  | `--pt-origin-assisted`  | `#d4a054`                   |
+| Hybrid                    | `--pt-origin-hybrid`    | `#5a9fd4`                   |
+| Generative AI             | `--pt-origin-synthetic` | `#a264ef`                   |
+| Unknown                   | `--pt-origin-unknown`   | `#888888`, drawn as a hatch |
 
-Green tones mean no generative AI, and lightness separates camera from digital. Two positions playing at once are drawn as diagonal stripes in both colours. Purple was chosen over red for fully synthetic so that no colour reads as a verdict.
+Green tones mean no generative AI, and lightness separates camera from digital. Two positions playing at once are drawn as diagonal stripes in both colours. Purple was chosen over red for generative AI so that no colour reads as a verdict. The colours predate D88 and are reviewed with the app's redesign.

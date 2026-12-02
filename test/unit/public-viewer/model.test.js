@@ -183,16 +183,17 @@ describe("laneShares and laneSentence", () => {
 });
 
 describe("aiShare", () => {
-	it("counts any moment where generative AI plays a part, mixed or not", () => {
+	it("counts any moment where generative AI plays a part, mixed or not, and not enhancement (D88)", () => {
 		const lane = {
 			intervals: [
 				{ start: 0, end: 4, positions: ["captured"] },
 				{ start: 4, end: 6, positions: ["captured", "synthetic"] },
 				{ start: 6, end: 8, positions: ["assisted"] },
-				{ start: 8, end: 10, positions: ["digital"] },
+				{ start: 8, end: 9, positions: ["hybrid"] },
+				{ start: 9, end: 10, positions: ["digital"] },
 			],
 		};
-		expect(aiShare(lane)).toBe(40);
+		expect(aiShare(lane)).toBe(30);
 	});
 });
 
@@ -596,7 +597,7 @@ describe("filmSummary", () => {
 		};
 		const s = filmSummary(exp);
 		expect(s).toBe(
-			"A hybrid film, combining real footage with AI-generated material. Camera footage appears in nearly all of the picture, AI-assisted material in some and AI-generated imagery in a little. Recorded sound is heard in all of the soundtrack, AI-generated sound in all.",
+			"A hybrid film, combining real footage with generative AI. Camera footage appears in nearly all of the picture, algorithmically enhanced material in some and AI-generated imagery in a little. Recorded sound is heard in all of the soundtrack, AI-generated sound in all.",
 		);
 		expect(s).not.toMatch(/[0-9]/);
 	});
@@ -611,6 +612,28 @@ describe("filmSummary", () => {
 		).toBe(
 			"Filmed and recorded for real, with no generative AI. Camera footage appears in all of the picture. Recorded sound is heard in all of the soundtrack.",
 		);
+	});
+	it("never calls enhancement AI, and calls code an AI wrote hybrid (D88)", () => {
+		expect(
+			filmSummary({
+				composition: {
+					picture: lane([0, 6, ["captured"]], [6, 10, ["assisted"]]),
+					audio: lane([0, 10, ["captured"]]),
+				},
+			}),
+		).toBe(
+			"Real footage, enhanced by an algorithm in places, with no generative AI. Camera footage appears in most of the picture, algorithmically enhanced material in about half. Recorded sound is heard in all of the soundtrack.",
+		);
+		expect(
+			laneSentence(
+				{
+					byPosition: { hybrid: { seconds: 10, percent: 100 } },
+					mixed: { percent: 0 },
+					gap: { percent: 0 },
+				},
+				"picture",
+			),
+		).toBe("Everything you see combines human work with generative AI.");
 	});
 });
 

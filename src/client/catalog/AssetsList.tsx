@@ -28,13 +28,13 @@ export const CLASS_OPTIONS = (
 	group: positionLabel(c.position),
 }));
 
-/** The class filter: each spectrum position as a whole, then its classes. */
+/** The origin filter: each origin as a whole, then its source types. */
 const FILTER_OPTIONS = [
-	{ value: "", label: "All classes", group: "Any" },
+	{ value: "", label: "Any origin", group: "Any" },
 	...(POSITIONS as Array<{ id: string; label: string }>).flatMap((p) => [
 		{
 			value: `position:${p.id}`,
-			label: `All ${p.label.toLowerCase()}`,
+			label: `All: ${p.label}`,
 			group: p.label,
 		},
 		...CLASS_OPTIONS.filter((c) => c.group === p.label),
@@ -106,7 +106,7 @@ export default function AssetsList() {
 					]}
 				/>
 				<Select
-					label="Origin class"
+					label="Origin or source type"
 					value={
 						filter.position
 							? `position:${filter.position}`
@@ -221,6 +221,7 @@ function AssetRow({
 					originClass={asset.originClass}
 					confirmed={asset.originClassConfirmed}
 					aiAssisted={asset.aiAssisted}
+					origin={asset.origin}
 				/>
 			</span>
 			<span className="text-xs text-text-secondary w-24 shrink-0 text-right">

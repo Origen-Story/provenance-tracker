@@ -24,8 +24,7 @@ import { c2paSummaryOf } from "../extraction/c2pa-summary.ts";
 import { detectAndParse } from "../extraction/detect.js";
 import type { Observation } from "../extraction/observation.ts";
 import { proposeOriginClass } from "../origin/classify.js";
-import { compositeClassFor } from "../origin-vocabulary.js";
-import { positionsIn } from "../timeline/compose.js";
+import { compositionClass } from "./composition.ts";
 import type { Tool } from "./create.ts";
 import { createRow, editRow, type Actor } from "./edit.ts";
 import { inTransaction } from "./format.ts";
@@ -189,31 +188,6 @@ function parentClass(db: DatabaseSync, assetId: number): string | null {
 		)
 		.get(assetId) as { origin_class: string } | undefined;
 	return row?.origin_class ?? null;
-}
-
-/**
- * The class a cut's newest timeline gives it: a composite of what is on
- * screen and heard (compositeClassFor). Null without a timeline, or when
- * nothing in it is known yet.
- */
-function compositionClass(db: DatabaseSync, sha256: string): string | null {
-	const row = db
-		.prepare(
-			"SELECT breakdown FROM timelines WHERE content_sha256 = ? AND breakdown IS NOT NULL ORDER BY id DESC LIMIT 1",
-		)
-		.get(sha256) as { breakdown: string } | undefined;
-	if (!row) return null;
-	let composition: unknown;
-	try {
-		composition = (JSON.parse(row.breakdown) as { composition?: unknown })
-			?.composition;
-	} catch {
-		return null;
-	}
-	const positions = (positionsIn(composition) as string[]).filter(
-		(p) => p !== "unknown",
-	);
-	return positions.length ? compositeClassFor(positions) : null;
 }
 
 /**

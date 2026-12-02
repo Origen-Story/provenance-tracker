@@ -45,9 +45,9 @@ A human-editable field (catalog/fields.ts) changes only through catalog/edit.ts,
 
 A rescan reads only new or changed files. The same bytes at a new path are the same content (a move); other bytes at a known path are a new version of the same asset (a re-render), unless those bytes are already known; a folder that is not there says nothing about its files.
 
-## Origin classes
+## Source types and origins
 
-Every asset has an origin class, an IPTC Digital Source Type code or `unknown` (D11; definitions in `docs/vocabulary.md`), whether it is confirmed, where the proposal came from, a note, and whether AI assisted. The vocabulary lives in `packages/core/src/origin-vocabulary.js`, shared with the client: labels, the picker's short list, each class's spectrum position (captured, digital, assisted, hybrid, synthetic, unknown), and the class of a composite.
+Every asset has a source type (the field `origin_class`), an IPTC Digital Source Type code or `unknown` (D11, D88; definitions in `docs/vocabulary.md`), whether it is confirmed, where the proposal came from, a note, and whether an AI wrote its instructions (`ai_assisted`). Its origin is its place on the origin spectrum, which measures generative AI: Captured, Digital, Enhanced, Hybrid, Generative AI or Unknown (ids `captured`, `digital`, `assisted`, `hybrid`, `synthetic`, `unknown`). The vocabulary lives in `packages/core/src/origin-vocabulary.js`, shared with the client: labels, the picker's short list, each source type's position, and the class and origin of a composite. A finished edit's origin comes from its cut (`catalog/composition.ts`), and the read layer sends each asset's `origin` with it.
 
 The classifier (`packages/core/src/origin/classify.js`, run on the catalog by catalog/classify.ts) proposes a class from what the file said, in order: a C2PA manifest (component ingredients make a composite; otherwise its declared source type, with known tool quirks corrected), an enhancer following its `derived_from` parent, unsigned XMP or IPTC hints, then the asset's kind. Enhancer outputs (Topaz) are linked to a same-stem parent by `relationships/auto-link.js`.
 

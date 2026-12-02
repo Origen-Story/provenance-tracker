@@ -175,7 +175,7 @@ export function JobsPanel({ projectId }: { projectId: string }) {
 		{
 			kind: "classify",
 			label: "Classify",
-			hint: "Propose kinds and origin classes from what was read. A person's choices are kept.",
+			hint: "Propose kinds and source types from what was read. A person's choices are kept.",
 		},
 	];
 	return (

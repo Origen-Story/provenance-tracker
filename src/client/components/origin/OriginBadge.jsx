@@ -23,6 +23,7 @@ export default function OriginBadge({
 	confirmed,
 	note,
 	aiAssisted,
+	origin,
 	signedBy,
 	signerName,
 	archive,
@@ -40,11 +41,12 @@ export default function OriginBadge({
 	const info = originInfo({
 		originClass: cls,
 		aiAssisted: aiAssisted ?? !!a.aiAssisted,
+		origin: origin ?? a.origin,
 	});
 
 	const title = [
 		`${info.label}${isConfirmed ? " (confirmed)" : " (proposed from metadata, not confirmed)"}`,
-		`${info.positionLabel}${info.code !== "unknown" ? ` · IPTC ${info.code}` : ""}`,
+		`Origin: ${info.positionLabel}${info.code !== "unknown" ? ` · source type: IPTC ${info.code}` : ""}`,
 		unverified
 			? `Its credentials name ${signer || "a signer"}, but the signature did not verify`
 			: signed

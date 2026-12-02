@@ -95,6 +95,19 @@ Each is one sample, a test that reads it, and a parser change if the sample show
   - _Mark the finished film,_ so a copy a platform has stripped still leads back to its credentials (C2PA's "soft binding"): a further rung of stripping survival, beyond the published fingerprint below. It needs a watermark that survives re-encoding of picture and sound, and a lookup service that answers for it, so it is a question for a partner or a funded study, not a feature to build alone. The C2PA library the tracker pins ships a TrustMark module (an open watermark); it is untried here and believed to cover still images only.
 - **A design pass on the app's pages, after the cutover** — the pages on the catalogs (Phase 6, slice 6) are built to work first; what is visible at once, the layout and the order of sections are decided once every page exists, from getting files in to signing. Anything that makes a mistake easy (a buried save, a dangerous button among everyday ones) is fixed as it is found rather than waiting for this. Noted so far, on 2026-11-23: the asset page is one long column of sections, and an AI-generated asset's view is fine for now but should be reviewed with the rest.
 
+### From the UX review (2 Dec 2026)
+
+Decided with Matt while reviewing the app with real files; D88 is the part built so far.
+
+- **AI-written code as its own ingredient.** Motion graphics coded with an AI assistant are Hybrid by the `ai_assisted` flag (D88), but the signed file says only `algorithmicMedia`. C2PA has a source type for the code itself, `trainedAlgorithmicData` ("data that is the result of algorithmically using a model"): record the code as an ingredient with that type, and the render as made from it, so a verifier sees what the flag says.
+- **Check every source type label against IPTC's definition.** D88 fixed "AI-enhanced" (now Enhanced); the rest (for example "Composite with AI" for IPTC's "Composite including generative AI elements") are read against cv.iptc.org once, and the reasons kept in `docs/vocabulary.md`.
+- **Find a finished edit by its origin.** The position filter on the assets list goes by class, so an edit whose origin comes from its cut (D88) is listed under Unknown, though its badge shows Captured, Digital or Enhanced.
+- **Regional spelling.** The app and its documents default to US spelling (Origen Story is a US company); British and other spellings as a setting later.
+- **An organization's logo and a person's name and photo.** A slot in the header for a project's organization (a newsroom or a production company working with the tool), and the person on this machine, beside a small "by Origen Story" credit.
+- **Grid views and real thumbnails.** The assets list as a grid, with a frame from each video and an icon by type, coloured by origin.
+- **The public viewer's two signature boxes.** The green and the orange box under the signature say related things; tighten them into one clear reading (after the app's redesign).
+- **Archive context in the public record.** With the archive type no longer asked for (UX review), who supplied the material (a credit) and when it was recorded (its original date) should reach the signed statement and the public record.
+
 ### Put off along the way, and not written down until now (2026-11-27)
 
 Each of these was deferred in a decision or admitted in a document, with no entry here.

@@ -1,7 +1,7 @@
 // Signing a source asset (D42): its Content Credentials go to a small .c2pa
 // sidecar beside the file, named like it; the file itself is not touched.
 // Signing again keeps the previous sidecar as name.vN.c2pa. The manifest
-// says how the file was made from the asset's origin class, so that comes
+// says how the file was made from the asset's source type, so that comes
 // first.
 
 import { useState } from "react";
@@ -99,7 +99,7 @@ export default function SignSidecar({
 					}}
 				>
 					<p className="text-xs text-text-secondary">
-						The credentials say how the file was made from its origin class
+						The credentials say how the file was made from its source type
 						{confirmed
 							? "."
 							: ", which is only proposed so far: confirm it above first."}{" "}
@@ -127,7 +127,7 @@ export default function SignSidecar({
 						label="Made by AI"
 						checked={ai}
 						onChange={setAi}
-						hint="Says so in the credentials whatever the origin class."
+						hint="Says so in the credentials whatever the source type."
 					/>
 					<Checkbox
 						label="Opt out of AI training and data mining"

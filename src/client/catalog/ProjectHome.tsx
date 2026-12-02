@@ -1,22 +1,30 @@
-// A project at a glance: what it holds, where its media is on this machine,
-// and when each kind of work last ran.
+// A project at a glance: what it holds and what needs doing, how much
+// generative AI is in its media (the origin spectrum, every position shown),
+// the same by kind, and what happened lately.
 
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
-import { projects, type Root } from "./api.ts";
+import { projects, type ProjectSummary } from "./api.ts";
 import { KIND_LABEL } from "./labels.ts";
-import { useMachine } from "./Person.tsx";
-import { Card, Loading, PageTitle, Problem, Status, when } from "./ui.tsx";
+import { whenShort, workLine } from "./recent-words.ts";
+import OriginMix from "../components/origin/OriginMix.tsx";
+import { POSITIONS, dotStyle } from "../components/origin/originClasses.js";
+import {
+	buttonClass,
+	Card,
+	CardLink,
+	Chevron,
+	InfoPanel,
+	Loading,
+	Problem,
+} from "./ui.tsx";
 
-const RUN_LABEL: Record<string, string> = {
-	create: "Made",
-	migrate: "Moved from the old app",
-	scan: "Last scan",
-	extract: "Last read of files",
-	classify: "Last classify",
-	timeline: "Last timeline import",
-	sign: "Last signing",
-};
+type Position = { id: string; label: string };
+
+const LABEL =
+	"text-xs font-semibold uppercase tracking-[0.06em] text-text-secondary";
+const COUNT =
+	"font-display font-extrabold text-[2.5rem] leading-none tracking-[-0.03em]";
 
 export default function ProjectHome() {
 	const { projectId } = useParams();
@@ -24,156 +32,262 @@ export default function ProjectHome() {
 		queryKey: ["catalog", projectId, "summary"],
 		queryFn: () => projects.summary(projectId!),
 	});
-	const here = useMachine();
 	if (isLoading) return <Loading />;
 	if (error || !data)
 		return <Problem error={error ?? "This project could not be read"} />;
-	const s = data.settings;
+	const unknown = data.counts.byOrigin.unknown ?? 0;
+	const rootsAway = data.roots.filter((r) => r.status !== "ok");
 	return (
-		<div className="max-w-4xl space-y-6">
-			<PageTitle title={data.name} description={s.description || data.folder} />
-			{here.data && !here.data.person && (
-				<p className="text-sm text-warning">
-					Edits are recorded under your name, and none is set on this machine
-					yet.{" "}
-					<Link to="/catalog" className="text-accent hover:underline">
-						Set it on the Projects page
+		<div className="space-y-8">
+			<div className="flex flex-wrap items-end justify-between gap-4">
+				<div className="min-w-0">
+					<h1 className="text-[2.25rem] leading-tight text-text-primary">
+						{data.name}
+					</h1>
+					{data.settings.description && (
+						<p className="text-[15px] text-text-secondary mt-1.5">
+							{data.settings.description}
+						</p>
+					)}
+					<p
+						className="font-mono text-[13px] text-text-secondary mt-1 truncate"
+						title={data.folder}
+					>
+						{data.folder}
+					</p>
+				</div>
+				<Link to="media" className={buttonClass("primary")}>
+					<ImportIcon />
+					Import new files
+				</Link>
+			</div>
+
+			{rootsAway.length > 0 && (
+				<p
+					role="status"
+					className="text-sm text-warning bg-warning/10 border border-warning/30 rounded-lg px-4 py-3"
+				>
+					{rootsAway.length === 1
+						? `The media folder ${rootsAway[0].name} is ${rootsAway[0].status} on this machine.`
+						: `${rootsAway.length} media folders are not where this machine expects them.`}{" "}
+					<Link to="media" className="link">
+						See the media folders
 					</Link>
-					.
 				</p>
 			)}
 
-			<section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-				<Count label="Assets" value={data.counts.assets} to="assets" />
-				<Count
+			<section
+				aria-label="What this project holds"
+				className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+			>
+				<CountCard
+					to="assets"
+					label="Assets"
+					value={data.counts.sources}
+					action="See all assets"
+				/>
+				<CountCard
+					to="assets?position=unknown"
+					label="Need a source type"
+					value={unknown}
+					action={unknown ? "Say how they were made" : "None waiting"}
+					attention={unknown > 0}
+				/>
+				<CountCard
+					to="outputs"
 					label="Finished edits"
 					value={data.counts.outputs}
-					to="outputs"
+					action="Open finished edits"
 				/>
-				<Count
-					label="Not sorted yet"
-					value={data.counts.unsorted}
-					to="assets?kind=unsorted"
-				/>
-				<Count
-					label="Removed"
-					value={data.counts.removed}
-					to="assets?removed=only"
-				/>
+				<InfoPanel className="flex flex-col gap-3">
+					<span className={LABEL}>Signed copies</span>
+					<span className={`${COUNT} text-text-primary`}>
+						{data.signed.count}
+					</span>
+					<span className="text-sm text-text-secondary">
+						{data.signed.newest
+							? `Newest: ${data.signed.newest.title}, v${data.signed.newest.version}`
+							: "None signed yet"}
+					</span>
+				</InfoPanel>
 			</section>
 
-			<section>
-				<h3 className="font-medium text-text-primary mb-2">By kind</h3>
-				<Card>
-					<dl className="grid grid-cols-2 gap-y-1 text-sm">
-						{Object.entries(data.counts.byKind).map(([kind, n]) => (
-							<div key={kind} className="contents">
-								<dt className="text-text-secondary">
-									<Link
-										to={`assets?kind=${kind}`}
-										className="hover:text-text-primary"
-									>
-										{KIND_LABEL[kind] ?? kind}
-									</Link>
-								</dt>
-								<dd className="text-text-primary">{n}</dd>
-							</div>
-						))}
-					</dl>
-				</Card>
-			</section>
+			<Spectrum data={data} />
 
-			<section>
-				<h3 className="font-medium text-text-primary mb-2">
-					Media folders (roots)
-				</h3>
-				<div className="space-y-2">
-					{data.roots.length === 0 && (
-						<p className="text-sm text-text-secondary">No roots yet.</p>
-					)}
-					{data.roots.map((r) => (
-						<RootRow key={r.id} root={r} />
-					))}
-				</div>
-			</section>
-
-			<section>
-				<h3 className="font-medium text-text-primary mb-2">Work done</h3>
-				<Card>
-					<dl className="grid grid-cols-2 gap-y-1 text-sm">
-						{data.lastRuns.map((r) => (
-							<div key={r.kind} className="contents">
-								<dt className="text-text-secondary">
-									{RUN_LABEL[r.kind] ?? r.kind}
-								</dt>
-								<dd className="text-text-primary">
-									{when(r.finishedAt)}
-									{r.outcome && r.outcome !== "ok" && (
-										<span className="text-warning"> ({r.outcome})</span>
-									)}
-								</dd>
-							</div>
-						))}
-					</dl>
-				</Card>
-			</section>
-
-			<p className="text-xs text-text-secondary">
-				Project folder: {data.folder}
-			</p>
+			<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px] items-start">
+				<ByKind data={data} />
+				<RecentWork data={data} />
+			</div>
 		</div>
 	);
 }
 
-function Count({
+function CountCard({
+	to,
 	label,
 	value,
-	to,
+	action,
+	attention,
 }: {
+	to: string;
 	label: string;
 	value: number;
-	to: string;
+	action: string;
+	attention?: boolean;
 }) {
 	return (
-		<Link to={to} className="block hover:opacity-80">
-			<Card>
-				<div className="text-2xl font-semibold text-text-primary">{value}</div>
-				<div className="text-xs text-text-secondary">{label}</div>
-			</Card>
-		</Link>
+		<CardLink
+			to={to}
+			tone={attention ? "attention" : undefined}
+			className="flex flex-col gap-3 p-5"
+		>
+			<span className={LABEL}>{label}</span>
+			<span className="flex items-center justify-between">
+				<span className={COUNT}>{value}</span>
+				<Chevron />
+			</span>
+			<span className="text-sm text-accent">{action}</span>
+		</CardLink>
 	);
 }
 
-function RootRow({ root }: { root: Root }) {
+function Spectrum({ data }: { data: ProjectSummary }) {
+	const by = data.counts.byOrigin;
+	const total = data.counts.sources;
+	const positions = POSITIONS as Position[];
 	return (
-		<Card className="flex items-start justify-between gap-4">
-			<div className="min-w-0">
-				<div className="flex items-center gap-2">
-					<span className="font-medium text-text-primary">{root.name}</span>
-					{root.inProject && (
-						<span className="text-xs text-text-secondary">
-							inside the project folder
-						</span>
-					)}
-				</div>
-				<p
-					className="text-xs text-text-secondary truncate"
-					title={root.folder ?? ""}
-				>
-					{root.folder ?? "not placed on this machine"}
-				</p>
-				{root.note && (
-					<p className="text-xs text-text-secondary mt-0.5">{root.note}</p>
-				)}
-				{root.warnings.map((w) => (
-					<p key={w} className="text-xs text-warning mt-0.5">
-						{w}
-					</p>
-				))}
+		<Card className="p-6 space-y-5">
+			<div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+				<h2 id="spectrum" className="text-lg text-text-primary">
+					Origin spectrum
+				</h2>
+				<span className="text-sm text-text-secondary">
+					How much generative AI is in this project's media. Every position is
+					shown, even when nothing is in it.
+				</span>
 			</div>
-			<Status ok={root.status === "ok"}>
-				{root.status === "ok" ? "here" : root.status}
-			</Status>
+			<OriginMix byOrigin={by} className="h-4" />
+			<ul
+				aria-labelledby="spectrum"
+				className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3"
+			>
+				{positions.map((p) => {
+					const n = by[p.id] ?? 0;
+					return (
+						<li key={p.id}>
+							<CardLink
+								to={`assets?position=${p.id}`}
+								className="flex flex-col justify-between gap-3 p-4 h-full"
+							>
+								<span className="flex items-center gap-2 text-[13px] font-semibold leading-tight">
+									<span
+										className="size-2.5 rounded-full shrink-0"
+										style={dotStyle(p.id)}
+										aria-hidden="true"
+									/>
+									{p.label}
+								</span>
+								<span className="flex items-baseline gap-2">
+									<span className="font-display font-extrabold text-[1.75rem] leading-none tracking-[-0.03em]">
+										{n}
+									</span>
+									<span className="text-[13px] text-text-secondary">
+										{n === 0 || !total
+											? "none"
+											: `${Math.round((n / total) * 100)}%`}
+									</span>
+								</span>
+							</CardLink>
+						</li>
+					);
+				})}
+			</ul>
 		</Card>
+	);
+}
+
+function ByKind({ data }: { data: ProjectSummary }) {
+	const kinds = Object.entries(data.counts.byKindOrigin);
+	return (
+		<Card className="p-6">
+			<h2 className="text-lg text-text-primary mb-3">By kind</h2>
+			{kinds.length === 0 && (
+				<p className="text-sm text-text-secondary">
+					No sources yet. Import files from the Media page.
+				</p>
+			)}
+			<ul className="divide-y divide-border">
+				{kinds.map(([kind, byOrigin]) => {
+					const n = Object.values(byOrigin).reduce((a, b) => a + b, 0);
+					const unknown = byOrigin.unknown ?? 0;
+					return (
+						<li key={kind}>
+							<Link
+								to={`assets?kind=${kind}`}
+								className="grid grid-cols-[minmax(0,1fr)_3rem_minmax(6rem,10rem)_7rem] items-center gap-4 py-3 no-underline text-text-primary hover:text-text-primary group"
+							>
+								<span className="text-sm font-semibold text-accent underline underline-offset-3 group-hover:text-accent-hover truncate">
+									{KIND_LABEL[kind] ?? kind}
+								</span>
+								<span className="text-sm font-semibold text-right tabular-nums">
+									{n}
+								</span>
+								<OriginMix byOrigin={byOrigin} />
+								<span className="text-[13px] text-text-secondary text-right">
+									{unknown ? `${unknown} unknown` : "all placed"}
+								</span>
+							</Link>
+						</li>
+					);
+				})}
+			</ul>
+		</Card>
+	);
+}
+
+function RecentWork({ data }: { data: ProjectSummary }) {
+	return (
+		<InfoPanel className="p-6">
+			<h2 className="text-lg text-text-primary mb-3">Recent work</h2>
+			{data.recent.length === 0 ? (
+				<p className="text-sm text-text-secondary">Nothing yet.</p>
+			) : (
+				<ol className="space-y-3">
+					{data.recent.map((item, i) => {
+						const line = workLine(item);
+						return (
+							<li key={i} className="text-sm">
+								<span
+									className={`block font-semibold ${line.failed ? "text-warning" : "text-text-primary"}`}
+								>
+									{line.title}
+								</span>
+								<span className="block text-[13px] text-text-secondary">
+									{[line.detail, whenShort(item.at)]
+										.filter(Boolean)
+										.join(" · ")}
+								</span>
+							</li>
+						);
+					})}
+				</ol>
+			)}
+		</InfoPanel>
+	);
+}
+
+function ImportIcon() {
+	return (
+		<svg
+			width="18"
+			height="18"
+			viewBox="0 0 18 18"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.8"
+			aria-hidden="true"
+		>
+			<path d="M9 3v9M5 8l4 4 4-4M3 15h12" />
+		</svg>
 	);
 }

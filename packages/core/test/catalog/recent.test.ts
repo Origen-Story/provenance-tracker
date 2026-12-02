@@ -1,0 +1,92 @@
+import { describe, it, expect } from "vitest";
+import { editRow } from "../../src/catalog/edit.ts";
+import { recentWork, signedCopies } from "../../src/catalog/recent.ts";
+import { finishRun, startRun } from "../../src/catalog/runs.ts";
+import { PERSON } from "../helpers/catalog.ts";
+import { catalogsForTests } from "../helpers/catalog-tests.ts";
+
+const { sample } = catalogsForTests();
+const TOOL = { name: "provenancetracker", version: "0.3.0" };
+
+describe("recentWork", () => {
+	it("lists runs and a person's edits, newest first, one line for one field set on several assets in a minute", () => {
+		const db = sample();
+		for (const id of [1, 2])
+			editRow(
+				db,
+				"assets",
+				id,
+				{ origin_class: "digitalCreation" },
+				{ ...PERSON, now: "2099-01-01T10:00:05.000Z" },
+			);
+		editRow(
+			db,
+			"assets",
+			3,
+			{ title: "Titles" },
+			{ ...PERSON, now: "2099-01-01T11:00:00.000Z" },
+		);
+		const scan = startRun(db, {
+			kind: "scan",
+			tool: TOOL,
+			now: "2099-01-01T09:00:00.000Z",
+		});
+		finishRun(db, scan, {
+			outcome: "ok",
+			summary: { counts: { newAssets: 12, newVersions: 0, gone: 1 } },
+			now: "2099-01-01T09:01:00.000Z",
+		});
+		const sign = startRun(db, {
+			kind: "sign",
+			tool: TOOL,
+			now: "2099-01-01T12:00:00.000Z",
+		});
+		finishRun(db, sign, {
+			outcome: "ok",
+			summary: { asset: 4, version: 2, kind: "output" },
+			now: "2099-01-01T12:00:00.000Z",
+		});
+		expect(recentWork(db, 4)).toEqual([
+			{
+				type: "run",
+				at: "2099-01-01T12:00:00.000Z",
+				kind: "sign",
+				outcome: "ok",
+				numbers: { version: 2 },
+				asset: { id: 4, title: "Finished film" },
+			},
+			{
+				type: "edit",
+				at: "2099-01-01T11:00:00.000Z",
+				actor: "A. Maker",
+				table: "assets",
+				field: "title",
+				rows: 1,
+			},
+			{
+				type: "edit",
+				at: "2099-01-01T10:00:05.000Z",
+				actor: "A. Maker",
+				table: "assets",
+				field: "origin_class",
+				rows: 2,
+			},
+			{
+				type: "run",
+				at: "2099-01-01T09:01:00.000Z",
+				kind: "scan",
+				outcome: "ok",
+				numbers: { newAssets: 12, newVersions: 0, gone: 1 },
+			},
+		]);
+	});
+});
+
+describe("signedCopies", () => {
+	it("counts the signed copies and names the newest", () => {
+		expect(signedCopies(sample())).toEqual({
+			count: 1,
+			newest: { assetId: 4, title: "Finished film", version: 1 },
+		});
+	});
+});

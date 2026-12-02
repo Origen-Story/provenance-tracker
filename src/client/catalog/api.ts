@@ -74,6 +74,25 @@ export interface Root {
 	warnings: string[];
 }
 
+/** One line of a project's recent work (packages/core/src/catalog/recent.ts). */
+export type WorkItem =
+	| {
+			type: "run";
+			at: string;
+			kind: string;
+			outcome: string | null;
+			numbers: Record<string, number>;
+			asset?: { id: number; title: string };
+	  }
+	| {
+			type: "edit";
+			at: string;
+			actor: string;
+			table: string;
+			field: string;
+			rows: number;
+	  };
+
 export interface ProjectSummary {
 	projectId: string;
 	name: string;
@@ -90,7 +109,16 @@ export interface ProjectSummary {
 		sources: number;
 		/** Sources at each spectrum position, every position present. */
 		byOrigin: Record<string, number>;
+		/** The same, for the sources of each kind. */
+		byKindOrigin: Record<string, Record<string, number>>;
 	};
+	/** Signed copies: how many, and the newest. */
+	signed: {
+		count: number;
+		newest: { assetId: number; title: string; version: number } | null;
+	};
+	/** What happened lately, newest first. */
+	recent: WorkItem[];
 	lastRuns: Array<{
 		kind: string;
 		finishedAt: string | null;

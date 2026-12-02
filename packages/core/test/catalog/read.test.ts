@@ -52,6 +52,24 @@ describe("projectSummary", () => {
 				synthetic: 1,
 				unknown: 0,
 			},
+			byKindOrigin: {
+				generated: {
+					captured: 0,
+					digital: 0,
+					assisted: 0,
+					hybrid: 0,
+					synthetic: 1,
+					unknown: 0,
+				},
+				produced: {
+					captured: 1,
+					digital: 0,
+					assisted: 0,
+					hybrid: 0,
+					synthetic: 0,
+					unknown: 0,
+				},
+			},
 		});
 		expect(s.lastRuns.map((r) => r.kind)).toEqual([
 			"create",

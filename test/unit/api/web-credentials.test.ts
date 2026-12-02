@@ -158,6 +158,7 @@ describe("credentials on the web, through the API (D74)", () => {
 		expect((await call("GET", "/machine")).body).toEqual({
 			person: null,
 			credentialsOnTheWeb: view,
+			folderDialog: true,
 		});
 		for (const fields of [
 			{ mode: "always" },
@@ -186,6 +187,7 @@ describe("credentials on the web, through the API (D74)", () => {
 		).toEqual({
 			person: "A. Person",
 			credentialsOnTheWeb: { ...view, mode: "listed" },
+			folderDialog: true,
 		});
 	});
 

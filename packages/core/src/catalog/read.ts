@@ -9,7 +9,11 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { EDITABLE, EDITABLE_META } from "./fields.ts";
 import { foldedLike } from "./locations.ts";
-import { ORIGIN_CLASS_DEFS, POSITIONS } from "../origin-vocabulary.js";
+import {
+	ORIGIN_CLASS_DEFS,
+	POSITIONS,
+	spectrumPosition,
+} from "../origin-vocabulary.js";
 import { readIdentity } from "../manifest/identity.ts";
 import { interpretReport } from "../manifest/verify.js";
 import { publicationOf } from "./publications.ts";
@@ -61,6 +65,10 @@ export interface ProjectSummary {
 		unsorted: number;
 		outputs: number;
 		removed: number;
+		/** The assets that are not finished edits. */
+		sources: number;
+		/** The sources at each spectrum position, every position present (sourceOrigins). */
+		byOrigin: Record<string, number>;
 	};
 	/** The newest finished run of each kind. */
 	lastRuns: Array<{
@@ -103,6 +111,8 @@ export function projectSummary(db: DatabaseSync): ProjectSummary {
 			unsorted: byKind.unsorted ?? 0,
 			outputs: count("removed_at IS NULL AND is_output = 1"),
 			removed: count("removed_at IS NOT NULL"),
+			sources: count("removed_at IS NULL AND is_output = 0"),
+			byOrigin: sourceOrigins(db),
 		},
 		lastRuns: db
 			.prepare(
@@ -111,6 +121,28 @@ export function projectSummary(db: DatabaseSync): ProjectSummary {
 			)
 			.all() as ProjectSummary["lastRuns"],
 	};
+}
+
+/**
+ * How many of a project's sources sit at each spectrum position, by the rule
+ * spectrumPosition applies (D88). Every position is present, at 0 when
+ * nothing is there, so a legend can show the whole spectrum. Finished edits
+ * are left out: their origin comes from what is in them, and they are counted
+ * on their own.
+ */
+export function sourceOrigins(db: DatabaseSync): Record<string, number> {
+	const out: Record<string, number> = {};
+	for (const p of POSITIONS as Array<{ id: string }>) out[p.id] = 0;
+	for (const r of db
+		.prepare(
+			`SELECT origin_class AS originClass, ai_assisted AS aiAssisted, count(*) AS n
+			 FROM assets WHERE removed_at IS NULL AND is_output = 0
+			 GROUP BY origin_class, ai_assisted`,
+		)
+		.all() as Array<{ originClass: string; aiAssisted: number; n: number }>)
+		out[spectrumPosition(r.originClass, { aiAssisted: r.aiAssisted === 1 })] +=
+			r.n;
+	return out;
 }
 
 /** One place a file is, by root name. */

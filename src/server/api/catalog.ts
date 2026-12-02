@@ -104,6 +104,7 @@ import {
 } from "@provenancetracker/core/catalog/edits.ts";
 import type { Machine } from "@provenancetracker/core-node/machine.ts";
 import { TOOL } from "@provenancetracker/core-node/tool.ts";
+import { chooseFolder as chooseFolderHere } from "@provenancetracker/core-node/folder-dialog.ts";
 import {
 	createProject,
 	NoCatalogError,
@@ -302,6 +303,12 @@ export interface CatalogApiOptions {
 	lookup?: (hostname: string) => Promise<Array<{ address: string }>>;
 	/** What signs; this machine's engine (the C2PA library unless its settings say c2patool) when not given. */
 	signingEngine?: (machine: Machine) => Promise<SigningEngine>;
+	/**
+	 * Shows a folder dialog and answers with the folder picked, or null
+	 * (D90). null here: not offered, because whoever is at the page may not
+	 * be at this machine. The system's own dialog when not given.
+	 */
+	chooseFolder?: (() => Promise<string | null>) | null;
 }
 
 const JOB_KINDS: readonly string[] = ["scan", "extract", "classify", "import"];
@@ -314,6 +321,12 @@ export function catalogApi(opts: CatalogApiOptions): Router {
 		opts.lookup ?? ((host: string) => dnsLookup(host, { all: true }));
 	const signingEngine =
 		opts.signingEngine ?? ((m: Machine) => signingEngineFor(m));
+	const chooseFolder =
+		opts.chooseFolder === undefined
+			? () => chooseFolderHere(machine.platform)
+			: opts.chooseFolder;
+	// One dialog at a time: a second press while it is open waits for it.
+	let dialogOpen: Promise<string | null> | null = null;
 	const api = Router();
 
 	/** Start a job that opens the project for as long as it runs. */
@@ -384,7 +397,28 @@ export function catalogApi(opts: CatalogApiOptions): Router {
 		res.json({
 			person: s.person ?? null,
 			credentialsOnTheWeb: webCredentialsView(s),
+			folderDialog: chooseFolder !== null,
 		});
+	});
+
+	// The system's folder dialog, on this machine (D90): the folder picked,
+	// or null when it was closed without one. Nothing is opened or made; the
+	// page puts the folder in its field, to open or make a project with.
+	api.post("/machine/choose-folder", async (_req: Request, res: Response) => {
+		if (!chooseFolder)
+			throw new HttpError(
+				409,
+				"The folder dialog opens only when the tracker listens on this machine alone. Paste the folder's path instead.",
+			);
+		dialogOpen ??= chooseFolder().finally(() => {
+			dialogOpen = null;
+		});
+		try {
+			res.json({ folder: await dialogOpen });
+		} catch (err) {
+			// No program here can show it: the page says to paste the path.
+			throw new HttpError(409, (err as Error).message);
+		}
 	});
 
 	// What this machine does about Content Credentials a file keeps on the
@@ -496,6 +530,7 @@ export function catalogApi(opts: CatalogApiOptions): Router {
 		res.json({
 			person: s.person,
 			credentialsOnTheWeb: webCredentialsView(s),
+			folderDialog: chooseFolder !== null,
 		});
 	});
 

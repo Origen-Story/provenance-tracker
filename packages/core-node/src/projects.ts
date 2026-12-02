@@ -11,6 +11,7 @@ import {
 	inspectCatalog,
 	refusalMessage,
 } from "@provenancetracker/core/catalog/format.ts";
+import { sourceOrigins } from "@provenancetracker/core/catalog/read.ts";
 import { openCatalogFile, structureRefusal } from "./catalog-file.ts";
 import type { Machine } from "./machine.ts";
 import { catalogPathOf } from "./project.ts";
@@ -25,6 +26,13 @@ export interface KnownProject {
 		"ok" | "folder missing" | "no catalog" | "not readable" | "another project";
 	/** Why, when the status is not ok. */
 	detail?: string;
+	/** What the project holds, when it opens (status ok). */
+	counts?: {
+		sources: number;
+		outputs: number;
+		/** Sources at each spectrum position (core catalog/read.ts sourceOrigins). */
+		byOrigin: Record<string, number>;
+	};
 }
 
 export function knownProjects(machine: Machine): KnownProject[] {
@@ -59,9 +67,23 @@ export function knownProjects(machine: Machine): KnownProject[] {
 				?.value;
 			const name =
 				(meta.get("name") as { value: string } | undefined)?.value ?? null;
+			const outputs = (
+				db
+					.prepare(
+						"SELECT count(*) AS n FROM assets WHERE removed_at IS NULL AND is_output = 1",
+					)
+					.get() as { n: number }
+			).n;
+			const byOrigin = sourceOrigins(db);
+			const sources = Object.values(byOrigin).reduce((a, b) => a + b, 0);
 			out.push(
 				id === projectId
-					? { ...base, name, status: "ok" }
+					? {
+							...base,
+							name,
+							status: "ok",
+							counts: { sources, outputs, byOrigin },
+						}
 					: {
 							...base,
 							name,

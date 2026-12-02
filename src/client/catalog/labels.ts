@@ -1,6 +1,24 @@
 // How the new pages name the catalog's values. The values themselves come
 // from packages/core (catalog/edits.ts, origin-vocabulary.js).
 
+import {
+	ORIGIN_CLASS_DEFS,
+	POSITIONS,
+} from "@provenancetracker/core/origin-vocabulary.js";
+
+export const positionLabel = (id: string) =>
+	(POSITIONS as Array<{ id: string; label: string }>).find((p) => p.id === id)
+		?.label ?? id;
+
+/** Every source type, grouped by its place on the spectrum, for a picker. */
+export const CLASS_OPTIONS = (
+	ORIGIN_CLASS_DEFS as Array<{ code: string; label: string; position: string }>
+).map((c) => ({
+	value: c.code,
+	label: c.code === "unknown" ? "Not set yet" : c.label,
+	group: positionLabel(c.position),
+}));
+
 export const KIND_LABEL: Record<string, string> = {
 	produced: "Recorded or made",
 	archival: "Archival",

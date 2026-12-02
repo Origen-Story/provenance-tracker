@@ -5,6 +5,7 @@ import { placeWriter } from "../../src/catalog/locations.ts";
 import {
 	addCredit,
 	editAsset,
+	editAssets,
 	EditError,
 	editCredit,
 	editSettings,
@@ -652,5 +653,72 @@ describe("where a signed copy is published (D56)", () => {
 		expect(() =>
 			setPublication(db, own, { file_url: "https://example.org/a.mp4" }, ME),
 		).toThrow(/finished edit/);
+	});
+});
+
+describe("editAssets", () => {
+	it("sets the same values on several assets, each with its own history, under the person's name", () => {
+		const db = sample();
+		const changed = editAssets(
+			db,
+			[1, 2, 2],
+			{ kind: "archival", origin_class: "print" },
+			{ ...ME, note: "Scanned prints" },
+		);
+		expect(Object.keys(changed).map(Number)).toEqual([1, 2]);
+		for (const id of [1, 2]) {
+			expect(row(db, "assets", id)).toMatchObject({
+				kind: "archival",
+				origin_class: "print",
+				origin_class_confirmed: 1,
+				origin_class_source: "user",
+			});
+			// The newest change to the field is this edit's.
+			expect(
+				historyOf(db, "assets", id)
+					.filter((h) => h.field === "origin_class")
+					.at(-1),
+			).toMatchObject({
+				actor_kind: "person",
+				actor: PERSON.actor.name,
+				new_value: JSON.stringify("print"),
+				note: "Scanned prints",
+			});
+		}
+	});
+
+	it("changes nothing when one asset cannot take the values, and names it", () => {
+		const db = sample();
+		const before = row(db, "assets", 1);
+		expect(() => editAssets(db, [1, 99], { kind: "archival" }, ME)).toThrow(
+			NotFoundError,
+		);
+		expect(row(db, "assets", 1)).toEqual(before);
+	});
+
+	it("takes only a kind and a source type, for a list of asset ids", () => {
+		const db = sample();
+		for (const [ids, fields] of [
+			[[], { kind: "archival" }],
+			["1", { kind: "archival" }],
+			[[1.5], { kind: "archival" }],
+			[[0], { kind: "archival" }],
+			[[1], {}],
+			[[1], { title: "x" }],
+			[[1], { kind: "film" }],
+			[[1], { origin_class: "nothing" }],
+		] as const)
+			expect(
+				() => editAssets(db, ids, fields as Record<string, unknown>, ME),
+				JSON.stringify([ids, fields]),
+			).toThrow(EditError);
+		expect(() =>
+			editAssets(
+				db,
+				Array.from({ length: 1001 }, (_, i) => i + 1),
+				{ kind: "archival" },
+				ME,
+			),
+		).toThrow(/At most 1000/);
 	});
 });

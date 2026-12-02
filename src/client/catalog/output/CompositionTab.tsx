@@ -14,10 +14,9 @@ import {
 	type TimelineClip,
 	type TimelineSource,
 } from "../api.ts";
-import { CLASS_OPTIONS } from "../AssetsList.tsx";
 import { assetKey } from "../asset/shared.ts";
 import { OriginBadge } from "../badge.tsx";
-import { mediaKind } from "../labels.ts";
+import { CLASS_OPTIONS, mediaKind } from "../labels.ts";
 import {
 	Button,
 	Card,

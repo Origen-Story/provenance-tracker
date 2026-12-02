@@ -226,6 +226,8 @@ export interface AssetFilter {
 	 */
 	position?: string;
 	outputs?: boolean;
+	/** Only sources: assets that are not finished edits. */
+	sources?: boolean;
 	/** Words to find in titles, notes, captions, credits or file paths. */
 	q?: string;
 	/** Include removed assets, or show only them (default: only those not removed). */
@@ -299,10 +301,11 @@ function positionClause(position: string): { sql: string; params: string[] } {
 	return { sql: `a.origin_class IN (${list(codes)})`, params: codes };
 }
 
-export function listAssets(
-	db: DatabaseSync,
-	filter: AssetFilter = {},
-): { total: number; assets: AssetSummary[] } {
+/** The WHERE clause for a filter; without its origin (class and position) when asked. */
+function filterClause(
+	filter: AssetFilter,
+	withOrigin: boolean,
+): { clause: string; params: SQLInputValue[] } {
 	const where: string[] = [];
 	const params: SQLInputValue[] = [];
 	if (filter.removed === "only") where.push("a.removed_at IS NOT NULL");
@@ -311,16 +314,17 @@ export function listAssets(
 		where.push("a.kind = ?");
 		params.push(filter.kind);
 	}
-	if (filter.originClass) {
+	if (withOrigin && filter.originClass) {
 		where.push("a.origin_class = ?");
 		params.push(filter.originClass);
 	}
-	if (filter.position) {
+	if (withOrigin && filter.position) {
 		const { sql, params: p } = positionClause(filter.position);
 		where.push(sql);
 		params.push(...p);
 	}
 	if (filter.outputs) where.push("a.is_output = 1");
+	else if (filter.sources) where.push("a.is_output = 0");
 	const q = filter.q?.trim();
 	if (q) {
 		const match = ftsQuery(q);
@@ -336,7 +340,42 @@ export function listAssets(
 		if (match) params.push(match, match);
 		params.push(folded, like);
 	}
-	const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+	return {
+		clause: where.length ? `WHERE ${where.join(" AND ")}` : "",
+		params,
+	};
+}
+
+export function listAssets(
+	db: DatabaseSync,
+	filter: AssetFilter = {},
+): {
+	total: number;
+	assets: AssetSummary[];
+	/**
+	 * How many match the filter at each spectrum position, every position
+	 * present, leaving out the filter's own origin: what each origin choice
+	 * would show. By class, as the position filter finds them.
+	 */
+	byPosition: Record<string, number>;
+} {
+	const { clause, params } = filterClause(filter, true);
+	const byPosition: Record<string, number> = {};
+	for (const p of POSITIONS as Array<{ id: string }>) byPosition[p.id] = 0;
+	const others = filterClause(filter, false);
+	for (const r of db
+		.prepare(
+			`SELECT a.origin_class AS originClass, a.ai_assisted AS aiAssisted, count(*) AS n
+			 FROM assets a ${others.clause} GROUP BY a.origin_class, a.ai_assisted`,
+		)
+		.all(...others.params) as Array<{
+		originClass: string;
+		aiAssisted: number;
+		n: number;
+	}>)
+		byPosition[
+			spectrumPosition(r.originClass, { aiAssisted: r.aiAssisted === 1 })
+		] += r.n;
 	const total = (
 		db
 			.prepare(`SELECT count(*) AS n FROM assets a ${clause}`)
@@ -354,6 +393,7 @@ export function listAssets(
 	const current = db.prepare(CURRENT_FILE);
 	return {
 		total,
+		byPosition,
 		assets: rows.map((a) => {
 			const f = current.get(a.id as number) as Row | undefined;
 			const file = f

@@ -207,6 +207,51 @@ export function editAsset(
 	}
 }
 
+/** What may be set on many assets at once, from the Assets page. */
+export const BULK_ASSET_FIELDS: readonly string[] = ["kind", "origin_class"];
+
+/** The most assets one bulk edit changes. */
+export const BULK_MAX = 1000;
+
+/**
+ * Set the same values on several assets: each one through editAsset, so
+ * each keeps its own history under the person's name, all in one
+ * transaction. One that cannot take the values stops the whole edit, and
+ * nothing is changed; the error names it.
+ * @returns the fields that changed, by asset id; an asset already holding the values has none
+ */
+export function editAssets(
+	db: DatabaseSync,
+	ids: unknown,
+	input: Record<string, unknown>,
+	opts: PersonEdit,
+): Record<number, string[]> {
+	if (
+		!Array.isArray(ids) ||
+		ids.length === 0 ||
+		ids.some((id) => !Number.isSafeInteger(id) || (id as number) < 1)
+	)
+		throw new EditError("Say which assets: a list of asset ids");
+	if (ids.length > BULK_MAX)
+		throw new EditError(`At most ${BULK_MAX} assets at once`);
+	const fields = only(input, BULK_ASSET_FIELDS, "A bulk edit");
+	if (Object.keys(fields).length === 0)
+		throw new EditError(`Say what to set: ${BULK_ASSET_FIELDS.join(" or ")}`);
+	const unique = [...new Set(ids as number[])];
+	return inTransaction(db, () => {
+		const out: Record<number, string[]> = {};
+		for (const id of unique) {
+			try {
+				out[id] = editAsset(db, id, { ...fields }, opts);
+			} catch (err) {
+				if (err instanceof NotFoundError) throw err;
+				throw new EditError(`Asset ${id}: ${(err as Error).message}`);
+			}
+		}
+		return out;
+	});
+}
+
 /** Mark an asset removed (assets are never deleted), or bring it back. */
 export function setRemoved(
 	db: DatabaseSync,

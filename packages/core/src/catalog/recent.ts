@@ -68,7 +68,10 @@ function parse(json: string): Summary {
 	}
 }
 
-export function recentWork(db: DatabaseSync, limit = 6): WorkItem[] {
+type RunItem = Extract<WorkItem, { type: "run" }>;
+
+/** The newest finished runs, newest first. */
+export function recentRuns(db: DatabaseSync, limit = 6): RunItem[] {
 	const runs = db
 		.prepare(
 			`SELECT kind, finished_at AS at, outcome, summary FROM runs
@@ -83,9 +86,9 @@ export function recentWork(db: DatabaseSync, limit = 6): WorkItem[] {
 	const title = db.prepare(
 		"SELECT public_title, title FROM assets WHERE id = ?",
 	);
-	const items: WorkItem[] = runs.map((r) => {
+	return runs.map((r) => {
 		const summary = parse(r.summary);
-		const item: WorkItem = {
+		const item: RunItem = {
 			type: "run",
 			at: r.at,
 			kind: r.kind,
@@ -102,6 +105,10 @@ export function recentWork(db: DatabaseSync, limit = 6): WorkItem[] {
 		}
 		return item;
 	});
+}
+
+export function recentWork(db: DatabaseSync, limit = 6): WorkItem[] {
+	const items: WorkItem[] = recentRuns(db, limit);
 	const edits = db
 		.prepare(
 			`SELECT max(at) AS at, actor, table_name AS "table", field,

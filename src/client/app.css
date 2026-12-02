@@ -124,16 +124,25 @@
 
 	/* A text link reads as one: blue and underlined, at rest as well as on
 	   hover. Rows, cards, navigation and buttons that are links keep their own
-	   look (a border, a chevron, a tab), so only text links take this. */
+	   look (a border, a chevron, a tab), so only text links take this. A
+	   button that does a small thing in place ("Run this step only") is
+	   written as button.link and looks the same. */
 	a.link,
-	a.text-accent {
+	a.text-accent,
+	button.link {
 		color: var(--os-accent);
 		text-decoration-line: underline;
 		text-underline-offset: 3px;
 		text-decoration-thickness: 1px;
+		cursor: pointer;
+	}
+	button.link:disabled {
+		color: var(--os-muted);
+		cursor: not-allowed;
 	}
 	a.link:hover,
-	a.text-accent:hover {
+	a.text-accent:hover,
+	button.link:hover:enabled {
 		color: var(--os-accent-hover);
 		text-decoration-thickness: 2px;
 	}

@@ -11,7 +11,7 @@ const RUN_TITLE: Record<string, string> = {
 	create: "Project made",
 	migrate: "Moved from the old app",
 	upgrade: "Catalog upgraded",
-	scan: "Scan finished",
+	scan: "Files found",
 	extract: "Files read",
 	classify: "Source types suggested",
 	import: "Import finished",

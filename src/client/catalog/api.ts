@@ -113,6 +113,8 @@ export interface ProjectSummary {
 		byKindOrigin: Record<string, Record<string, number>>;
 		/** Sources with no source type set yet. */
 		needSourceType: number;
+		/** Each media folder's files now, and when a scan last saw one, by name. */
+		byRoot: Record<string, { files: number; lastSeenAt: string | null }>;
 	};
 	/** Signed copies: how many, and the newest. */
 	signed: {
@@ -121,6 +123,8 @@ export interface ProjectSummary {
 	};
 	/** What happened lately, newest first. */
 	recent: WorkItem[];
+	/** The newest finished runs alone, newest first. */
+	runs: WorkItem[];
 	lastRuns: Array<{
 		kind: string;
 		finishedAt: string | null;

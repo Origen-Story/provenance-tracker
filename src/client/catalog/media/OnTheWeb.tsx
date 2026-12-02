@@ -7,7 +7,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { media, projects, type WaitingHost } from "../api.ts";
-import { Button, Card, Problem } from "../ui.tsx";
+import { Button, Problem } from "../ui.tsx";
 import { ModeChoice, useWebCredentialChanges } from "../WebCredentials.tsx";
 import {
 	WHAT_A_FETCH_REVEALS,
@@ -56,10 +56,13 @@ export function OnTheWeb({ projectId }: { projectId: string }) {
 	if (!hasNotice(notice)) return null;
 	const busy = setMode.isPending || decide.isPending || read.isPending;
 	return (
-		<Card className="space-y-4 border-warning/40">
-			<h4 className="text-sm text-text-primary">
+		<section
+			aria-labelledby="on-the-web"
+			className="space-y-4 rounded-xl border border-unsaved/40 bg-unsaved/8 px-5 py-4"
+		>
+			<h2 id="on-the-web" className="text-base text-text-primary">
 				Content Credentials kept on the web
-			</h4>
+			</h2>
 			{notice.choose.length > 0 && (
 				<div className="space-y-3">
 					<p className="text-sm text-text-primary">
@@ -73,7 +76,7 @@ export function OnTheWeb({ projectId }: { projectId: string }) {
 					<p className="text-xs text-text-secondary">
 						{WHAT_A_FETCH_REVEALS} Choose once what this machine does; it holds
 						for every project here, and you can change it on the{" "}
-						<Link to="/catalog" className="text-accent hover:underline">
+						<Link to="/catalog" className="link">
 							Projects page
 						</Link>
 						.
@@ -141,6 +144,6 @@ export function OnTheWeb({ projectId }: { projectId: string }) {
 				</ul>
 			)}
 			<Problem error={setMode.error ?? decide.error ?? read.error} />
-		</Card>
+		</section>
 	);
 }

@@ -37,13 +37,16 @@ export function PageTitle({
 export function Card({
 	children,
 	className = "",
+	bare,
 }: {
 	children: ReactNode;
 	className?: string;
+	/** No panel of its own: for a form inside a section that already is one. */
+	bare?: boolean;
 }) {
 	return (
 		<div
-			className={`bg-card-bg border border-border rounded-xl p-5 ${className}`}
+			className={`${bare ? "" : "bg-card-bg border border-border"} rounded-xl p-5 ${className}`}
 		>
 			{children}
 		</div>
@@ -401,6 +404,7 @@ export function Section({
  * A form's save controls, kept in view at the top of the window while the
  * form is scrolled through: what is unsaved, an optional reason, Save, Discard.
  * Unsaved changes turn it amber. It sits first in a Card and spans its width.
+ * A page with a sticky header of its own sets --sticky-offset to its height.
  */
 export function SaveBar({
 	count,
@@ -426,7 +430,7 @@ export function SaveBar({
 }) {
 	return (
 		<div
-			className={`sticky top-0 z-10 -mx-5 -mt-5 mb-5 px-5 py-2.5 border-b rounded-t-xl space-y-2 ${count ? "bg-unsaved/10 border-unsaved/40" : "bg-card-bg border-border"}`}
+			className={`sticky top-[var(--sticky-offset,0px)] z-10 -mx-5 -mt-5 mb-5 px-5 py-2.5 border-b rounded-t-xl space-y-2 ${count ? "bg-[color-mix(in_srgb,var(--os-unsaved)_10%,var(--os-card))] border-unsaved/40" : "bg-card-bg border-border"}`}
 		>
 			<div className="flex flex-wrap items-center gap-2">
 				{count > 0 && (

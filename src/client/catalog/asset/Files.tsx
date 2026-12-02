@@ -103,7 +103,11 @@ export default function Files({
  * A name from credentials that did not verify is shown as what the file
  * says, never as who signed it.
  */
-function Credentials({ read }: { read: NonNullable<Reading["credentials"]> }) {
+export function Credentials({
+	read,
+}: {
+	read: NonNullable<Reading["credentials"]>;
+}) {
 	const sound =
 		read.verdict === "valid" || read.verdict === "unrecognised_issuer";
 	const who = [
@@ -185,5 +189,50 @@ function ReadingRow({
 				</div>
 			)}
 		</li>
+	);
+}
+
+/**
+ * The current file's own Content Credentials, as the newest reading of them
+ * says (D67): for the side of the asset page. The file's readings in full are
+ * under Files and history.
+ */
+export function CredentialsSummary({ asset }: { asset: AssetRecord }) {
+	const current = asset.contents.find((c) => !c.signedCopy);
+	const readings = (current?.readings ?? []).filter(
+		(r) => r.kind === "c2pa" || r.credentials,
+	);
+	const newest = [...readings].sort((a, b) =>
+		b.observedAt.localeCompare(a.observedAt),
+	)[0];
+	const read = newest?.credentials;
+	const sound =
+		read &&
+		(read.verdict === "valid" || read.verdict === "unrecognised_issuer");
+	return (
+		<div className="space-y-2 text-sm">
+			{!newest && (
+				<p className="text-text-secondary">
+					Not read yet. Reading the files on the Media page looks for them.
+				</p>
+			)}
+			{newest && !read && (
+				<p className="text-text-secondary">
+					{newest.status === "absent" || newest.status === "ok"
+						? "None in the file."
+						: `The reading did not finish: ${newest.status}.`}
+				</p>
+			)}
+			{read && (
+				<>
+					<span
+						className={`inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1 ${sound ? "bg-success/12 text-success" : "bg-warning/12 text-warning"}`}
+					>
+						{sound ? "Signed" : "Named, not verified"}
+					</span>
+					<Credentials read={read} />
+				</>
+			)}
+		</div>
 	);
 }

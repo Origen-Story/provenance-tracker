@@ -35,7 +35,7 @@ export default function Links({
 		onSuccess: (_d, r) => refresh(r.other),
 	});
 	return (
-		<Card className="space-y-3">
+		<Card bare className="space-y-3">
 			{asset.relationships.length === 0 && (
 				<p className="text-sm text-text-secondary">
 					Not linked to other assets.

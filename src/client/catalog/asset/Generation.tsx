@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { assets, type AssetRecord } from "../api.ts";
 import { Card, SaveBar, TextArea, TextField } from "../ui.tsx";
+import { useReportUnsaved } from "./dirty.tsx";
 import { changedFields, str, useTakeAnswer } from "./shared.ts";
 
 const TEXT: Array<{ key: string; label: string; long?: boolean }> = [
@@ -75,8 +76,9 @@ export default function Generation({
 		return v && (Array.isArray(v) ? v.length : Object.keys(v as object).length);
 	});
 	const count = Object.keys(changed).length;
+	useReportUnsaved("generation", count);
 	return (
-		<Card className="space-y-3">
+		<Card bare className="space-y-3">
 			<SaveBar
 				count={count}
 				saving={save.isPending}

@@ -27,7 +27,7 @@ function IdentifierFields({
 	return (
 		<div className="grid md:grid-cols-3 gap-2">
 			<Select
-				label="Identifier (optional)"
+				label="Profile link or ID (optional)"
 				value={scheme}
 				onChange={(v) => {
 					onScheme(v);
@@ -42,6 +42,13 @@ function IdentifierFields({
 					...(scheme && !known ? [{ value: scheme, label: scheme }] : []),
 				]}
 			/>
+			{!scheme && (
+				<p className="md:col-span-2 self-end text-[13px] text-text-secondary pb-2">
+					Tells two people with the same name apart: a public profile, a
+					website, or an ID such as ORCID or ISNI. Kept in the catalog; not yet
+					written into signed copies.
+				</p>
+			)}
 			{scheme && (
 				<div className="md:col-span-2">
 					<TextField
@@ -64,7 +71,7 @@ export default function Credits({
 	asset: AssetRecord;
 }) {
 	return (
-		<Card className="space-y-3">
+		<Card bare className="space-y-3">
 			{asset.credits.length === 0 && (
 				<p className="text-sm text-text-secondary">No credits yet.</p>
 			)}

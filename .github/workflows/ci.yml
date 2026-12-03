@@ -67,13 +67,21 @@ jobs:
       - name: Audit dependencies (high+, with the dated allowlist in scripts/audit.mjs)
         run: npm run audit
 
+      # On Linux the same run also measures coverage (about 2 s more on a
+      # 25 s suite), inside the same guard and budget. Reported in the job
+      # summary, never enforced: no threshold can fail CI.
       - name: Tests
-        run: npm test
+        run: npm run "$TEST_SCRIPT"
         env:
+          TEST_SCRIPT: ${{ matrix.os == 'ubuntu-latest' && 'test:coverage' || 'test' }}
           PT_TEST_BUDGET_SECONDS: "180"
           # Fail, not skip, if openssl or a helper program is missing here:
           # otherwise every signing test would skip and the run would pass.
           PT_REQUIRE_TOOLS: "1"
+
+      - name: Coverage summary
+        if: matrix.os == 'ubuntu-latest'
+        run: node scripts/coverage-summary.ts >> "$GITHUB_STEP_SUMMARY"
 
       - name: Client build
         run: npm run build

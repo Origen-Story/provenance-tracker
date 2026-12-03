@@ -75,8 +75,8 @@ describe("findSourceCandidates", () => {
 		expect(findSourceCandidates(null, index)).toEqual([]);
 	});
 	it("stripExtension leaves dotted stems alone", () => {
-		expect(stripExtension("Catalan_Echoes_2026-04-30T142200.wav")).toBe(
-			"Catalan_Echoes_2026-04-30T142200",
+		expect(stripExtension("Harbour_Echoes_2026-04-30T142200.wav")).toBe(
+			"Harbour_Echoes_2026-04-30T142200",
 		);
 		expect(stripExtension("archive.tar.gz")).toBe("archive.tar");
 	});

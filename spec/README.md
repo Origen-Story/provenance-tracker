@@ -34,3 +34,7 @@ A change that a reader of the current version could misread (a field removed, re
 ## Addresses
 
 The label `org.provenancetracker.creator_statement` is the reverse of `provenancetracker.org`, a domain the project holds (D5, D18). Each schema's `$id` is its GitHub address until that domain serves the schemas at stable addresses.
+
+## License
+
+The text of these specifications (this README and the titles and descriptions in the schemas) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): anyone may implement, quote or adapt it with credit. The schema and SQL files, as files software reads, are under the Apache License 2.0 like the code. [LICENSE](LICENSE) in this folder says exactly what each covers.

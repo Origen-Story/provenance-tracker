@@ -23,7 +23,7 @@ Open the printed address. The demo plays a made-up film (`example/example.proven
 
 ## Put it on a page
 
-Copy `src/` and `viewer.css` into the site (pin a commit), then:
+Copy `src/` and `viewer.css` into the site, from a release's `provenance-tracker-viewer-<version>.zip` (check it with `gh attestation verify`, [docs/releasing.md](../docs/releasing.md)) or from a pinned commit, then:
 
 ```html
 <link rel="stylesheet" href="/provenance/viewer.css" />

@@ -163,8 +163,7 @@ function Spectrum({ data }: { data: ProjectSummary }) {
 					Origin spectrum
 				</h2>
 				<span className="text-sm text-text-secondary">
-					How much generative AI is in this project's media. Every position is
-					shown, even when nothing is in it.
+					How much generative AI is in this project's media.
 				</span>
 			</div>
 			<OriginMix byOrigin={by} className="h-4" />

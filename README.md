@@ -36,9 +36,9 @@ Open [http://localhost:5173](http://localhost:5173). A `.env` file is optional (
 
 1. **Projects.** Set your name once (every change is recorded under it), then make a new project in a folder, or open a project folder that already has a catalog.
 2. **Media.** Add the project's media folders, or add files to one (dropped, chosen or downloaded; they are copied in). **Import** records the files, reads them and classifies them. Run it again after adding or re-rendering files.
-3. **Assets.** One list of everything, filtered by kind, class or position. Each asset's page holds its class (set or confirm it), credits, generation details, links to other assets, its files and versions, and what each file said.
-4. **Finished edits.** Mark the cut as "A finished edit" on its page (importing a timeline does it too). On its page:
-   - **Composition**: import the timeline; check each file is matched to the right asset, and give a clip a class of its own where it needs one. A re-export of the edit is imported again, and clip classes carry over.
+3. **Assets.** One list of the source media, filtered by kind, class or position. Select several to set their kind or source type at once, or to confirm the source types they show. Each asset's page holds its class (set or confirm it), credits, generation details, links to other assets, its files and versions, and what each file said.
+4. **Finished edits.** Press **Add a finished edit** and choose the cut you exported (importing a timeline into a file makes it one too). A file marked the wrong way is put right at the foot of its asset page. On a finished edit's page:
+   - **Composition**: import the timeline; check each file is matched to the right asset, and give a clip a class of its own where it needs one. A re-export of the edit is imported again, and clip classes carry over. The edit's origin is worked out from the timeline; tick "I have checked the origin" once you have.
    - **Statement**: your words and the film's public title, beside exactly what will be signed.
    - **Signing**: pick the thumbnail verifiers show (a JPEG or PNG from the project), and sign a new copy, `<name>.signed.v<N>.<ext>`, beside the cut. The cut itself is never changed.
    - **Export**: the public record of a signed copy, to download.

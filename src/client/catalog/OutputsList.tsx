@@ -1,15 +1,18 @@
 // The project's finished edits, each with how far it has got (a timeline, a
 // statement, a signed copy), and what signs them on this machine (set up in
-// Settings).
+// Settings). "Add a finished edit" picks one of the project's files to be one.
 
+import { useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { assets, type AssetRecord } from "./api.ts";
 import { assetKey } from "./asset/shared.ts";
 import { OriginBadge } from "./badge.tsx";
+import AddFinishedEdit from "./output/AddFinishedEdit.tsx";
 import { currentTimeline } from "./output/shared.tsx";
 import { SignsAs } from "./output/SigningTab.tsx";
 import {
+	Button,
 	Card,
 	CardLink,
 	Chevron,
@@ -24,6 +27,7 @@ import {
 export default function OutputsList() {
 	const { projectId } = useParams();
 	const p = projectId!;
+	const [adding, setAdding] = useState(false);
 	const list = useQuery({
 		queryKey: ["catalog", p, "assets", { outputs: true }],
 		queryFn: () => assets.list(p, { outputs: true, limit: 200 }),
@@ -40,15 +44,25 @@ export default function OutputsList() {
 			<PageTitle
 				title="Finished edits"
 				description="The edits made from this project's assets: import each one's timeline, write its statement, sign it, and export it for a public page."
+				actions={
+					!adding && (
+						<Button variant="primary" onClick={() => setAdding(true)}>
+							Add a finished edit
+						</Button>
+					)
+				}
 			/>
+			{adding && (
+				<AddFinishedEdit projectId={p} onCancel={() => setAdding(false)} />
+			)}
 			<Section title="Edits">
 				{list.isLoading && <Loading />}
 				<Problem error={list.error} />
 				{list.data && list.data.assets.length === 0 && (
 					<Card>
 						<p className="text-sm text-text-secondary">
-							None yet. Open the asset that is the exported film or sound, and
-							tick “A finished edit” in its details.
+							None yet. Press “Add a finished edit” and choose the film or sound
+							you exported from your editor.
 						</p>
 					</Card>
 				)}

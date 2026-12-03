@@ -132,6 +132,13 @@ A rescan reads only files that are new or changed; a moved file keeps everything
 
 Archiving a project, restoring it, or moving it to another computer: copy the project folder. Its catalog is inside it, in `.provenancetracker\`, and a root inside the project folder is recorded relative to it, so the copy finds those roots wherever it lands. A root outside the project folder (a footage drive, say) is placed per machine, in `%LOCALAPPDATA%\provenancetracker\settings.json` on Windows; on another computer point it at its folder there with `roots locate <name> <folder>`. `init` puts a `.gitignore` in `.provenancetracker\`, so a project folder that is also a git repository leaves the catalog out of git.
 
+Restoring from an archive:
+
+- Stop the tracker before you make the archive, so nothing writes to the catalog while it is copied, and keep everything in `.provenancetracker\` together.
+- A zip keeps each file's modified time only to the nearest 2 seconds, so straight after unzipping, `verify --hash` reports every file as "same bytes, new modified time". Run `scan` once: it records the new times and changes nothing else. Then `verify --hash` should say "All good".
+- On another computer, the signing certificate and key and your identity are not set for the project yet, since they belong to the machine: set them again with `signing` and `identity` before you sign.
+- On a computer that still has the original folder, the restored copy opens only once you say it is where the project lives now (`--take-over` on the command line; the app asks), because this machine's signing set-up and media folders go with the project. To look at a copy and leave the original's set-up alone, give the copy a settings file of its own with the `PROVENANCETRACKER_SETTINGS` environment variable.
+
 A project folder inside OneDrive, Dropbox, Google Drive, iCloud or Syncthing is refused: a sync client can corrupt the catalog while it is being written. Media roots there are allowed, with a warning.
 
 ## Environment

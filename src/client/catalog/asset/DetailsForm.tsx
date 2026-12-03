@@ -1,11 +1,12 @@
 // The asset's own words: titles, description, notes, where it came from.
 // Saving sends only what changed, with the person's reason if they give one.
-// Its kind is set with its source type (Essentials.tsx).
+// Its kind is set with its source type (Essentials.tsx); whether it is a
+// finished edit, near the foot of the page (AssetDetail.tsx).
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { assets, type AssetRecord } from "../api.ts";
-import { Card, Checkbox, SaveBar, TextArea, TextField } from "../ui.tsx";
+import { Card, SaveBar, TextArea, TextField } from "../ui.tsx";
 import { useReportUnsaved } from "./dirty.tsx";
 import { changedFields, str, useTakeAnswer } from "./shared.ts";
 
@@ -64,7 +65,6 @@ const GROUPS: Array<{ title: string; fields: Spec[] }> = [
 ];
 
 const TEXT_KEYS = GROUPS.flatMap((g) => g.fields.map((f) => f.key));
-const KEYS = ["is_output", ...TEXT_KEYS];
 
 /** How many of the asset's own words are filled in, of how many. */
 export function filledOf(asset: AssetRecord): { filled: number; of: number } {
@@ -75,12 +75,7 @@ export function filledOf(asset: AssetRecord): { filled: number; of: number } {
 }
 
 function initialOf(asset: AssetRecord): Record<string, unknown> {
-	return Object.fromEntries(
-		KEYS.map((k) => [
-			k,
-			k === "is_output" ? !!asset.fields[k] : str(asset.fields[k]),
-		]),
-	);
+	return Object.fromEntries(TEXT_KEYS.map((k) => [k, str(asset.fields[k])]));
 }
 
 export default function DetailsForm({
@@ -97,7 +92,6 @@ export default function DetailsForm({
 	const recorded = {
 		...asset.fields,
 		code: str(asset.fields.code),
-		is_output: !!asset.fields.is_output,
 	};
 	const changed = changedFields(recorded, draft);
 	const save = useMutation({
@@ -130,12 +124,6 @@ export default function DetailsForm({
 				note={note}
 				onNote={setNote}
 				saveLabel="Save details"
-			/>
-			<Checkbox
-				label="A finished edit"
-				checked={!!draft.is_output}
-				onChange={set("is_output")}
-				hint="A film or mix made from other assets, which can be signed with its sources. Finished edits are listed on their own page."
 			/>
 			{GROUPS.map((g) => (
 				<div key={g.title}>

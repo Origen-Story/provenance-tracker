@@ -167,6 +167,52 @@ describe("the asset pages' API client", () => {
 		);
 	});
 
+	it("confirms the selected files' source types as shown, or with the type chosen, in one bulk edit", async () => {
+		const w = await world();
+		const ids = [w.take, w.still];
+		// The Assets bar's "Confirm as shown": no kind, no type, only the check.
+		const shown = await assets.bulk(w.projectId, ids, {
+			origin_class_confirmed: true,
+		});
+		expect(Object.values(shown.changed)).toEqual([
+			["origin_class_confirmed"],
+			["origin_class_confirmed"],
+		]);
+		const listed = await assets.list(w.projectId, {});
+		expect(listed.assets.map((a) => a.originClassConfirmed)).toEqual([
+			true,
+			true,
+		]);
+		// "Apply" with a source type sends it confirmed, as the asset page does.
+		await assets.bulk(w.projectId, ids, {
+			origin_class: "digitalCapture",
+			origin_class_confirmed: true,
+		});
+		const take = await assets.get(w.projectId, w.take);
+		expect(take.fields).toMatchObject({
+			origin_class: "digitalCapture",
+			origin_class_source: "user",
+		});
+		expect(take.fields.origin_class_confirmed).toBeTruthy();
+		// Newest first.
+		expect(take.history[0]).toMatchObject({ actor: "Test Person" });
+	});
+
+	it("moves a file from Assets to Finished edits and back", async () => {
+		const w = await world();
+		const ids = async (filter: { outputs?: boolean; sources?: boolean }) =>
+			(await assets.list(w.projectId, filter)).assets.map((a) => a.id);
+		// "Add a finished edit" offers the sources, and marks the one chosen.
+		expect(await ids({ sources: true })).toContain(w.take);
+		await assets.edit(w.projectId, w.take, { is_output: true });
+		expect(await ids({ outputs: true })).toEqual([w.take]);
+		expect(await ids({ sources: true })).not.toContain(w.take);
+		// The fold at the foot of its details page makes it a source again.
+		await assets.edit(w.projectId, w.take, { is_output: false });
+		expect(await ids({ outputs: true })).toEqual([]);
+		expect(await ids({ sources: true })).toContain(w.take);
+	});
+
 	it("adds, edits and removes a credit, and sets generation details", async () => {
 		const w = await world();
 		const added = await assets.addCredit(w.projectId, w.still, {

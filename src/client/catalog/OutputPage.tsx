@@ -139,8 +139,9 @@ export default function OutputPage() {
 			</header>
 			{!f.is_output && (
 				<p className="text-sm text-warning">
-					This asset is not marked as a finished edit. Mark it on its details
-					page, or start it from an earlier edit below, to sign it as one.
+					This asset is not marked as a finished edit. Mark it at the foot of
+					its details page, or start it from an earlier edit below, to sign it
+					as one.
 				</p>
 			)}
 			{!started && asset.statements.length === 0 && (

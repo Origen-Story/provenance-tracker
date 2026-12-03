@@ -436,6 +436,29 @@ describe("editing through the catalog API", () => {
 			).toBe(400);
 	});
 
+	it("confirms the selected assets' source types as they are, under the person's name", async () => {
+		const { api, base } = await editable();
+		for (const id of [1, 2])
+			await api.patch(`${base}/assets/${id}`, {
+				fields: { origin_class_confirmed: false },
+			});
+		const before = await api.get(`${base}/assets/1`);
+		const r = await api.post(`${base}/assets/bulk`, {
+			ids: [1, 2],
+			fields: { origin_class_confirmed: true },
+		});
+		expect(r.status).toBe(200);
+		expect(r.body.changed).toEqual({
+			1: ["origin_class_confirmed"],
+			2: ["origin_class_confirmed"],
+		});
+		const after = await api.get(`${base}/assets/1`);
+		expect(after.body.fields.origin_class_confirmed).toBeTruthy();
+		expect(after.body.fields.origin_class).toBe(
+			before.body.fields.origin_class,
+		);
+	});
+
 	it("changes an asset under the name in this machine's settings, never one the request gives", async () => {
 		const { api, base } = await editable();
 		const r = await api.patch(`${base}/assets/2`, {

@@ -207,8 +207,16 @@ export function editAsset(
 	}
 }
 
-/** What may be set on many assets at once, from the Assets page. */
-export const BULK_ASSET_FIELDS: readonly string[] = ["kind", "origin_class"];
+/**
+ * What may be set on many assets at once, from the Assets page. A source
+ * type set this way is confirmed (editAsset); origin_class_confirmed alone
+ * confirms the type each asset already has.
+ */
+export const BULK_ASSET_FIELDS: readonly string[] = [
+	"kind",
+	"origin_class",
+	"origin_class_confirmed",
+];
 
 /** The most assets one bulk edit changes. */
 export const BULK_MAX = 1000;
@@ -236,7 +244,7 @@ export function editAssets(
 		throw new EditError(`At most ${BULK_MAX} assets at once`);
 	const fields = only(input, BULK_ASSET_FIELDS, "A bulk edit");
 	if (Object.keys(fields).length === 0)
-		throw new EditError(`Say what to set: ${BULK_ASSET_FIELDS.join(" or ")}`);
+		throw new EditError(`Say what to set: ${BULK_ASSET_FIELDS.join(", ")}`);
 	const unique = [...new Set(ids as number[])];
 	return inTransaction(db, () => {
 		const out: Record<number, string[]> = {};

@@ -1,12 +1,13 @@
 // One asset, in tiers: how it was made (the two things every file needs),
-// then folded sections for its details, links, and files and history, and
+// then folded sections for its details, links, and files and history, a
+// rarely needed fold to make it a finished edit (or a source again), and
 // last a red zone to remove it. On the side, what its own Content
 // Credentials say, signing, and the file. Each form saves on its own, under
 // the person's name with its history; the header says where anything is
 // unsaved.
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { assets, fileUrl, type AssetRecord } from "./api.ts";
 import { OriginBadge } from "./badge.tsx";
 import { bytes, KIND_LABEL, mediaKind } from "./labels.ts";
@@ -60,12 +61,7 @@ export default function AssetDetail() {
 		<DirtyProvider key={asset.id}>
 			{(unsaved) => (
 				<div style={{ ["--sticky-offset" as string]: `${STRIP}px` }}>
-					<Strip
-						title={title}
-						asset={asset}
-						fileName={fileName}
-						unsaved={unsaved}
-					/>
+					<Strip title={title} asset={asset} unsaved={unsaved} />
 					{removed && <Removed projectId={p} asset={asset} />}
 					<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
 						<div className="space-y-4 min-w-0">
@@ -122,6 +118,7 @@ export default function AssetDetail() {
 									</div>
 								</div>
 							</Fold>
+							{!removed && <FinishedEditMark projectId={p} asset={asset} />}
 							{!removed && <RemoveZone projectId={p} asset={asset} />}
 						</div>
 						<aside className="space-y-4">
@@ -173,12 +170,10 @@ function linksHint(asset: AssetRecord): string {
 function Strip({
 	title,
 	asset,
-	fileName,
 	unsaved,
 }: {
 	title: string;
 	asset: AssetRecord;
-	fileName: string | undefined;
 	unsaved: Unsaved[];
 }) {
 	const f = asset.fields;
@@ -221,15 +216,6 @@ function Strip({
 				{KIND_LABEL[str(f.kind)] ?? str(f.kind)}
 				{str(f.code) && ` · ${str(f.code)}`}
 			</span>
-			{!f.is_output && !f.removed_at && mediaKind(fileName) === "video" && (
-				<Link
-					to={`../../outputs/${asset.id}`}
-					relative="path"
-					className="link text-sm"
-				>
-					A new export? Make it a finished edit
-				</Link>
-			)}
 			{!!f.is_output && (
 				<Link
 					to={`../../outputs/${asset.id}`}
@@ -295,6 +281,60 @@ function SubFold({
 			</summary>
 			{children}
 		</details>
+	);
+}
+
+/**
+ * Whether this file is a finished edit, folded low on the page: a new export
+ * is usually added from the Finished edits page, so this is for the rare
+ * file marked the wrong way. Marking it moves it from Assets to Finished
+ * edits and opens it there; unmarking moves it back.
+ */
+function FinishedEditMark({
+	projectId,
+	asset,
+}: {
+	projectId: string;
+	asset: AssetRecord;
+}) {
+	const take = useTakeAnswer(projectId, asset.id);
+	const navigate = useNavigate();
+	const isOutput = !!asset.fields.is_output;
+	const mark = useMutation({
+		mutationFn: (to: boolean) =>
+			assets.edit(projectId, asset.id, { is_output: to }),
+		onSuccess: (r, to) => {
+			take(r);
+			if (to) navigate(`/catalog/${projectId}/outputs/${asset.id}`);
+		},
+	});
+	return (
+		<Fold
+			id="finished-edit"
+			title={isOutput ? "A finished edit" : "Is this a finished edit?"}
+			hint={
+				isOutput
+					? "Listed in Finished edits, not in Assets"
+					: "Rarely needed: for a film or mix you exported"
+			}
+		>
+			<div className="p-5 flex flex-wrap items-center gap-4">
+				<p className="flex-1 min-w-60 text-sm text-text-secondary">
+					{isOutput
+						? "This file is a finished edit, so it is listed in Finished edits and not in Assets. Making it a source again moves it back to Assets. Its timelines, statement and signed copies are kept."
+						: "A finished edit is a film or mix made from the project's other files, signed with them as its sources. Marking this file as one moves it out of Assets and into Finished edits. A new export is usually added from the Finished edits page instead."}
+				</p>
+				<Button
+					disabled={mark.isPending}
+					onClick={() => mark.mutate(!isOutput)}
+				>
+					{isOutput ? "Make it a source again" : "Mark as a finished edit"}
+				</Button>
+				<div className="basis-full">
+					<Problem error={mark.error} />
+				</div>
+			</div>
+		</Fold>
 	);
 }
 

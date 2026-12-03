@@ -692,7 +692,11 @@ function MediaMark({
 	);
 }
 
-/** Kind and source type on every selected asset: all or none are changed. */
+/**
+ * Kind and source type on every selected asset, or each one's source type
+ * confirmed as it is: all or none are changed. A source type a person
+ * chooses is a confirmed one, as on the asset page.
+ */
 function BulkBar({
 	projectId,
 	ids,
@@ -707,11 +711,19 @@ function BulkBar({
 	const [kind, setKind] = useState("");
 	const [cls, setCls] = useState("");
 	const apply = useMutation({
-		mutationFn: () =>
-			assets.bulk(projectId, ids, {
-				...(kind ? { kind } : {}),
-				...(cls ? { origin_class: cls } : {}),
-			}),
+		mutationFn: (confirmOnly: boolean) =>
+			assets.bulk(
+				projectId,
+				ids,
+				confirmOnly
+					? { origin_class_confirmed: true }
+					: {
+							...(kind ? { kind } : {}),
+							...(cls
+								? { origin_class: cls, origin_class_confirmed: true }
+								: {}),
+						},
+			),
 		onSuccess: () => {
 			setKind("");
 			setCls("");
@@ -771,16 +783,29 @@ function BulkBar({
 				>
 					Clear
 				</button>
+				<button
+					type="button"
+					onClick={() => apply.mutate(true)}
+					disabled={apply.isPending}
+					title="Mark each selected file's source type as checked, without changing it."
+					className="h-8 px-3 rounded-lg text-[13px] font-semibold text-white border border-[#4a505b] hover:border-white cursor-pointer disabled:opacity-50 disabled:cursor-default"
+				>
+					{apply.isPending && apply.variables
+						? "Confirming…"
+						: "Confirm as shown"}
+				</button>
 				<Button
 					size="sm"
 					variant="primary"
-					onClick={() => apply.mutate()}
+					onClick={() => apply.mutate(false)}
 					disabled={(!kind && !cls) || apply.isPending}
 					why={
 						!kind && !cls ? "Choose a kind or a source type first." : undefined
 					}
 				>
-					{apply.isPending ? "Applying…" : `Apply to ${ids.length}`}
+					{apply.isPending && !apply.variables
+						? "Applying…"
+						: `Apply to ${ids.length}`}
 				</Button>
 			</span>
 			{apply.error && (

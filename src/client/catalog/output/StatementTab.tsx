@@ -208,6 +208,12 @@ function Preview({
 					projectId={projectId}
 					statement={s}
 					assetIds={ingredientAssetIds}
+					confirmed={!!asset.fields.origin_class_confirmed}
+					origin={
+						s.output.originClass === str(asset.fields.origin_class)
+							? asset.origin
+							: undefined
+					}
 				/>
 			)}
 		</div>
@@ -218,17 +224,27 @@ function Built({
 	projectId,
 	statement: s,
 	assetIds,
+	confirmed,
+	origin,
 }: {
 	projectId: string;
 	statement: BuiltStatement;
 	assetIds: number[];
+	/** Whether a person has checked the edit's origin (Composition tab). */
+	confirmed: boolean;
+	/** The edit's origin, when it is the class shown (catalog/composition.ts originOf). */
+	origin?: string;
 }) {
 	return (
 		<>
 			<Card className="space-y-3">
 				<div className="flex flex-wrap items-center gap-2">
 					<h4 className="font-medium text-text-primary">What will be signed</h4>
-					<OriginBadge originClass={s.output.originClass} confirmed />
+					<OriginBadge
+						originClass={s.output.originClass}
+						confirmed={confirmed}
+						origin={origin}
+					/>
 					<span className="ml-auto text-xs text-text-secondary">
 						{s.output.publicTitle || s.output.title}
 						{s.output.durationSeconds != null &&

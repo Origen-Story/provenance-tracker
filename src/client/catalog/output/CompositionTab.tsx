@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import {
+	assets,
 	fileUrl,
 	outputs,
 	timelineSequences,
@@ -14,7 +15,7 @@ import {
 	type TimelineClip,
 	type TimelineSource,
 } from "../api.ts";
-import { assetKey } from "../asset/shared.ts";
+import { assetKey, str, useTakeAnswer } from "../asset/shared.ts";
 import { OriginBadge } from "../badge.tsx";
 import { CLASS_OPTIONS, mediaKind } from "../labels.ts";
 import {
@@ -32,6 +33,7 @@ import {
 	METHOD_HELP,
 	METHOD_LABEL,
 	ownCut,
+	previewKey,
 	secondsOf,
 	timelineKey,
 } from "./shared.tsx";
@@ -75,6 +77,79 @@ export default function CompositionTab({
 	if (t.error || !t.data)
 		return <Problem error={t.error ?? "The timeline could not be read"} />;
 	return <TimelineView projectId={projectId} asset={asset} timeline={t.data} />;
+}
+
+/**
+ * The edit's origin, worked out from its timeline, and the box a person
+ * ticks once they have checked it: the same field as "I have checked the
+ * source type" on its details page.
+ */
+function OriginCheck({
+	projectId,
+	asset,
+}: {
+	projectId: string;
+	asset: AssetRecord;
+}) {
+	const qc = useQueryClient();
+	const take = useTakeAnswer(projectId, asset.id);
+	const f = asset.fields;
+	const save = useMutation({
+		mutationFn: (confirmed: boolean) =>
+			assets.edit(projectId, asset.id, { origin_class_confirmed: confirmed }),
+		onSuccess: (r) => {
+			take(r);
+			qc.invalidateQueries({ queryKey: previewKey(projectId, asset.id) });
+		},
+	});
+	const checked = save.isPending
+		? !!save.variables
+		: !!f.origin_class_confirmed;
+	const byPerson = str(f.origin_class_source) === "user";
+	// The tracker's plain "composite" takes its origin from the pieces in the
+	// cut only while unchecked; a checked one is IPTC's term, which may hold
+	// generative AI or not, so it shows as Unknown (D88, docs/vocabulary.md).
+	const plainComposite = str(f.origin_class) === "composite";
+	return (
+		<section
+			aria-labelledby="edit-origin"
+			className="bg-info-bg rounded-xl px-5 py-4 space-y-3"
+		>
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+				<h2 id="edit-origin" className="font-semibold text-text-primary">
+					Origin
+				</h2>
+				<OriginBadge
+					originClass={str(f.origin_class) || "unknown"}
+					confirmed={checked}
+					aiAssisted={!!f.ai_assisted}
+					origin={asset.origin}
+					note={str(f.origin_class_note)}
+				/>
+				<span className="text-[13px] text-text-secondary">
+					{byPerson ? "set by a person" : "worked out from the timeline"}
+				</span>
+			</div>
+			<Checkbox
+				label="I have checked the origin"
+				checked={checked}
+				onChange={(v) => save.mutate(v)}
+				hint={
+					byPerson
+						? "A person set it on its details page. Until it is checked, the origin shows dashed, as a proposal."
+						: "It is worked out from the timeline. Until it is checked, the origin shows dashed, as a proposal."
+				}
+			/>
+			{plainComposite && !checked && asset.origin !== "unknown" && (
+				<p className="text-[13px] text-warning">
+					Its source type is the plain “Composite”. Once checked, it is read as
+					IPTC means it, which says nothing about generative AI, so its origin
+					will show as Unknown.
+				</p>
+			)}
+			<Problem error={save.error} />
+		</section>
+	);
 }
 
 function ImportTimeline({
@@ -250,6 +325,7 @@ function TimelineView({
 					onDone={() => setAgain(false)}
 				/>
 			)}
+			<OriginCheck projectId={projectId} asset={asset} />
 			{t.notes.length > 0 && (
 				<div className="border border-warning/40 rounded p-3 text-xs text-warning space-y-0.5">
 					{t.notes.map((n) => (

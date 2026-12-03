@@ -208,6 +208,7 @@ function Preview({
 					projectId={projectId}
 					statement={s}
 					assetIds={ingredientAssetIds}
+					confirmed={!!asset.fields.origin_class_confirmed}
 				/>
 			)}
 		</div>
@@ -218,17 +219,23 @@ function Built({
 	projectId,
 	statement: s,
 	assetIds,
+	confirmed,
 }: {
 	projectId: string;
 	statement: BuiltStatement;
 	assetIds: number[];
+	/** Whether a person has checked the edit's origin (Composition tab). */
+	confirmed: boolean;
 }) {
 	return (
 		<>
 			<Card className="space-y-3">
 				<div className="flex flex-wrap items-center gap-2">
 					<h4 className="font-medium text-text-primary">What will be signed</h4>
-					<OriginBadge originClass={s.output.originClass} confirmed />
+					<OriginBadge
+						originClass={s.output.originClass}
+						confirmed={confirmed}
+					/>
 					<span className="ml-auto text-xs text-text-secondary">
 						{s.output.publicTitle || s.output.title}
 						{s.output.durationSeconds != null &&

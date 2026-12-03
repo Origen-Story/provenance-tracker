@@ -1,6 +1,6 @@
 # Accessibility of the public viewer
 
-The public viewer (`public-viewer/`) is what an audience sees, so it is held to WCAG 2.2 level AA (D97 in [decisions.md](decisions.md)). This page records the code-side check of Phase 9 (3 December 2026): what was checked, how, what was found and fixed, and what is left for a person with a real screen reader on the published film page. The tracker's own app (`src/client/`) is a local tool and was not part of this check.
+The public viewer (`public-viewer/`) is what an audience sees, so it is held to WCAG 2.2 level AA (D96 in [decisions.md](decisions.md)). This page records the code-side check of Phase 9 (3 December 2026): what was checked, how, what was found and fixed, and what is left for a person with a real screen reader on the published film page. The tracker's own app (`src/client/`) is a local tool and was not part of this check.
 
 The viewer is a plain reference: each website styles its own copy. A site that changes the colours (`--ptv-*`, `--pt-origin-*`) or the fonts takes on the contrast check for its own values; the numbers below are for the colours in `viewer.css`.
 

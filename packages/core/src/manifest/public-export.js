@@ -12,8 +12,7 @@
 // the signing certificate's fingerprint); format 2's (D57) and format 1's
 // are beside it. Bump EXPORT_FORMAT_VERSION on any change a viewer would
 // have to handle differently. Format 1 is still built by
-// buildPublicExportV1, for the Postgres migration's check that its exports
-// come out byte for byte as they were (D34).
+// buildPublicExportV1, exactly as it was: the later formats start from it.
 
 import { interpretReport, readTimeStamp } from "./verify.js";
 import { readIdentity } from "./identity.ts";

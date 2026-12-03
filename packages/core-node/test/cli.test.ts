@@ -400,29 +400,10 @@ describe("the command line", () => {
 });
 
 describe("migrate", () => {
-	it("takes --dry-run or --write, and a layout", async () => {
-		const m = t.machine();
-		const dir = t.tempDir();
-		const c = cli(m, dir);
-		const noLayout = await c.run("migrate", "--dry-run");
-		expect(noLayout.code).toBe(2);
-		expect(noLayout.err).toContain(
-			"migrate (--dry-run | --write) --layout <file>",
-		);
-		// One of the two, never both or neither.
-		for (const flags of [[], ["--dry-run", "--write"]]) {
-			const r = await c.run("migrate", ...flags, "--layout", "layout.json");
-			expect(r.code).toBe(2);
-			expect(r.err).toContain("(--dry-run | --write)");
-		}
-		const missing = await c.run(
-			"migrate",
-			"--dry-run",
-			"--layout",
-			"layout.json",
-		);
-		expect(missing.code).toBe(1);
-		expect(missing.err).toContain("is not readable JSON");
+	it("is gone: the one-off move from Postgres ran once and was removed (D93)", async () => {
+		const r = await cli(t.machine(), t.tempDir()).run("migrate");
+		expect(r.code).toBe(2);
+		expect(r.err).toContain('Unknown command "migrate"');
 	});
 });
 

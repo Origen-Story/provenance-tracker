@@ -668,7 +668,7 @@ describe("export format 2's additions (D57)", () => {
 	});
 });
 
-describe("export format 1, still built for the Postgres migration's check", () => {
+describe("export format 1, still built as the base of the later formats", () => {
 	it("is as it was: one signature block, and its own schema", () => {
 		const v1 = buildPublicExportV1({
 			signature,

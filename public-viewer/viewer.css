@@ -55,11 +55,11 @@
 	--ptv-heading: #0a0a0a;
 	--ptv-muted: #66655f;
 	--ptv-good: #1a7a4a;
-	--ptv-caution: #8f6a26;
+	--ptv-caution: #8c6825; /* 4.5:1 on its card (WCAG 1.4.3) */
 	--ptv-bad: #a83232;
 	--ptv-rule: #a07830;
 	--pt-origin-captured: #1a7a4a;
-	--pt-origin-digital: #74ad90;
+	--pt-origin-digital: #599777; /* 3:1 on the track and the page (WCAG 1.4.11) */
 	--pt-origin-assisted: #a07830;
 	--pt-origin-hybrid: #2a6a9e;
 	--pt-origin-synthetic: #7a3fd6;
@@ -560,7 +560,6 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 	position: absolute;
 	z-index: 5;
 	transform: translate(-50%, calc(-100% - 8px));
-	pointer-events: none;
 	display: grid;
 	gap: 0.15rem;
 	width: max-content;
@@ -803,6 +802,14 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 }
 .ptv-src-seg:hover {
 	filter: brightness(1.15);
+}
+/* The bar clips anything outside it, so the focus ring goes inside: light
+   over dark, so it shows on every colour. */
+.ptv .ptv-src-seg:focus-visible {
+	outline: 2px solid var(--ptv-heading);
+	outline-offset: -2px;
+	box-shadow: inset 0 0 0 4px var(--ptv-bg);
+	border-radius: 0;
 }
 .ptv-src-filters {
 	display: flex;
@@ -1059,6 +1066,34 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 	margin-top: 0.75rem;
 }
 
+/* Forced colours (Windows high contrast): the browser drops background
+   colours, which would empty the strip, the source bar and every swatch.
+   The origin colours are content here, so they are kept; the tracks and the
+   playhead take the system's colours so they still show on its background. */
+@media (forced-colors: active) {
+	.ptv-sec,
+	.ptv-swatch,
+	.ptv-src-seg,
+	.ptv-play-icon,
+	.ptv-theme-icon,
+	.ptv-layers-icon,
+	.ptv-kicker::before {
+		forced-color-adjust: none;
+	}
+	.ptv-play-icon,
+	.ptv-theme-icon,
+	.ptv-layers-icon {
+		color: ButtonText;
+	}
+	.ptv-track {
+		border: 1px solid CanvasText;
+	}
+	.ptv-playhead {
+		forced-color-adjust: none;
+		background: CanvasText;
+	}
+}
+
 /* Short screens: a smaller header leaves the video more room. */
 @media (max-height: 820px) and (min-width: 40rem) {
 	.ptv-title {
@@ -1102,6 +1137,7 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 		grid-column: 3;
 		text-align: left;
 		min-width: 0;
+		white-space: normal; /* on screen and heard: wraps on a 320px screen (WCAG 1.4.10) */
 	}
 	.ptv-src-time:not(:empty)::before {
 		content: "· ";
@@ -1120,10 +1156,14 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 /* Check a copy you have (D58): a file picker, its progress, and the result. */
 .ptv-copy-check {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.5rem;
 	margin-top: 0.75rem;
 }
+/* A file picker is wider than a 320px screen: let it shrink (WCAG 1.4.10). */
 .ptv-file-input {
+	min-width: 0;
+	max-width: 100%;
 	font: inherit;
 	font-size: 0.9rem;
 	color: var(--ptv-text);

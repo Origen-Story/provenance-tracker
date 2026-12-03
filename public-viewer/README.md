@@ -32,7 +32,7 @@ Copy `src/` and `viewer.css` into the site (pin a commit), then:
 	import { mountViewer } from "/provenance/src/viewer.js";
 	mountViewer(document.getElementById("film"), {
 		exportUrl: "/credentials/my-film.provenance.json",
-		video: { youtubeId: "xxxxxxxxxxx" }, // or { src: 'film.mp4', poster: 'still.jpg' }, or leave out
+		video: { youtubeId: "xxxxxxxxxxx" }, // or { src: 'film.mp4', poster: 'still.jpg', captions: [...] }, or leave out
 		download: { url: "https://example.com/my-film.signed.v1.mp4" }, // or leave out to use the address the export records
 		theme: "dark", // or 'light'
 	});
@@ -41,6 +41,8 @@ Copy `src/` and `viewer.css` into the site (pin a commit), then:
 
 - **Fonts** come from the page: the viewer uses `--font-heading` and `--font-body` when the page defines them (a Tailwind v4 theme does), and falls back to Fraunces and Instrument Sans, which the page has to load itself.
 - **Colours** are CSS custom properties on `.ptv`: `--ptv-bg`, `--ptv-text`, `--ptv-heading` and so on, and the six spectrum colours `--pt-origin-captured`, `-digital`, `-assisted`, `-hybrid`, `-synthetic` and `-unknown` (decision D11). Override them on `.ptv` or a parent.
+- **Captions** for a video file the page plays: `captions: [{ src: "film.en.vtt", srclang: "en", label: "English" }]`, WebVTT files served from the page's own address; the first is on by default. YouTube carries its own.
+- **Accessibility**: the viewer is checked against WCAG 2.2 AA ([docs/accessibility.md](../docs/accessibility.md)). A site that changes its colours checks the contrast of its own values.
 - **YouTube** is loaded from `youtube-nocookie.com` through the IFrame API. YouTube re-encodes uploads and removes Content Credentials, so the page says so and links the signed file; the YouTube copy is for watching, the signed file is the proof.
 - **The signed file** needs a host that serves large files: a GitHub release asset (up to 2 GB) or object storage such as Cloudflare R2. After uploading, download it once and compare its SHA-256 with `signedFile.sha256` in the export: the page tells visitors to do the same.
 

@@ -2,14 +2,18 @@
 // playing(): boolean, play(), pause(), destroy() } so the viewer can follow and drive any of
 // them the same way.
 //
-// - videoPlayer: a <video> element, e.g. the signed file itself.
+// - videoPlayer: a <video> element, e.g. the signed file itself, with any
+//   caption files the page passes.
 // - youtubePlayer: a YouTube embed through the IFrame API, on the
 //   no-cookie domain. YouTube re-encodes uploads and drops Content
 //   Credentials, so the page also links the signed file.
 // - clockPlayer: no video at all, a clock the strip can play and scrub.
 //   For the demo page and for previews before the film is online.
 
-export function videoPlayer(container, { src, poster = "", title = "" }) {
+export function videoPlayer(
+	container,
+	{ src, poster = "", title = "", captions = [] },
+) {
 	const v = document.createElement("video");
 	v.className = "ptv-video";
 	v.controls = true;
@@ -18,6 +22,20 @@ export function videoPlayer(container, { src, poster = "", title = "" }) {
 	v.src = src;
 	if (poster) v.poster = poster;
 	if (title) v.setAttribute("aria-label", title);
+	// Captions (WCAG 1.2.2): WebVTT files, each { src, srclang, label }, the
+	// first shown by default. The browser's own controls switch them.
+	captions.forEach((c, n) => {
+		const track = document.createElement("track");
+		track.setAttribute(
+			"kind",
+			c.kind === "subtitles" ? "subtitles" : "captions",
+		);
+		track.setAttribute("src", c.src);
+		if (c.srclang) track.setAttribute("srclang", String(c.srclang));
+		track.setAttribute("label", String(c.label || c.srclang || "Captions"));
+		if (n === 0) track.setAttribute("default", "");
+		v.append(track);
+	});
 	container.append(v);
 	return {
 		ready: new Promise((resolve) =>

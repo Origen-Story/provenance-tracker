@@ -11,6 +11,7 @@ How a signed film and its public record reach an audience, and stay checkable. P
 5. **Update the website's copy of the viewer before publishing a new export format.** A page keeps its own copy of `public-viewer/` (pinned to a commit), and an older viewer refuses a newer export with "This viewer reads export format 1, not 2". Copy the new `src/` and `viewer.css` first, then the export.
 6. **Download the export** from the Export tab and put it on the page with the viewer (`public-viewer/README.md`, "Put it on a page"). Visitors can then check a copy they have against it on the page itself, under "Check it yourself"; the file stays on their device. A site with a bundler can also let the viewer read the credentials inside that copy (`readCredentials`, in `public-viewer/README.md`).
 7. **Put the page link in the video's description** on every platform the film goes to. It is the main route from a platform copy back to the record.
+8. **Give the film captions and check the page by hand** once it is live: captions on YouTube, or a WebVTT file passed to the viewer, and the screen-reader pass listed in [accessibility.md](accessibility.md).
 
 When a copy is taken down, empty its address on the Export tab. The history keeps where it was.
 

@@ -61,12 +61,7 @@ export default function AssetDetail() {
 		<DirtyProvider key={asset.id}>
 			{(unsaved) => (
 				<div style={{ ["--sticky-offset" as string]: `${STRIP}px` }}>
-					<Strip
-						title={title}
-						asset={asset}
-						fileName={fileName}
-						unsaved={unsaved}
-					/>
+					<Strip title={title} asset={asset} unsaved={unsaved} />
 					{removed && <Removed projectId={p} asset={asset} />}
 					<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
 						<div className="space-y-4 min-w-0">
@@ -175,12 +170,10 @@ function linksHint(asset: AssetRecord): string {
 function Strip({
 	title,
 	asset,
-	fileName,
 	unsaved,
 }: {
 	title: string;
 	asset: AssetRecord;
-	fileName: string | undefined;
 	unsaved: Unsaved[];
 }) {
 	const f = asset.fields;
@@ -223,15 +216,6 @@ function Strip({
 				{KIND_LABEL[str(f.kind)] ?? str(f.kind)}
 				{str(f.code) && ` · ${str(f.code)}`}
 			</span>
-			{!f.is_output && !f.removed_at && mediaKind(fileName) === "video" && (
-				<Link
-					to={`../../outputs/${asset.id}`}
-					relative="path"
-					className="link text-sm"
-				>
-					A new export? Make it a finished edit
-				</Link>
-			)}
 			{!!f.is_output && (
 				<Link
 					to={`../../outputs/${asset.id}`}

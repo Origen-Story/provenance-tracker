@@ -35,7 +35,7 @@ Open [http://localhost:5173](http://localhost:5173). A `.env` file is optional (
 ## How to use
 
 1. **Projects.** Set your name once (every change is recorded under it), then make a new project in a folder, or open a project folder that already has a catalog.
-2. **Media.** Add the project's media folders, or add files to one (dropped, chosen or downloaded; they are copied in). **Import** records the files, reads them and classifies them. Run it again after adding or re-rendering files.
+2. **Media.** Add the project's media folders: files stay where they are, and the tracker only records them. You can also copy files into one (dropped, chosen or downloaded). **Scan folders** finds the files in every media folder, reads them and suggests a source type for each. Run it again (**Rescan folders**) after adding or re-rendering files.
 3. **Assets.** One list of everything, filtered by kind, class or position. Each asset's page holds its class (set or confirm it), credits, generation details, links to other assets, its files and versions, and what each file said.
 4. **Finished edits.** Mark the cut as "A finished edit" on its page (importing a timeline does it too). On its page:
    - **Composition**: import the timeline; check each file is matched to the right asset, and give a clip a class of its own where it needs one. A re-export of the edit is imported again, and clip classes carry over.
@@ -44,7 +44,7 @@ Open [http://localhost:5173](http://localhost:5173). A `.env` file is optional (
    - **Export**: the public record of a signed copy, to download.
 5. **Settings.** The project's name, its creator and identity link, and the certificate and key that sign it on this machine (kept in this machine's settings, never in the project, so they are entered once per machine).
 
-To update a film: render the new cut **over the same file**, run Import (it becomes a new version of the same finished edit), import the timeline again, check the statement, sign, and export.
+To update a film: render the new cut **over the same file**, run Scan folders (it becomes a new version of the same finished edit), import the timeline again, check the statement, sign, and export.
 
 To publish a signed film (where to host the signed file, recording where it is, the page link in the video's description), follow [docs/publishing.md](docs/publishing.md).
 

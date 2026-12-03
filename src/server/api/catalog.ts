@@ -1214,7 +1214,7 @@ export function catalogApi(opts: CatalogApiOptions): Router {
 					);
 				} catch (err) {
 					if (!(err instanceof HttpError && err.status === 409)) throw err;
-					note = `The files are in, but other work started meanwhile. Run Import when it has finished. (${err.message})`;
+					note = `The files are in, but other work started meanwhile. Run Scan folders on the Media page when it has finished. (${err.message})`;
 				}
 				res.status(202).json({
 					placed: placed.map(({ root, path, renamed }) => ({

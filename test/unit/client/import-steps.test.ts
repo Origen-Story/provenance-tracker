@@ -3,6 +3,8 @@ import type { Job } from "../../../src/client/catalog/api.ts";
 import {
 	importSteps,
 	jobOutcome,
+	panelMode,
+	scanButton,
 } from "../../../src/client/catalog/media/import-steps.ts";
 import {
 	lastPart,
@@ -94,10 +96,10 @@ describe("importSteps", () => {
 });
 
 describe("jobOutcome", () => {
-	it("says what an import found", () => {
+	it("says what a scan of the folders found", () => {
 		expect(jobOutcome(job({ result: IMPORTED }))).toEqual({
 			tone: "done",
-			text: "Import finished. 12 new files, 1 changed.",
+			text: "Scan finished. 12 new files, 1 changed.",
 			newFiles: 12,
 		});
 	});
@@ -119,7 +121,7 @@ describe("jobOutcome", () => {
 	it("says a failure in the server's words, and that stopped work keeps what it finished", () => {
 		expect(jobOutcome(job({ state: "failed", error: "disk full" }))).toEqual({
 			tone: "failed",
-			text: "Import failed: disk full",
+			text: "Scan failed: disk full",
 		});
 		expect(jobOutcome(job({ state: "cancelled" }))?.tone).toBe("stopped");
 		expect(
@@ -131,6 +133,55 @@ describe("jobOutcome", () => {
 		expect(jobOutcome(job({ state: "running" }))).toBeNull();
 		expect(jobOutcome(job({ kind: "sign" }))).toBeNull();
 		expect(jobOutcome(undefined)).toBeNull();
+	});
+});
+
+describe("panelMode", () => {
+	it("is where the first media folder is added while there is none", () => {
+		expect(panelMode(0, [])).toBe("first-folder");
+		expect(panelMode(0, [job({ state: "failed" })])).toBe("first-folder");
+	});
+
+	it("is ready once there is a folder, and shows the steps in full while work runs", () => {
+		expect(panelMode(2, [job({})])).toBe("ready");
+		expect(panelMode(2, [job({ state: "running", finishedAt: null })])).toBe(
+			"running",
+		);
+		// Work that runs keeps its Stop button, folder or not.
+		expect(panelMode(0, [job({ state: "running", finishedAt: null })])).toBe(
+			"running",
+		);
+	});
+});
+
+describe("scanButton", () => {
+	it("says Scan folders until a scan has finished, then Rescan folders", () => {
+		expect(scanButton([])).toEqual({ label: "Scan folders", again: false });
+		expect(scanButton([job({ result: IMPORTED })])).toEqual({
+			label: "Rescan folders",
+			again: true,
+		});
+	});
+
+	it("says Scanning while a scan runs, and Working for other work", () => {
+		const running = { state: "running" as const, finishedAt: null };
+		expect(scanButton([job(running)]).label).toBe("Scanning…");
+		expect(scanButton([job({ ...running, kind: "extract" })]).label).toBe(
+			"Working…",
+		);
+		expect(scanButton([job({ ...running, kind: "download" })]).label).toBe(
+			"Working…",
+		);
+	});
+
+	it("offers a first scan, not a rescan, after one that failed, stopped or was a single step", () => {
+		for (const j of [
+			job({ state: "failed", error: "disk full" }),
+			job({ state: "cancelled" }),
+			job({ result: { ...IMPORTED, cancelled: true } }),
+			job({ kind: "scan", result: IMPORTED.scan }),
+		])
+			expect(scanButton([j])).toEqual({ label: "Scan folders", again: false });
 	});
 });
 

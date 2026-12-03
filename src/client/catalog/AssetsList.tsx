@@ -126,7 +126,7 @@ export default function AssetsList() {
 						relative="path"
 						className={buttonClass("primary")}
 					>
-						Import new files
+						Scan for new files
 					</Link>
 				}
 			/>

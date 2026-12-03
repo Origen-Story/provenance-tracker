@@ -60,7 +60,7 @@ export function OnTheWeb({ projectId }: { projectId: string }) {
 			aria-labelledby="on-the-web"
 			className="space-y-4 rounded-xl border border-unsaved/40 bg-unsaved/8 px-5 py-4"
 		>
-			<h2 id="on-the-web" className="text-base text-text-primary">
+			<h2 id="on-the-web" className="text-lg text-text-primary">
 				Content Credentials kept on the web
 			</h2>
 			{notice.choose.length > 0 && (

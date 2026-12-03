@@ -429,7 +429,7 @@ export const assets = {
 			/** How many match at each origin, leaving out the filter's own origin. */
 			byPosition: Record<string, number>;
 		}>("GET", `/projects/${projectId}/assets${searchOf(filter)}`),
-	/** The same kind or source type on several assets, all or none (catalog/edits.ts editAssets). */
+	/** The same kind or source type on several assets, or their source types confirmed, all or none (catalog/edits.ts editAssets). */
 	bulk: (projectId: string, ids: number[], fields: Fields, note = "") =>
 		api<{ changed: Record<string, string[]> }>(
 			"POST",

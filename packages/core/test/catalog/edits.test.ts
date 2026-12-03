@@ -687,6 +687,51 @@ describe("editAssets", () => {
 		}
 	});
 
+	it("confirms each asset's source type as it is, with history, when that is all it is given", () => {
+		const db = sample();
+		for (const id of [1, 2])
+			editAsset(db, id, { origin_class_confirmed: false }, ME);
+		const before = [1, 2].map((id) => row(db, "assets", id));
+		const changed = editAssets(
+			db,
+			[1, 2],
+			{ origin_class_confirmed: true },
+			{ ...ME, note: "Checked them all" },
+		);
+		expect(changed).toEqual({
+			1: ["origin_class_confirmed"],
+			2: ["origin_class_confirmed"],
+		});
+		for (const [i, id] of [1, 2].entries()) {
+			expect(row(db, "assets", id)).toMatchObject({
+				origin_class: before[i].origin_class,
+				origin_class_source: before[i].origin_class_source,
+				origin_class_confirmed: 1,
+			});
+			expect(
+				historyOf(db, "assets", id)
+					.filter((h) => h.field === "origin_class_confirmed")
+					.at(-1),
+			).toMatchObject({
+				actor_kind: "person",
+				actor: PERSON.actor.name,
+				new_value: JSON.stringify(true),
+				note: "Checked them all",
+			});
+		}
+	});
+
+	it("confirms a source type it sets, even one an asset already had", () => {
+		const db = sample();
+		const cls = row(db, "assets", 1).origin_class as string;
+		editAsset(db, 1, { origin_class_confirmed: false }, ME);
+		editAssets(db, [1], { origin_class: cls }, ME);
+		expect(row(db, "assets", 1)).toMatchObject({
+			origin_class: cls,
+			origin_class_confirmed: 1,
+		});
+	});
+
 	it("changes nothing when one asset cannot take the values, and names it", () => {
 		const db = sample();
 		const before = row(db, "assets", 1);
@@ -696,7 +741,7 @@ describe("editAssets", () => {
 		expect(row(db, "assets", 1)).toEqual(before);
 	});
 
-	it("takes only a kind and a source type, for a list of asset ids", () => {
+	it("takes only a kind, a source type and its confirmation, for a list of asset ids", () => {
 		const db = sample();
 		for (const [ids, fields] of [
 			[[], { kind: "archival" }],

@@ -112,6 +112,10 @@ export const SOURCE_EXPLANATIONS = {
 	c2pa_generated_from_empty:
 		"The Content Credentials start from an empty canvas that a generative model filled.",
 	c2pa_declared: "The embedded Content Credentials declare this source type.",
+	c2pa_capture_then_altered:
+		"The embedded Content Credentials say a device captured it and then altered it, for example by blurring the background; that later step decides its origin.",
+	c2pa_later_action:
+		"The embedded Content Credentials declare a later step, such as an enhancement or a generative edit, that goes further than how it was made; that step decides its origin.",
 	modifier_enhanced: "An enhancer tool output linked to its source.",
 	modifier_of_generated:
 		"An enhancer tool output whose source is itself AI-generated or a composite with AI, so it stays what the source is.",

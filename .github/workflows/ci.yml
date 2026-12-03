@@ -71,6 +71,9 @@ jobs:
       # 25 s suite), inside the same guard and budget. Reported in the job
       # summary, never enforced: no threshold can fail CI.
       - name: Tests
+        # bash on every OS: Windows runners default to PowerShell, where
+        # "$TEST_SCRIPT" is not the environment variable.
+        shell: bash
         run: npm run "$TEST_SCRIPT"
         env:
           TEST_SCRIPT: ${{ matrix.os == 'ubuntu-latest' && 'test:coverage' || 'test' }}

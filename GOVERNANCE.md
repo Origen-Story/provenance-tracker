@@ -30,4 +30,4 @@ Security reports go to the maintainer privately, as [SECURITY.md](SECURITY.md) d
 
 ## The name and logo
 
-The code is licensed under the Apache License 2.0 and the specification text in `spec/` under CC BY 4.0. Neither covers the Origen Story name or logo; see [NOTICE](NOTICE).
+The code is licensed under the Apache License 2.0 and the specification text in `spec/` under CC BY 4.0. Neither covers the Origen Story name and logo, or the Provenance Tracker logo and tab icon; the origin colors and the spectrum strip as the interface uses them are part of the code and free to use. [NOTICE](NOTICE) says exactly what is reserved.

@@ -1,5 +1,5 @@
 Provenance Tracker specifications
-Copyright 2026 Origen Story
+Copyright 2026 Origen Story LLC
 
 The specification text in this folder is licensed under the Creative
 Commons Attribution 4.0 International License (CC BY 4.0):
@@ -21,4 +21,5 @@ also files that software reads, and the SQL is written from the code by
 Version 2.0, like the rest of the repository (see ../LICENSE); the prose
 in the schema files may be used under either license.
 
-Neither license covers the Origen Story name or logo (see ../NOTICE).
+Neither license covers the Origen Story name and logo or the Provenance
+Tracker logo and icon (see ../NOTICE).

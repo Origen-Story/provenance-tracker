@@ -71,7 +71,6 @@ Each is one sample, a test that reads it, and a parser change if the sample show
 
 ## Documentation & release
 
-- **CONTRIBUTING.md** — written fresh at public launch, not retroactive. Covers: dev setup, how to add a platform parser, test-fixtures conventions, PR checklist.
 - **CHANGELOG.md** — started fresh at public launch; use Keep-a-Changelog format.
 - **Self-hosting guide** — section in README or a separate doc: reverse-proxy examples (nginx, Caddy, Tailscale), HTTPS, backups, log rotation.
 - **A document from before the rebuild is still in `docs/`**: `provenance-tracker-phase-2-spec.md`, which contradicts D5 and D13. Remove or rewrite it at public launch. (The other, the sample-file shopping list, became "Sample files still to gather" above.)

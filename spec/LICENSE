@@ -1,0 +1,24 @@
+Provenance Tracker specifications
+Copyright 2026 Origen Story
+
+The specification text in this folder is licensed under the Creative
+Commons Attribution 4.0 International License (CC BY 4.0):
+
+  Summary:    https://creativecommons.org/licenses/by/4.0/
+  Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+That covers README.md and the prose in the schema files (each schema's
+and each field's "title" and "description"). You may share and adapt it
+for any purpose, including commercially, provided you give appropriate
+credit, link to the license, and indicate if changes were made. For
+example: "Based on the Provenance Tracker specifications by Origen Story,
+https://github.com/Origen-Story/provenance-tracker/tree/main/spec,
+licensed under CC BY 4.0."
+
+The schema files (*.schema.json) and the catalog SQL (catalog/*.sql) are
+also files that software reads, and the SQL is written from the code by
+`npm run catalog:write`. As files, they are under the Apache License,
+Version 2.0, like the rest of the repository (see ../LICENSE); the prose
+in the schema files may be used under either license.
+
+Neither license covers the Origen Story name or logo (see ../NOTICE).

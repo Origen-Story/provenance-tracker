@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in the tracker does not work as the README says it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting. A security problem goes to SECURITY.md, not here: issues are public.
+        Please leave out private keys, certificates, credentials, and media or details of anyone who has not agreed to share them.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any message the app or the command line gave, word for word.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: From a project you can describe (no real names needed). Say which page or command, and what kind of file (for example "a PNG from ComfyUI", "an MP4 from a Pixel phone").
+      placeholder: |
+        1. Make a new project in an empty folder
+        2. Add a media folder holding ...
+        3. Press Scan folders
+        4. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The version in package.json, or the output of `git rev-parse --short HEAD`.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and Node version
+      placeholder: Windows 11, Node 24.13.1
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log or test output
+      description: The lines around the problem, if you have them. Check them first for paths or names you would rather not share.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending
+      options:
+        - label: This is not a security vulnerability (those go to SECURITY.md).
+          required: true
+        - label: I have left out private keys, credentials and other people's media.
+          required: true

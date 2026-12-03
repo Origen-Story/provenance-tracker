@@ -1,7 +1,8 @@
 // Bringing files in: dropped or chosen from this computer, or downloaded
-// from an address, into one of the project's media folders. Each is then
-// imported (found, read, given a suggested source type) as a job. Files
-// already somewhere in a media folder need no copying: Import finds them.
+// from an address, into one of the project's media folders. That folder is
+// then scanned (found, read, given a suggested source type) as a job. Files
+// already somewhere in a media folder need no copying: Scan folders finds
+// them.
 
 import { useRef, useState, type DragEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -175,14 +176,14 @@ function Upload({ projectId, roots }: { projectId: string; roots: Root[] }) {
 				setFolder={setFolder}
 			/>
 			<p className="text-[13px] text-text-secondary">
-				A copy goes into that media folder, then Import runs on it. The files
-				you dropped are not moved.
+				A copy goes into that media folder, then that folder is scanned. The
+				files you dropped are not moved.
 			</p>
 			<Problem error={send.error} />
 			{placed.length > 0 && (
 				<div className="text-[13px] space-y-0.5" role="status">
 					<p className="text-text-secondary">
-						{note ? "Copied in:" : "Copied in, and importing now:"}
+						{note ? "Copied in:" : "Copied in, and scanning now:"}
 					</p>
 					{placed.map((p) => (
 						<p key={`${p.root}/${p.path}`} className="text-text-primary">
@@ -263,7 +264,7 @@ function FromAddress({
 				<Problem error={get.error} />
 				{get.isSuccess && (
 					<p role="status" className="text-[13px] text-text-secondary">
-						Downloading; Import shows how it goes.
+						Downloading; Scan folders, at the top, shows how it goes.
 					</p>
 				)}
 			</form>

@@ -14,7 +14,7 @@ const RUN_TITLE: Record<string, string> = {
 	scan: "Files found",
 	extract: "Files read",
 	classify: "Source types suggested",
-	import: "Import finished",
+	import: "Folders scanned",
 	timeline: "Timeline imported",
 	sign: "Signed",
 };

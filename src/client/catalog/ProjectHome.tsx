@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { projects, type ProjectSummary } from "./api.ts";
 import { KIND_LABEL } from "./labels.ts";
-import { ImportIcon } from "./media/Jobs.tsx";
+import { ScanIcon } from "./media/Jobs.tsx";
 import { whenShort, workLine } from "./recent-words.ts";
 import OriginMix from "../components/origin/OriginMix.tsx";
 import { POSITIONS, dotStyle } from "../components/origin/originClasses.js";
@@ -58,8 +58,8 @@ export default function ProjectHome() {
 					</p>
 				</div>
 				<Link to="media" className={buttonClass("primary")}>
-					<ImportIcon />
-					Import new files
+					<ScanIcon />
+					Scan for new files
 				</Link>
 			</div>
 
@@ -213,7 +213,7 @@ function ByKind({ data }: { data: ProjectSummary }) {
 			<h2 className="text-lg text-text-primary mb-3">By kind</h2>
 			{kinds.length === 0 && (
 				<p className="text-sm text-text-secondary">
-					No sources yet. Import files from the Media page.
+					No sources yet. Add a media folder and scan it on the Media page.
 				</p>
 			)}
 			<ul className="divide-y divide-border">

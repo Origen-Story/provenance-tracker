@@ -25,7 +25,7 @@ import {
 import { previewKey } from "./shared.tsx";
 import Thumbnail from "./Thumbnail.tsx";
 import { SourceChoices, WhatItCarries } from "./Reveals.tsx";
-import { verifierLines } from "./verifier-words.ts";
+import { verifierLines, type VerifierLine } from "./verifier-words.ts";
 import {
 	revealedAgain,
 	startingChoice,
@@ -288,23 +288,7 @@ function SignOutput({
 				)}
 			</StepPanel>
 
-			{p && (
-				<section
-					aria-labelledby="verifiers"
-					className="bg-header text-white rounded-xl p-6 space-y-3"
-				>
-					<h2 id="verifiers" className="text-lg">
-						What a verifier will see
-					</h2>
-					<ul className="list-disc pl-5 space-y-1.5 text-sm leading-normal text-[#e3e6eb]">
-						{lines.map((l) => (
-							<li key={l.text} className={l.warn ? "text-[#ffd27a]" : ""}>
-								{l.text}
-							</li>
-						))}
-					</ul>
-				</section>
-			)}
+			{p && <VerifierView lines={lines} />}
 
 			{p?.statement && (
 				<details
@@ -672,5 +656,68 @@ export function SigningSetUp({
 			)}
 			<Problem error={forget.error} />
 		</Card>
+	);
+}
+
+/**
+ * "What a verifier will see", on the dark box: a line to look at before
+ * signing is gold, with a warning mark and words for a screen reader.
+ */
+export function VerifierView({ lines }: { lines: VerifierLine[] }) {
+	return (
+		<section
+			aria-labelledby="verifiers"
+			className="bg-header text-white rounded-xl p-6 space-y-3"
+		>
+			<h2 id="verifiers" className="text-lg">
+				What a verifier will see
+			</h2>
+			{lines.some((l) => l.warn) && (
+				<p className="text-[13px] text-[#ffd27a]">
+					Lines in gold need a look before you sign.
+				</p>
+			)}
+			<ul className="space-y-1.5 text-sm leading-normal text-[#e3e6eb]">
+				{lines.map((l) => (
+					<li
+						key={l.text}
+						className={`flex gap-2.5 ${l.warn ? "text-[#ffd27a]" : ""}`}
+					>
+						{l.warn ? (
+							<WarnMark />
+						) : (
+							<span
+								aria-hidden="true"
+								className="mt-[0.55em] mx-[4px] size-1.5 rounded-full bg-current shrink-0"
+							/>
+						)}
+						<span>
+							{l.warn && <span className="sr-only">Needs a look: </span>}
+							{l.text}
+						</span>
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
+/** The mark beside a line a verifier would show as a warning. */
+function WarnMark() {
+	return (
+		<svg
+			width="14"
+			height="14"
+			viewBox="0 0 16 16"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.6"
+			strokeLinejoin="round"
+			aria-hidden="true"
+			className="mt-[0.2em] shrink-0"
+		>
+			<path d="M8 1.8L15 14H1z" />
+			<path d="M8 6.2v3.6M8 11.6v.4" strokeLinecap="round" />
+		</svg>
 	);
 }

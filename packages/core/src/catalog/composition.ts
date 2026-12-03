@@ -48,11 +48,20 @@ export function compositionClass(
 	return compositeClassFor(positions);
 }
 
+/** Whether a person chose this class from the list, rather than confirmed a proposal (D92). */
+export function chosenByPerson(
+	originClassSource: string | null | undefined,
+): boolean {
+	return originClassSource === "user";
+}
+
 /**
  * An asset's origin, its place on the spectrum. For a finished edit whose
  * class is the plain `composite` the tracker proposed, it comes from what is
  * in the cut (compositePosition, D88), since IPTC's term cannot say whether
- * generative AI is in it; for everything else, from its class.
+ * generative AI is in it, and a person confirming the proposal keeps that
+ * (D92). Only a `composite` a person chose from the list is IPTC's, Unknown.
+ * Everything else takes its class's position.
  */
 export function originOf(
 	db: DatabaseSync,
@@ -60,13 +69,14 @@ export function originOf(
 		originClass: string;
 		aiAssisted: boolean;
 		isOutput: boolean;
-		originClassConfirmed: boolean;
+		/** Who set the class: "user" when a person chose it (catalog/edits.ts editAsset). */
+		originClassSource: string;
 		sha256: string | null;
 	},
 ): string {
 	if (
 		asset.isOutput &&
-		!asset.originClassConfirmed &&
+		!chosenByPerson(asset.originClassSource) &&
 		asset.originClass === "composite" &&
 		asset.sha256
 	) {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
-import { createRow, editRow } from "../../src/catalog/edit.ts";
+import { createRow, editRow, type Actor } from "../../src/catalog/edit.ts";
+import { editAsset, type PersonEdit } from "../../src/catalog/edits.ts";
 import { compositionClass } from "../../src/catalog/composition.ts";
 import { assetRecord, listAssets } from "../../src/catalog/read.ts";
 import { finishRun, startRun } from "../../src/catalog/runs.ts";
@@ -10,6 +11,16 @@ import { catalogsForTests } from "../helpers/catalog-tests.ts";
 const { sample } = catalogsForTests();
 const FILM = 4; // the sample's finished film; its current bytes are sha("d")
 const AT = "2026-12-02T12:00:00.000Z";
+const ME: PersonEdit = {
+	actor: PERSON.actor as Actor,
+	tool: TEST_TOOL,
+	now: AT,
+};
+const row = (db: DatabaseSync) =>
+	db.prepare("SELECT * FROM assets WHERE id = ?").get(FILM) as Record<
+		string,
+		unknown
+	>;
 
 /** Import a newer timeline of the film whose cut plays these positions. */
 function cutOf(db: DatabaseSync, ...positions: string[][]) {
@@ -76,19 +87,43 @@ describe("a finished edit's origin (D88)", () => {
 		expect(compositionClass(db, sha("d"))).toBe("compositeSynthetic");
 	});
 
-	it("follows its class once a person has confirmed it, and for any other class", () => {
+	it("keeps the position of the cut when a person confirms the tracker's composite (D92)", () => {
 		const db = sample();
-		cutOf(db, ["captured"], ["digital"]);
-		// The sample film is an edit with generative AI: its class says so.
-		expect(originOfFilm(db)).toEqual({ listed: "hybrid", record: "hybrid" });
 		editRow(
 			db,
 			"assets",
 			FILM,
-			{ origin_class: "composite", origin_class_confirmed: true },
-			PERSON,
+			{
+				origin_class: "composite",
+				origin_class_source: "timeline_composition",
+			},
+			{
+				actor: { kind: "tool" as const, name: "provenancetracker 0.3.0" },
+				now: AT,
+			},
 		);
+		cutOf(db, ["captured"], ["captured", "digital"]);
+		expect(originOfFilm(db)).toEqual({ listed: "digital", record: "digital" });
+		// "I have checked the origin": the proposal is confirmed, not replaced.
+		editAsset(db, FILM, { origin_class_confirmed: true }, ME);
+		expect(row(db).origin_class_source).toBe("timeline_composition");
+		expect(originOfFilm(db)).toEqual({ listed: "digital", record: "digital" });
+	});
+
+	it("follows its class when a person chose it from the list, and for any other class", () => {
+		const db = sample();
+		cutOf(db, ["captured"], ["digital"]);
+		// The sample film is an edit with generative AI: its class says so.
+		expect(originOfFilm(db)).toEqual({ listed: "hybrid", record: "hybrid" });
 		// A person's "composite" is IPTC's: it may or may not hold generative AI.
+		editAsset(db, FILM, { origin_class: "composite" }, ME);
+		expect(row(db)).toMatchObject({
+			origin_class_source: "user",
+			origin_class_confirmed: 1,
+		});
+		expect(originOfFilm(db)).toEqual({ listed: "unknown", record: "unknown" });
+		// So is one a person chose and has not ticked as checked.
+		editAsset(db, FILM, { origin_class_confirmed: false }, ME);
 		expect(originOfFilm(db)).toEqual({ listed: "unknown", record: "unknown" });
 	});
 

@@ -600,7 +600,12 @@ export function buildCreatorStatement({
 	};
 }
 
-// The output's class: the user's if confirmed, else what the composition says.
+// The output's class: the one on the edit once a person has confirmed it
+// (the classifier keeps a confirmed class too), else what the composition
+// says. A confirmed proposal is the composition's class already, so this
+// signs the same term either way; what its origin is, a plain `composite`
+// the tracker proposed or one a person chose, is catalog/composition.ts
+// originOf's to say (D92).
 export function outputClassOf(output, composition) {
 	if (
 		output.originClassConfirmed &&

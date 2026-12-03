@@ -106,10 +106,6 @@ function OriginCheck({
 		? !!save.variables
 		: !!f.origin_class_confirmed;
 	const byPerson = str(f.origin_class_source) === "user";
-	// The tracker's plain "composite" takes its origin from the pieces in the
-	// cut only while unchecked; a checked one is IPTC's term, which may hold
-	// generative AI or not, so it shows as Unknown (D88, docs/vocabulary.md).
-	const plainComposite = str(f.origin_class) === "composite";
 	return (
 		<section
 			aria-labelledby="edit-origin"
@@ -140,13 +136,6 @@ function OriginCheck({
 						: "It is worked out from the timeline. Until it is checked, the origin shows dashed, as a proposal."
 				}
 			/>
-			{plainComposite && !checked && asset.origin !== "unknown" && (
-				<p className="text-[13px] text-warning">
-					Its source type is the plain “Composite”. Once checked, it is read as
-					IPTC means it, which says nothing about generative AI, so its origin
-					will show as Unknown.
-				</p>
-			)}
 			<Problem error={save.error} />
 		</section>
 	);

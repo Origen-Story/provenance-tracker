@@ -147,6 +147,10 @@ All optional. Put them in `.env` in the repository root, or in the environment:
 | `NODE_ENV`      | Set to `production` to serve the built pages from `dist/` (`npm run build`, then `npm start`)                                      |
 | `LOG_LEVEL`     | Server log verbosity: `debug`, `info`, `warn`, `error` (default: `info`)                                                           |
 
+## Contributing
+
+How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md). Who decides: [GOVERNANCE.md](GOVERNANCE.md). Reporting a vulnerability: [SECURITY.md](SECURITY.md).
+
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Origen Story.
+Licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Origen Story LLC.

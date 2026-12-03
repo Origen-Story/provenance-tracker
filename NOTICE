@@ -1,0 +1,29 @@
+Provenance Tracker
+Copyright 2026 Origen Story LLC
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The specification text in spec/ is licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0); see spec/LICENSE.
+
+Trademarks
+
+Neither license grants any rights to:
+
+- the Origen Story name and logo;
+- the Provenance Tracker logo: the "Provenance Tracker" wordmark set over
+  the five-color strip, and the browser-tab icon (the strip on a dark
+  tile).
+
+As section 6 of the Apache License says, it grants no permission to use
+the licensor's trade names, trademarks, service marks or product names,
+except as required for reasonable and customary use in describing the
+origin of the work and reproducing the content of this NOTICE file.
+
+The origin colors, and the origin spectrum strip as the app's interface
+uses it to show where material came from, are part of the code and free
+to use under the Apache License. Only the logo lockup and the icon above
+are reserved.
+
+If you distribute a modified version, please make clear that it is not
+the official Provenance Tracker project.

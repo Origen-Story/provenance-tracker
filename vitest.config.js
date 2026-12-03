@@ -1,6 +1,7 @@
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
+import { COVERAGE_DIRECTORY } from "./scripts/lib/coverage.ts";
 
 export default defineConfig({
 	test: {
@@ -40,5 +41,21 @@ export default defineConfig({
 		// default. 30 s still stops a hang; the repo guard keeps the suite under 60 s
 		// (180 s in CI, scripts/lib/test-budget.mjs).
 		testTimeout: 30_000,
+		// `npm run test:coverage` only (`--coverage`): how much of the code the
+		// tests run, reported and never enforced. The report goes to a temporary
+		// folder, as anything a run writes must (scripts/test.mjs), and
+		// scripts/coverage-summary.ts reads it from there.
+		coverage: {
+			provider: "v8",
+			include: [
+				"packages/*/src/**",
+				"src/server/**",
+				"src/client/**/*.{js,jsx,ts,tsx}",
+				"public-viewer/src/**",
+				"scripts/**",
+			],
+			reporter: ["text-summary", "json-summary"],
+			reportsDirectory: COVERAGE_DIRECTORY,
+		},
 	},
 });

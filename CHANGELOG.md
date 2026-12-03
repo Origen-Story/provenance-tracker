@@ -1,0 +1,24 @@
+# Changelog
+
+Notable changes to Provenance Tracker, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the version is 0.x, a minor release may change a command or a file format; when it does, its section says so and how to move.
+
+This file starts at 0.3.0, the first public release. The history before it is in the numbered decisions of [docs/decisions.md](docs/decisions.md) and in the git log. How a release is made and checked: [docs/releasing.md](docs/releasing.md).
+
+## [0.3.0] - Unreleased
+
+The first public release: a local web app, run from a clone, that records where the material in a film came from and signs the finished edit with C2PA Content Credentials that say so, clip by clip.
+
+### Added
+
+- **Projects are folders.** A project's catalog is one SQLite file inside its folder (catalog format 3, specified in `spec/catalog/`), so the folder can be copied, archived or moved whole. Media folders stay where they are, inside the project or on other drives; this machine's settings, including where its signing key is, never go in the project.
+- **Every file recorded by its SHA-256**: new files, moves, re-renders (a new version of the same asset) and duplicates. Originals are never changed; signing writes a new file beside them.
+- **What each file says, read**: ExifTool metadata, embedded C2PA manifests and their trust, PNG text, `.xmp` and `.c2pa` sidecars, and the generation details that ComfyUI, MidJourney, Freepik, Adobe Firefly, ElevenLabs and Topaz tools write.
+- **Each asset placed on the origin spectrum**: Captured, Digital without generative AI, Enhanced, Hybrid, Generative AI, or Unknown, from its IPTC digital source type. The tracker proposes; a person confirms, and every change is kept in the catalog's history under their name.
+- **Finished edits and their timelines.** The edit's Final Cut Pro XML (from Premiere or Resolve) is matched clip by clip to the assets, and the film's composition is worked out moment by moment, with the edit's own origin from its cut.
+- **Signing a new copy of the finished edit** (C2PA 2.5, with the CAWG metadata and training-and-mining assertions): every asset it uses as an ingredient, with its class and when it plays, a chosen thumbnail, the creator's statement and, optionally, the creator's CAWG identity and a trusted time stamp. Source files can be signed into `.c2pa` sidecars. The C2PA library signs; c2patool is a fallback.
+- **A public record and a viewer.** A signed copy's public record (`<name>.provenance.json`, format 3 in `spec/`) and the public viewer, a page section with no build step that shows the film's composition as it plays and lets a visitor check a copy's SHA-256 on their own device.
+- **A command line** (`npm run cli -- help`) for the same work as the pages: projects, media folders, scanning, reading, classifying, signing, publishing and checking a catalog.
+- **Local only, no login.** The server listens on this machine alone and answers only the tracker's own pages; what it sends over the network, and only when asked, is listed in `docs/network.md`, and what it defends against in `docs/threat-model.md`.
+- **Checkable releases.** Each release tag is signed with the maintainer's SSH key, and the files of a release are attested by the workflow that built them (`gh attestation verify`), with a CycloneDX SBOM and a `SHA256SUMS` file (D95).
+
+[0.3.0]: https://github.com/Origen-Story/provenance-tracker/releases/tag/v0.3.0

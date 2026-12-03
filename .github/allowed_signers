@@ -1,0 +1,13 @@
+# Who may sign a release tag (docs/releasing.md, D95).
+#
+# One line per key, in ssh-keygen's "allowed signers" format:
+#   <email> namespaces="git" ssh-ed25519 AAAA... <comment>
+# Public keys only. A private key never goes here, or anywhere in the repo.
+#
+# The release workflow reads this file from main, never from the tagged
+# commit, and makes no release from a tag that no key here has signed.
+# Anyone can check a tag with it:
+#   git -c gpg.ssh.allowedSignersFile=.github/allowed_signers verify-tag v0.3.0
+#
+# PLACEHOLDER: no key yet. The maintainer adds his public signing key below,
+# by pull request, before the first release is tagged (docs/releasing.md).

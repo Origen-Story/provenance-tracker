@@ -1,6 +1,7 @@
-// What the Media page's three import steps show: which is working, which is
-// done and what it found, and what the last import came to. Pure, so it is
-// tested without a page.
+// What the Media page's Scan folders panel shows: whether it is the first
+// folder's place, the scan's button, its three steps (which is working, which
+// is done and what it found) and what the last scan came to. Pure, so it is
+// tested without a page. A scan is the job kind "import" inside the app.
 
 import type { Job } from "../api.ts";
 import { whenShort } from "../recent-words.ts";
@@ -158,7 +159,7 @@ const JOB_WORD: Record<string, string> = {
 	scan: "Find files",
 	extract: "Read files",
 	classify: "Suggest source types",
-	import: "Import",
+	import: "Scan",
 	download: "Download",
 };
 
@@ -201,4 +202,32 @@ export function jobOutcome(job: Job | undefined): Outcome | null {
 				: " Nothing new."
 			: "";
 	return { tone: "done", text: `${lead}${found}`, newFiles };
+}
+
+/**
+ * Which face the Scan folders panel shows: work running (the steps in full,
+ * with progress), no media folder yet (adding the first one), or ready.
+ */
+export type PanelMode = "running" | "first-folder" | "ready";
+
+export function panelMode(folders: number, jobs: Job[]): PanelMode {
+	if (jobs.some((j) => j.state === "running")) return "running";
+	return folders === 0 ? "first-folder" : "ready";
+}
+
+/**
+ * What the Scan folders button says. After a scan that finished it offers
+ * to scan again, as the quieter button: the outcome line is what comes next.
+ */
+export function scanButton(jobs: Job[]): { label: string; again: boolean } {
+	const running = jobs.find((j) => j.state === "running");
+	if (running)
+		return {
+			label: running.kind === "import" ? "Scanning…" : "Working…",
+			again: false,
+		};
+	const newest = jobs.find((j) => j.state !== "running");
+	const again =
+		newest?.kind === "import" && jobOutcome(newest)?.tone === "done";
+	return { label: again ? "Rescan folders" : "Scan folders", again };
 }

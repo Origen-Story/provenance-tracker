@@ -69,7 +69,7 @@ Signing goes through an engine picked by name (`packages/core-node/src/sign/engi
 
 ## Long work
 
-Scan, read, classify, import and signing run as jobs (`src/server/api/jobs.ts`): one at a time per project, with progress, a way to stop at the next safe point, and the result or the error in words. The pages ask for a running job's state every second and refresh what it changed when it ends (D39, D45).
+Scan, read, classify, import (all three in turn, which the Media page calls Scan folders) and signing run as jobs (`src/server/api/jobs.ts`): one at a time per project, with progress, a way to stop at the next safe point, and the result or the error in words. The pages ask for a running job's state every second and refresh what it changed when it ends (D39, D45).
 
 ## Local-only API
 

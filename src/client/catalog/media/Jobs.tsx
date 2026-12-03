@@ -1,20 +1,24 @@
-// The project's work: import (find, read, suggest), each step alone, and a
-// download. One runs at a time per project (the API refuses a second);
-// while one runs the list is asked again every second, and when one ends
-// the pages showing what it changed are refreshed.
+// The project's work: Scan folders (find, read, suggest; the job kind
+// "import"), each step alone, and a download. One runs at a time per
+// project (the API refuses a second); while one runs the list is asked again
+// every second, and when one ends the pages showing what it changed are
+// refreshed.
 
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { media, type ProjectSummary, type UnfinishedRun } from "../api.ts";
 import { whenShort, workLine } from "../recent-words.ts";
-import { Button, InfoPanel, Problem } from "../ui.tsx";
+import { Button, FoldMark, InfoPanel, Problem } from "../ui.tsx";
 import {
 	importSteps,
 	jobOutcome,
+	panelMode,
+	scanButton,
 	type StepKind,
 	type StepView,
 } from "./import-steps.ts";
+import { AddFolder } from "./Roots.tsx";
 
 export const jobsKey = (projectId: string) => ["catalog", projectId, "jobs"];
 
@@ -60,7 +64,7 @@ const KIND: Record<string, string> = {
 	scan: "Find files",
 	extract: "Read files",
 	classify: "Suggest source types",
-	import: "Import",
+	import: "Scan folders",
 	download: "Download",
 	sign: "Sign",
 };
@@ -96,7 +100,8 @@ export function WorkingNote({ projectId }: { projectId: string }) {
 	);
 }
 
-export function ImportIcon() {
+/** A magnifier: looking through the media folders. */
+export function ScanIcon() {
 	return (
 		<svg
 			width="18"
@@ -107,15 +112,20 @@ export function ImportIcon() {
 			strokeWidth="1.8"
 			aria-hidden="true"
 		>
-			<path d="M9 3v9M5 8l4 4 4-4M3 15h12" />
+			<circle cx="7.5" cy="7.5" r="4.75" />
+			<path d="M11 11l4.5 4.5" />
 		</svg>
 	);
 }
 
 type Work = StepKind | "import";
 
-/** Import: the button that runs all three steps, and each step as it stands. */
-export function ImportPanel({
+/**
+ * Scan folders: the button that runs all three steps over every media
+ * folder, and each step as it stands. With no media folder yet the panel is
+ * where the first one is added, so the page's first job is its biggest thing.
+ */
+export function ScanPanel({
 	projectId,
 	summary,
 }: {
@@ -155,71 +165,69 @@ export function ImportPanel({
 	});
 	const steps = importSteps(jobs, summary.lastRuns);
 	const outcome = running ? null : jobOutcome(newest);
-	const noFolders = summary.roots.length === 0;
-	const again = outcome?.tone === "done" && newest?.kind === "import";
+	const mode = panelMode(summary.roots.length, jobs);
+	const button = scanButton(jobs);
 
 	return (
 		<section
-			aria-labelledby="import"
+			aria-labelledby="scan"
 			className="bg-card-bg border border-border rounded-xl p-7 space-y-5"
 		>
-			<div className="flex flex-wrap items-center justify-between gap-5">
-				<div className="max-w-2xl space-y-1.5">
-					<h2 id="import" className="text-2xl text-text-primary">
-						Import
-					</h2>
-					<p className="text-[15px] leading-normal text-text-primary/80">
-						One button runs all three steps in order: find new and changed files
-						in your media folders, read what is inside them, and suggest a
-						source type for each.
-					</p>
-				</div>
-				<div className="flex flex-wrap items-center gap-3">
-					{running ? (
-						<>
-							<Button disabled size="lg">
-								{running.kind === "import" ? "Importing…" : "Working…"}
-							</Button>
-							<Button
-								onClick={() => cancel.mutate(running.id)}
-								disabled={cancel.isPending}
-							>
-								{cancel.isPending ? "Stopping…" : "Stop"}
-							</Button>
-						</>
-					) : noFolders ? (
-						<Button
-							disabled
-							size="lg"
-							why="Add a media folder below first: Import looks inside them."
-						>
-							<ImportIcon />
-							Import
-						</Button>
+			{mode === "first-folder" ? (
+				<FirstFolder projectId={projectId} />
+			) : (
+				<>
+					<div className="flex flex-wrap items-center justify-between gap-5">
+						<div className="max-w-2xl space-y-1.5">
+							<h2 id="scan" className="text-2xl text-text-primary">
+								Scan folders
+							</h2>
+							<p className="text-[15px] leading-normal text-text-primary/80">
+								Looks through your media folders for new and changed files,
+								reads what is inside them, and suggests a source type for each.
+								Files stay where they are.
+							</p>
+						</div>
+						<div className="flex flex-wrap items-center gap-3">
+							{running ? (
+								<>
+									<Button disabled size="lg">
+										{button.label}
+									</Button>
+									<Button
+										onClick={() => cancel.mutate(running.id)}
+										disabled={cancel.isPending}
+									>
+										{cancel.isPending ? "Stopping…" : "Stop"}
+									</Button>
+								</>
+							) : (
+								<Button
+									variant={button.again ? "secondary" : "primary"}
+									size="lg"
+									onClick={() => start.mutate("import")}
+									disabled={start.isPending}
+								>
+									{!button.again && <ScanIcon />}
+									{button.label}
+								</Button>
+							)}
+						</div>
+					</div>
+					{mode === "running" ? (
+						<StepCards steps={steps} />
 					) : (
-						<Button
-							variant={again ? "secondary" : "primary"}
-							size="lg"
-							onClick={() => start.mutate("import")}
-							disabled={start.isPending}
-						>
-							{!again && <ImportIcon />}
-							{again ? "Import again" : "Import"}
-						</Button>
+						<>
+							<StepsRow steps={steps} />
+							<RunOneStep
+								steps={steps}
+								disabled={start.isPending}
+								onRun={(kind) => start.mutate(kind)}
+							/>
+						</>
 					)}
-				</div>
-			</div>
-
-			<ol aria-label="Import steps" className="flex flex-wrap gap-2.5">
-				{steps.map((s) => (
-					<Step
-						key={s.kind}
-						step={s}
-						canRun={!running && !noFolders && !start.isPending}
-						onRun={() => start.mutate(s.kind)}
-					/>
-				))}
-			</ol>
+				</>
+			)}
 
 			<Problem error={start.error ?? cancel.error ?? error} />
 			{vanished && !running && (
@@ -239,12 +247,29 @@ export function ImportPanel({
 	);
 }
 
-const STEP_LOOK: Record<StepView["state"], string> = {
-	idle: "border border-border bg-app-bg/60 p-4",
-	waiting: "border border-border bg-app-bg/60 p-4",
-	active: "border-2 border-accent bg-accent/5 p-[15px]",
-	done: "border border-success/35 bg-success/6 p-4",
-};
+/** The panel before there is any media folder: adding the first one. */
+export function FirstFolder({ projectId }: { projectId: string }) {
+	return (
+		<div className="space-y-5">
+			<div className="max-w-2xl space-y-1.5">
+				<h2 id="scan" className="text-2xl text-text-primary">
+					Add your first media folder
+				</h2>
+				<p className="text-[15px] leading-normal text-text-primary/80">
+					Choose the folder that holds this project's files; you can add more
+					later. Files stay where they are: the tracker records them, it does
+					not move them.
+				</p>
+			</div>
+			<AddFolder projectId={projectId} taken={[]} />
+			<p className="text-sm text-text-secondary">
+				Once a folder is here, Scan folders finds the files in it, reads them
+				and suggests a source type for each. You can also copy or download new
+				files into it.
+			</p>
+		</div>
+	);
+}
 
 const NUM_LOOK: Record<StepView["state"], string> = {
 	idle: "bg-border text-text-primary/80",
@@ -253,15 +278,85 @@ const NUM_LOOK: Record<StepView["state"], string> = {
 	done: "bg-success text-white",
 };
 
-function Step({
-	step,
-	canRun,
+/** The three steps when nothing runs: one quiet line, the button above it. */
+export function StepsRow({ steps }: { steps: StepView[] }) {
+	return (
+		<ol
+			aria-label="Steps of a scan"
+			className="flex flex-wrap gap-x-7 gap-y-2 border-t border-border pt-4"
+		>
+			{steps.map((s) => (
+				<li
+					key={s.kind}
+					className="flex items-center gap-2 text-[13px] min-w-0"
+				>
+					<span
+						className={`size-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${NUM_LOOK[s.state]}`}
+					>
+						{s.n}
+					</span>
+					<span className="font-semibold text-text-primary">{s.title}</span>
+					<span className="text-text-secondary">{s.status}</span>
+				</li>
+			))}
+		</ol>
+	);
+}
+
+/** Each step alone, folded away: the everyday action is the whole scan. */
+export function RunOneStep({
+	steps,
+	disabled,
 	onRun,
 }: {
-	step: StepView;
-	canRun: boolean;
-	onRun: () => void;
+	steps: StepView[];
+	disabled: boolean;
+	onRun: (kind: StepKind) => void;
 }) {
+	return (
+		<details className="group">
+			<summary className="cursor-pointer text-[13px] font-semibold text-accent hover:text-accent-hover list-none inline-flex items-center gap-1.5">
+				<FoldMark />
+				Run one step
+			</summary>
+			<ul className="mt-3 space-y-2.5 pl-5">
+				{steps.map((s) => (
+					<li key={s.kind} className="text-[13px] leading-snug">
+						<button
+							type="button"
+							onClick={() => onRun(s.kind)}
+							disabled={disabled}
+							className="link font-semibold"
+						>
+							Run step {s.n} only: {s.title}
+						</button>
+						<span className="block text-text-secondary">{s.body}</span>
+					</li>
+				))}
+			</ul>
+		</details>
+	);
+}
+
+const STEP_LOOK: Record<StepView["state"], string> = {
+	idle: "border border-border bg-app-bg/60 p-4",
+	waiting: "border border-border bg-app-bg/60 p-4",
+	active: "border-2 border-accent bg-accent/5 p-[15px]",
+	done: "border border-success/35 bg-success/6 p-4",
+};
+
+/** The three steps while work runs: each in full, with its progress. */
+export function StepCards({ steps }: { steps: StepView[] }) {
+	return (
+		<ol aria-label="Steps of a scan" className="flex flex-wrap gap-2.5">
+			{steps.map((s) => (
+				<Step key={s.kind} step={s} />
+			))}
+		</ol>
+	);
+}
+
+function Step({ step }: { step: StepView }) {
 	return (
 		<li
 			className={`flex-1 basis-0 min-w-48 rounded-xl flex flex-col gap-2.5 ${STEP_LOOK[step.state]}`}
@@ -302,18 +397,6 @@ function Step({
 				>
 					{step.file}
 				</span>
-			)}
-			{canRun && (
-				<div className="mt-auto pt-1">
-					<button
-						type="button"
-						onClick={onRun}
-						className="link text-[13px] font-semibold"
-						aria-label={`Run only step ${step.n}, ${step.title}`}
-					>
-						Run this step only
-					</button>
-				</div>
 			)}
 		</li>
 	);

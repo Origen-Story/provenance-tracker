@@ -2,7 +2,8 @@
 // A root inside the project folder travels with it; one outside it is
 // placed per machine, and a copy of the project on another machine is told
 // where it is there ("locate"). Files stay where they are: the tracker
-// records them, and Import looks inside every folder listed.
+// records them, and Scan folders looks inside every folder listed. With none
+// yet, the first is added in the Scan folders panel above (AddFolder).
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -36,20 +37,21 @@ export function MediaFolders({
 			className="bg-card-bg border border-border rounded-xl p-6 space-y-5"
 		>
 			<div className="space-y-1.5">
-				<h2 id="folders" className="text-[22px] text-text-primary">
+				<h2 id="folders" className="text-lg text-text-primary">
 					Media folders
 				</h2>
 				<p className="text-sm text-text-secondary">
 					The folders where this project's files live. Files stay where they
-					are: the tracker only records them, and Import looks inside every
-					folder listed here.
+					are: the tracker only records them, and Scan folders looks inside
+					every folder listed here.
 				</p>
 			</div>
-			<AddFolder projectId={projectId} taken={roots.map((r) => r.name)} />
+			{roots.length > 0 && (
+				<AddFolder projectId={projectId} taken={roots.map((r) => r.name)} />
+			)}
 			{roots.length === 0 ? (
 				<p className="text-sm text-text-secondary">
-					No media folders yet. Add the folder (or folders) that hold this
-					project's files.
+					None yet: add the first one above.
 				</p>
 			) : (
 				<ul className="border border-border rounded-lg divide-y divide-border">
@@ -240,7 +242,7 @@ function FolderRow({
  * dialog) or paste its path, then Add. It is named after itself unless the
  * person names it.
  */
-function AddFolder({
+export function AddFolder({
 	projectId,
 	taken,
 }: {

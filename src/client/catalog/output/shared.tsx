@@ -56,7 +56,7 @@ export const METHOD_HELP: Record<string, string> = {
 	filename: "Only the file name matches. Check this is the right asset.",
 	manual: "Nothing in the files ties them; a person chose it.",
 	unmatched:
-		"No asset in the project matches. Pick one, or add the file and import it first.",
+		"No asset in the project matches. Pick one, or add the file and scan for it first.",
 };
 
 /** Seconds from frames, at the timeline's rate. */

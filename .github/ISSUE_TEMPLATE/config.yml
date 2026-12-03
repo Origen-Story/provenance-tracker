@@ -1,0 +1,10 @@
+# Issues start from a template, so each says what the maintainer needs to
+# act on it. A security problem is reported privately, never in an issue.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Origen-Story/provenance-tracker/security/advisories/new
+    about: Privately, through GitHub's security advisories, as SECURITY.md describes. Please do not open a public issue.
+  - name: Planned features
+    url: https://github.com/Origen-Story/provenance-tracker/blob/main/docs/planned-features.md
+    about: What is already planned, including the platform parsers and sample files wanted.

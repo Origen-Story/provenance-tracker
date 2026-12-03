@@ -71,7 +71,6 @@ Each is one sample, a test that reads it, and a parser change if the sample show
 
 ## Documentation & release
 
-- **CONTRIBUTING.md** — written fresh at public launch, not retroactive. Covers: dev setup, how to add a platform parser, test-fixtures conventions, PR checklist.
 - **CHANGELOG.md** — started fresh at public launch; use Keep-a-Changelog format.
 - **Self-hosting guide** — section in README or a separate doc: reverse-proxy examples (nginx, Caddy, Tailscale), HTTPS, backups, log rotation.
 - **A stable, versioned address for each schema's `$id`.** The three schemas in `spec/` name their GitHub address. The roadmap leaves a permanent address on the project's own domain for the last phase.

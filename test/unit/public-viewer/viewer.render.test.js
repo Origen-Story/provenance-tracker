@@ -104,6 +104,109 @@ describe("the viewer, drawn", () => {
 		expect(text).toContain("Put the name of the file you downloaded");
 	});
 
+	// The accessibility check of Phase 9 (docs/accessibility.md).
+	describe("for keyboard and screen reader", () => {
+		const press = (el, type = "click") =>
+			el.listeners.find((l) => l.type === type).fn({ key: "" });
+
+		it("makes each timeline a slider over the film's time, with its keys described", async () => {
+			const { root } = await draw(example());
+			const sliders = root.all.filter(
+				(el) => el.getAttribute("role") === "slider",
+			);
+			expect(sliders.map((s) => s.getAttribute("aria-label"))).toEqual([
+				"Picture timeline, 10 sections",
+				"Sound timeline, 7 sections",
+			]);
+			for (const s of sliders) {
+				expect(s.getAttribute("tabindex")).toBe("0");
+				expect(s.getAttribute("aria-valuemin")).toBe("0");
+				expect(s.getAttribute("aria-valuemax")).toBe("96");
+				expect(s.getAttribute("aria-valuetext")).toBe("0:00 of 1:36");
+				const hint = root.all.find(
+					(el) => el.id === s.getAttribute("aria-describedby"),
+				);
+				expect(hint.textContent).toMatch(/Left and right arrows/);
+			}
+			// The layer rows repeat the main timelines for the eye only.
+			for (const row of root.querySelectorAll(".ptv-layer-track"))
+				expect(row.getAttribute("aria-hidden")).toBe("true");
+		});
+
+		it("says a kind's meaning when it is chosen, and that the fingerprint was copied", async () => {
+			const { root } = await draw(example());
+			// The viewer's own live region, the last thing in it.
+			const live = root.children.at(-1);
+			expect(live.getAttribute("aria-live")).toBe("polite");
+			press(root.querySelector(".ptv-chip"));
+			expect(live.textContent).toMatch(/^Captured from real life: Recorded/);
+			const copy = root.querySelector(".ptv-copy");
+			const clipboard = Object.getOwnPropertyDescriptor(
+				globalThis,
+				"navigator",
+			);
+			Object.defineProperty(globalThis, "navigator", {
+				value: { clipboard: { writeText: async () => {} } },
+				configurable: true,
+			});
+			try {
+				await press(copy);
+			} finally {
+				Object.defineProperty(globalThis, "navigator", clipboard);
+			}
+			expect(live.textContent).toBe("The fingerprint is copied.");
+		});
+
+		it("tells a screen reader which links open a new tab", async () => {
+			const { root } = await draw(example());
+			const outward = root
+				.querySelectorAll("a")
+				.filter((a) => a.getAttribute("target") === "_blank");
+			expect(outward.length).toBeGreaterThan(0);
+			for (const a of outward)
+				expect(a.textContent).toMatch(/ \(opens in a new tab\)$/);
+		});
+
+		it("says the record is loading until it is drawn", async () => {
+			dom = installTinyDom(PAGE);
+			const fetchBefore = globalThis.fetch;
+			let answer;
+			globalThis.fetch = () =>
+				new Promise((resolve) => {
+					answer = resolve;
+				});
+			try {
+				const mounting = mountViewer(dom.root, { exportUrl: "/film.json" });
+				expect(dom.root.children[0].getAttribute("role")).toBe("status");
+				expect(dom.root.textContent).toBe("Loading the provenance record…");
+				answer({ ok: true, json: async () => example() });
+				await mounting;
+				expect(dom.root.textContent).not.toContain("Loading the provenance");
+			} finally {
+				globalThis.fetch = fetchBefore;
+			}
+		});
+
+		it("gives a video the page's caption files, and only addresses it may use", async () => {
+			const { root } = await draw(example(), {
+				video: {
+					src: "/films/market.mp4",
+					captions: [
+						{ src: "/films/market.en.vtt", srclang: "en", label: "English" },
+						{ src: "javascript:alert(1)", srclang: "xx", label: "Bad" },
+					],
+				},
+			});
+			const tracks = root.querySelectorAll("track");
+			expect(tracks.map((t) => t.getAttribute("src"))).toEqual([
+				"https://example.org/films/market.en.vtt",
+			]);
+			expect(tracks[0].getAttribute("kind")).toBe("captions");
+			expect(tracks[0].getAttribute("label")).toBe("English");
+			expect(tracks[0].hasAttribute("default")).toBe(true);
+		});
+	});
+
 	it("shows an error in words, and draws nothing, for an export it cannot show", async () => {
 		const endless = example();
 		endless.film.durationSeconds = Infinity;

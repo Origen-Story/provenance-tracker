@@ -34,13 +34,28 @@
 					sans-serif;
 				color: #8b8b88;
 			}
+			html:has(.ptv[data-theme="light"]) .demo-note {
+				color: #66655f;
+			}
 			.demo-note a {
 				color: inherit;
+			}
+			/* The viewer is a page section: its title is an h2 under the page's own h1. */
+			.demo-h1 {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
 			}
 		</style>
 	</head>
 	<body>
-		<main id="film"></main>
+		<main>
+			<h1 class="demo-h1">Public viewer demo</h1>
+			<div id="film"></div>
+		</main>
 		<footer class="demo-note">
 			<span id="demo-film"
 				>Demo with a made-up film; every name, signer and hash is

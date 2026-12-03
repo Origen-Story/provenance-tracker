@@ -73,7 +73,6 @@ Each is one sample, a test that reads it, and a parser change if the sample show
 
 - **CHANGELOG.md** — started fresh at public launch; use Keep-a-Changelog format.
 - **Self-hosting guide** — section in README or a separate doc: reverse-proxy examples (nginx, Caddy, Tailscale), HTTPS, backups, log rotation.
-- **A document from before the rebuild is still in `docs/`**: `provenance-tracker-phase-2-spec.md`, which contradicts D5 and D13. Remove or rewrite it at public launch. (The other, the sample-file shopping list, became "Sample files still to gather" above.)
 - **A stable, versioned address for each schema's `$id`.** The three schemas in `spec/` name their GitHub address. The roadmap leaves a permanent address on the project's own domain for the last phase.
 - **Convert this file to GitHub issues** at public launch. One issue per bullet, appropriately labeled.
 

@@ -23,10 +23,9 @@ packages/
       origin/    # the origin classifier; origin-vocabulary.js holds the classes
       timeline/  # timeline formats, matching, composition, breakdown
       manifest/  # manifest and creator statement builder, public export, verification report
-      legacy/    # reading the old Postgres app's dumps, for the migration (D33-D35)
   core-node/     # @provenancetracker/core-node: what touches the machine (D28)
     src/         # project folders, this machine's settings, roots, scan, extract (ExifTool, the C2PA library, PNG), timeline import,
-                 # signing (sign/), the migration (legacy/), the command line (cli/)
+                 # signing (sign/), the command line (cli/)
 src/
   server/        # index.js starts the server; app.ts is the app (tests run it on a port of their own);
                  # api/catalog.ts is every route; api/jobs.ts runs long work
@@ -41,7 +40,7 @@ Core runs SQL on a catalog it is handed and never opens a file; core-node opens 
 
 Tables (format 3, spec/catalog/catalog.v3.sql; D26, D56, D75): `meta` (the project's settings), `runs` (each scan, read, classify, import or signing, with its tool and outcome), `roots`, `assets` with `credits` and `generation`, `contents` (each distinct file by SHA-256, a version of an asset), `locations` (where each content is), `observations` (what a reader said about a file, in full), `relationships`, `timelines` with `timeline_sources` and `timeline_clips`, `statements` (each save a new row, with who saved it), `signatures`, `publications` (where a signed copy is published, D56), and `history`. Opening a project upgrades an older catalog, one format at a time, after a checked copy of it is saved in `.provenancetracker/backups/`; a newer one is refused.
 
-A human-editable field (catalog/fields.ts) changes only through catalog/edit.ts, which writes a `history` row in the same transaction: who (a person, the tool with its run, or `legacy` for values carried from Postgres), when, the old and new value, a note and the evidence. A tool never overwrites what a person set or confirmed.
+A human-editable field (catalog/fields.ts) changes only through catalog/edit.ts, which writes a `history` row in the same transaction: who (a person, the tool with its run, or `legacy` for values carried from the old Postgres app by the one-off migration of 23 Nov 2026, whose code was removed afterwards, D93), when, the old and new value, a note and the evidence. A tool never overwrites what a person set or confirmed.
 
 A rescan reads only new or changed files. The same bytes at a new path are the same content (a move); other bytes at a known path are a new version of the same asset (a re-render), unless those bytes are already known; a folder that is not there says nothing about its files.
 

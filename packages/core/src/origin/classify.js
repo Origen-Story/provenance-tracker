@@ -21,6 +21,9 @@
 //     asset with component ingredients is a composite.
 //   - Firefly declares an `empty` canvas and then an edit with generative AI;
 //     nothing but the model made it, so it is AI-generated.
+//   - A Pixel portrait declares a capture and then an algorithmic
+//     enhancement (the background blur); the later step, when it goes
+//     further along the spectrum, is what the file is (D91).
 //
 // Signal order, strongest first:
 //   1. A C2PA manifest: component ingredients, then the declared source type.
@@ -71,6 +74,39 @@ function actionSourceType(act) {
 		(k) => k === "digitalSourceType" || k.endsWith(".digitalSourceType"),
 	);
 	return key ? params[key] : undefined;
+}
+
+// Spectrum positions in order, for comparing how far along two terms are.
+// Unknown has no place: a later step of unknown origin (plain `composite`,
+// `virtualRecording`) says nothing about how far it went, so it never wins.
+const SPECTRUM_ORDER = [
+	"captured",
+	"digital",
+	"assisted",
+	"hybrid",
+	"synthetic",
+];
+
+/**
+ * The term of a later declared step that goes further along the spectrum
+ * than how the file was made, the furthest if several; null when none does.
+ * A step at the same position (humanEdits after a capture) changes nothing.
+ */
+function furtherStep(createdType, sourceTypes) {
+	const rank = (code) => SPECTRUM_ORDER.indexOf(originClassDef(code).position);
+	let best = null;
+	let bestRank = rank(createdType);
+	// Made in a way of unknown origin: a later step cannot settle what it is.
+	if (bestRank < 0) return null;
+	for (const code of sourceTypes) {
+		if (code === "empty") continue;
+		const r = rank(code);
+		if (r > bestRank) {
+			best = code;
+			bestRank = r;
+		}
+	}
+	return best;
 }
 
 // Flatten the parts of a stored C2PA summary that classification cares about.
@@ -214,8 +250,18 @@ function fromManifest(sig) {
 		if (later) return { originClass: later, source: "c2pa_declared" };
 		return null;
 	}
-	// What the file says it is.
+	// What the file says it is: how it was made, unless a later step it
+	// declares goes further along the spectrum (a Pixel portrait is captured,
+	// then algorithmically enhanced, D91).
 	if (sig.createdType) {
+		const later = furtherStep(sig.createdType, sig.sourceTypes);
+		if (later)
+			return {
+				originClass: later,
+				source: CAPTURE_CODES.includes(sig.createdType)
+					? "c2pa_capture_then_altered"
+					: "c2pa_later_action",
+			};
 		return {
 			originClass: sig.createdType,
 			source: CAPTURE_CODES.includes(sig.createdType)

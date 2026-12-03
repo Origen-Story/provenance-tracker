@@ -135,14 +135,15 @@ An asset's type (`archival` among them) still marks material from an archive. It
 
 ### What real tools write
 
-Read from files in a test project on 2026-11-11. Tools apply the terms loosely, so the tracker stores what the file says and decides the spectrum position itself.
+Read from files in a test project on 2026-11-11, and Pixel photos on 2026-12-03. Tools apply the terms loosely, so the tracker stores what the file says and decides the spectrum position itself.
 
-| Tool                       | What it declares                                                                                 | How the tracker reads it                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| Google Pixel 10 Pro, video | `c2pa.created` with `computationalCapture`                                                       | Captured, signed by the device                                                           |
-| Adobe Firefly, video       | `c2pa.created` with C2PA `empty`, then `c2pa.edited` with `compositeWithTrainedAlgorithmicMedia` | AI-generated: nothing but the model filled the canvas                                    |
-| ElevenLabs, audio          | `c2pa.created` with `trainedAlgorithmicMedia`                                                    | AI-generated                                                                             |
-| Adobe Premiere Pro, export | `c2pa.created` with `compositeWithTrainedAlgorithmicMedia`, then `c2pa.placed` per ingredient    | Composite with AI: it has placed ingredients, so it is a composite, not one edited asset |
+| Tool                                | What it declares                                                                                                      | How the tracker reads it                                                                                         |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Google Pixel 10 Pro, video          | `c2pa.created` with `computationalCapture`                                                                            | Captured, signed by the device                                                                                   |
+| Google Pixel 10 Pro, portrait photo | `c2pa.created` with `computationalCapture`, then `c2pa.enhanced` with `algorithmicallyEnhanced` (the background blur) | Enhanced, signed by the device: a later step that goes further along the spectrum decides (D91, read 3 Dec 2026) |
+| Adobe Firefly, video                | `c2pa.created` with C2PA `empty`, then `c2pa.edited` with `compositeWithTrainedAlgorithmicMedia`                      | AI-generated: nothing but the model filled the canvas                                                            |
+| ElevenLabs, audio                   | `c2pa.created` with `trainedAlgorithmicMedia`                                                                         | AI-generated                                                                                                     |
+| Adobe Premiere Pro, export          | `c2pa.created` with `compositeWithTrainedAlgorithmicMedia`, then `c2pa.placed` per ingredient                         | Composite with AI: it has placed ingredients, so it is a composite, not one edited asset                         |
 
 ### Palette
 

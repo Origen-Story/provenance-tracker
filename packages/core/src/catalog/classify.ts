@@ -60,7 +60,11 @@ const GENERATED_RULES = new Set([
 	"c2pa_generated_action",
 	"c2pa_generated_from_empty",
 ]);
-const CAPTURE_RULES = new Set(["c2pa_capture_action", "c2pa_capture_device"]);
+const CAPTURE_RULES = new Set([
+	"c2pa_capture_action",
+	"c2pa_capture_device",
+	"c2pa_capture_then_altered",
+]);
 
 type Row = Record<string, unknown>;
 

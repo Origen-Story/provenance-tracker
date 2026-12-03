@@ -567,6 +567,96 @@ describe("parseJsonSafe", () => {
 	});
 });
 
+// A file made one way and then changed: its created action, then later steps
+// with their declared terms (D91).
+const madeThen = (createdCode, ...later) => ({
+	...pixel,
+	assertions: [
+		{
+			label: "c2pa.actions.v2",
+			data: {
+				actions: [
+					{
+						action: "c2pa.created",
+						digitalSourceType: `${IPTC}${createdCode}`,
+					},
+					...later.map((code) => ({
+						action: "c2pa.enhanced",
+						digitalSourceType: `${IPTC}${code}`,
+					})),
+				],
+			},
+		},
+	],
+});
+
+describe("a later declared step (D91)", () => {
+	it("a Pixel portrait, captured then enhanced, is Enhanced and still device-signed", () => {
+		// As a Pixel 10 Pro writes it (3 Dec 2026 portrait).
+		const portrait = madeThen(
+			"computationalCapture",
+			"algorithmicallyEnhanced",
+		);
+		expect(
+			proposeOriginClass({ table: "produced", c2paSummary: trusted(portrait) }),
+		).toEqual({
+			originClass: "algorithmicallyEnhanced",
+			source: "c2pa_capture_then_altered",
+			signedBy: "device",
+			signerName: "Pixel Camera",
+			captureSigned: true,
+		});
+	});
+
+	it("takes the step furthest along the spectrum, never one that goes back", () => {
+		const cls = (summary) =>
+			proposeOriginClass({ table: "ai", c2paSummary: summary });
+		// a generative edit of a capture
+		expect(
+			cls(
+				madeThen(
+					"digitalCapture",
+					"algorithmicallyEnhanced",
+					"compositeWithTrainedAlgorithmicMedia",
+				),
+			),
+		).toMatchObject({
+			originClass: "compositeWithTrainedAlgorithmicMedia",
+			source: "c2pa_capture_then_altered",
+		});
+		// not a capture to start with
+		expect(
+			cls(madeThen("digitalCreation", "algorithmicallyEnhanced")),
+		).toMatchObject({
+			originClass: "algorithmicallyEnhanced",
+			source: "c2pa_later_action",
+		});
+		// enhancing something generated leaves it generated
+		expect(
+			cls(madeThen("trainedAlgorithmicMedia", "algorithmicallyEnhanced")),
+		).toMatchObject({
+			originClass: "trainedAlgorithmicMedia",
+			source: "c2pa_generated_action",
+		});
+	});
+
+	it("ignores a later step at the same place or of unknown origin", () => {
+		const cls = (summary) =>
+			proposeOriginClass({ table: "produced", c2paSummary: summary });
+		expect(cls(madeThen("computationalCapture", "humanEdits"))).toMatchObject({
+			originClass: "computationalCapture",
+			source: "c2pa_capture_action",
+		});
+		expect(
+			cls(madeThen("computationalCapture", "virtualRecording")),
+		).toMatchObject({ originClass: "computationalCapture" });
+		// made in a way of unknown origin: a later step cannot settle it
+		expect(
+			cls(madeThen("virtualRecording", "algorithmicallyEnhanced")),
+		).toMatchObject({ originClass: "virtualRecording" });
+	});
+});
+
 describe("classClaimedByFile", () => {
 	it("reports no credentials, unreadable ones, or the class a manifest declares", async () => {
 		const { classClaimedByFile } = await import("../../src/origin/classify.js");
@@ -581,6 +671,14 @@ describe("classClaimedByFile", () => {
 		expect(classClaimedByFile(pixel)).toEqual({
 			credentials: "present",
 			originClass: "computationalCapture",
+		});
+		expect(
+			classClaimedByFile(
+				madeThen("computationalCapture", "algorithmicallyEnhanced"),
+			),
+		).toEqual({
+			credentials: "present",
+			originClass: "algorithmicallyEnhanced",
 		});
 		expect(
 			classClaimedByFile({

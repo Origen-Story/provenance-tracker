@@ -23,6 +23,7 @@ import {
 	Status,
 	when,
 } from "./ui.tsx";
+import { newestFirst } from "./outputs-order.ts";
 
 export default function OutputsList() {
 	const { projectId } = useParams();
@@ -32,9 +33,11 @@ export default function OutputsList() {
 		queryKey: ["catalog", p, "assets", { outputs: true }],
 		queryFn: () => assets.list(p, { outputs: true, limit: 200 }),
 	});
+	// Newest first: the edit being worked on is usually the latest one.
+	const edits = newestFirst(list.data?.assets ?? []);
 	// Few edits per project: each one's record says how far it has got.
 	const records = useQueries({
-		queries: (list.data?.assets ?? []).map((a) => ({
+		queries: edits.map((a) => ({
 			queryKey: assetKey(p, a.id),
 			queryFn: () => assets.get(p, a.id),
 		})),
@@ -67,7 +70,7 @@ export default function OutputsList() {
 					</Card>
 				)}
 				<div className="space-y-2">
-					{(list.data?.assets ?? []).map((a, n) => {
+					{edits.map((a, n) => {
 						const r = records[n]?.data;
 						return (
 							<CardLink

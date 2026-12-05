@@ -77,6 +77,12 @@ function clearPair(pair: Pair, machine: Machine, projectId: string): void {
 	});
 }
 
+/** Why a set certificate cannot be used, in words that never name its path. */
+export const CERTIFICATE_NOT_THERE =
+	"The certificate file is not where the settings point: it was moved, renamed or deleted, or its drive is not connected";
+export const CERTIFICATE_NOT_PEM =
+	"The certificate file does not read as a certificate (PEM text); check the setting names the certificate, not its key";
+
 async function pairStatus(
 	pair: Pair,
 	machine: Machine,
@@ -85,13 +91,19 @@ async function pairStatus(
 	const set = readSettings(machine.settingsPath).projects[projectId]?.[pair];
 	if (!set)
 		return { configured: false, problem: NONE[pair], certificate: null };
+	if (!existsSync(set.certificate))
+		return {
+			configured: true,
+			problem: CERTIFICATE_NOT_THERE,
+			certificate: null,
+		};
 	let certificate: NonNullable<SigningStatus["certificate"]>;
 	try {
 		certificate = await certificateInfo(set.certificate);
 	} catch {
 		return {
 			configured: true,
-			problem: "The certificate file cannot be read",
+			problem: CERTIFICATE_NOT_PEM,
 			certificate: null,
 		};
 	}

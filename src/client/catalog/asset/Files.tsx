@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { assets, type AssetRecord, type Reading } from "../api.ts";
-import { bytes } from "../labels.ts";
+import { bytes, midSentence } from "../labels.ts";
 import { Card, Problem, when } from "../ui.tsx";
 
 const TECHNICAL: Record<string, string> = {
@@ -120,8 +120,8 @@ export function Credentials({
 		<div className="ml-4 mt-0.5 space-y-0.5">
 			<p className={sound ? "text-text-secondary" : "text-warning"}>
 				{sound
-					? `Signed by ${who || "an unnamed signer"}: ${read.label.toLowerCase()}.`
-					: `Its credentials name ${who || "no signer"}, and they did not verify: ${read.label.toLowerCase()}. A signed film and its public page give the name as unverified, never as who signed.`}
+					? `Signed by ${who || "an unnamed signer"}: ${midSentence(read.label)}.`
+					: `Its credentials name ${who || "no signer"}, and they did not verify: ${midSentence(read.label)}. A signed film and its public page give the name as unverified, never as who signed.`}
 				{read.generator && ` Made with ${read.generator}.`}
 				{read.contentMatches &&
 					!sound &&

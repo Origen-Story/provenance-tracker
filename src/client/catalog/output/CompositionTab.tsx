@@ -184,7 +184,9 @@ function ImportTimeline({
 				Export the sequence from the editor. Premiere: File › Export › Final Cut
 				Pro XML. Resolve: File › Export › Timeline › Final Cut Pro 7 XML. Each
 				file it uses is matched to this project's assets by path, by its bytes
-				and by name.
+				and by name. The film is taken to run from the start of the sequence for
+				as long as its own file: clips after its end are left out, and the notes
+				above the composition name them.
 				{again &&
 					" The new import becomes the one the composition and signing use; the earlier one stays in the record. A source type you gave a clip in the previous import is given to the same clip in the new one (same track kind, name and asset); check the clips below afterwards."}
 			</p>

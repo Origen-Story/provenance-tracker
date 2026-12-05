@@ -662,6 +662,14 @@ export interface Breakdown {
 	};
 }
 
+/** A clip the film's length left out of its timeline or trimmed (D97), where it sat. */
+export interface CutClip {
+	name: string;
+	track: string;
+	startSeconds: number;
+	endSeconds: number;
+}
+
 export interface Timeline {
 	id: number;
 	outputAssetId: number | null;
@@ -827,6 +835,16 @@ export const outputs = {
 				clips: number;
 				carriedClasses: number;
 				sequence: { index: number; name: string; of: number; by: string };
+				/** What the film's own length did to the timeline (D97); its notes are the timeline's too. */
+				film: {
+					filmSeconds: number | null;
+					timelineSeconds: number | null;
+					cutAtSeconds: number | null;
+					leftOut: CutClip[];
+					trimmed: CutClip[];
+					short: boolean;
+					notes: string[];
+				};
 			};
 			timeline: Timeline;
 		}>("POST", `/projects/${projectId}/assets/${assetId}/timelines`, form);

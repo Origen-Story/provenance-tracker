@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xmeml>
+<!-- Hand-authored. A sequence that runs on past the film exported from it
+     (D97): at 25 fps the film is 10 s (250 frames). On V1, two shots inside
+     it and one that crosses its end; on V2, a take parked after the end and a
+     screen recording further on; on A1 and A2, the first shot's sound and the
+     parked take's, as a stereo pair. The sequence declares the film's length,
+     as a Premiere export of an In/Out range can. Neutral names. -->
+<xmeml version="4">
+	<sequence id="sequence-1">
+		<name>Film Sequence</name>
+		<duration>250</duration>
+		<rate><timebase>25</timebase><ntsc>FALSE</ntsc></rate>
+		<media>
+			<video>
+				<format>
+					<samplecharacteristics>
+						<width>1920</width>
+						<height>1080</height>
+					</samplecharacteristics>
+				</format>
+				<track>
+					<clipitem id="shot-a">
+						<name>Shot A.mov</name>
+						<enabled>TRUE</enabled>
+						<start>0</start>
+						<end>100</end>
+						<in>0</in>
+						<out>100</out>
+						<file id="file-a">
+							<name>Shot A.mov</name>
+							<pathurl>file://localhost/media/project/Shot%20A.mov</pathurl>
+							<duration>400</duration>
+						</file>
+					</clipitem>
+					<clipitem id="shot-b">
+						<name>Shot B.mov</name>
+						<enabled>TRUE</enabled>
+						<start>100</start>
+						<end>200</end>
+						<in>25</in>
+						<out>125</out>
+						<file id="file-b">
+							<name>Shot B.mov</name>
+							<pathurl>file://localhost/media/project/Shot%20B.mov</pathurl>
+							<duration>400</duration>
+						</file>
+					</clipitem>
+					<clipitem id="shot-c">
+						<name>Shot C.mov</name>
+						<enabled>TRUE</enabled>
+						<start>200</start>
+						<end>275</end>
+						<in>50</in>
+						<out>125</out>
+						<file id="file-c">
+							<name>Shot C.mov</name>
+							<pathurl>file://localhost/media/project/Shot%20C.mov</pathurl>
+							<duration>400</duration>
+						</file>
+					</clipitem>
+				</track>
+				<track>
+					<clipitem id="parked-v">
+						<name>Parked take.mov</name>
+						<enabled>TRUE</enabled>
+						<start>300</start>
+						<end>400</end>
+						<in>0</in>
+						<out>100</out>
+						<file id="file-p">
+							<name>Parked take.mov</name>
+							<pathurl>file://localhost/media/project/Parked%20take.mov</pathurl>
+							<duration>400</duration>
+						</file>
+					</clipitem>
+					<clipitem id="screen">
+						<name>Screen recording.mov</name>
+						<enabled>TRUE</enabled>
+						<start>450</start>
+						<end>500</end>
+						<in>0</in>
+						<out>50</out>
+						<file id="file-s">
+							<name>Screen recording.mov</name>
+							<pathurl>file://localhost/media/project/Screen%20recording.mov</pathurl>
+							<duration>400</duration>
+						</file>
+					</clipitem>
+				</track>
+			</video>
+			<audio>
+				<track>
+					<clipitem id="shot-a-l">
+						<name>Shot A.mov</name>
+						<enabled>TRUE</enabled>
+						<start>0</start>
+						<end>100</end>
+						<in>0</in>
+						<out>100</out>
+						<file id="file-a"/>
+					</clipitem>
+					<clipitem id="parked-l">
+						<name>Parked take.mov</name>
+						<enabled>TRUE</enabled>
+						<start>300</start>
+						<end>400</end>
+						<in>0</in>
+						<out>100</out>
+						<file id="file-p"/>
+					</clipitem>
+				</track>
+				<track>
+					<clipitem id="shot-a-r">
+						<name>Shot A.mov</name>
+						<enabled>TRUE</enabled>
+						<start>0</start>
+						<end>100</end>
+						<in>0</in>
+						<out>100</out>
+						<file id="file-a"/>
+					</clipitem>
+					<clipitem id="parked-r">
+						<name>Parked take.mov</name>
+						<enabled>TRUE</enabled>
+						<start>300</start>
+						<end>400</end>
+						<in>0</in>
+						<out>100</out>
+						<file id="file-p"/>
+					</clipitem>
+				</track>
+			</audio>
+		</media>
+	</sequence>
+</xmeml>

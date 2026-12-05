@@ -22,11 +22,12 @@ import {
 	TextField,
 	when,
 } from "../ui.tsx";
-import { previewKey } from "./shared.tsx";
+import { ownCut, previewKey } from "./shared.tsx";
 import Thumbnail from "./Thumbnail.tsx";
 import { SourceChoices, WhatItCarries } from "./Reveals.tsx";
 import { verifierLines, type VerifierLine } from "./verifier-words.ts";
 import { signsAsLine } from "./signs-as.ts";
+import { signAgainNote, signedCopyName } from "./sign-words.ts";
 import {
 	revealedAgain,
 	startingChoice,
@@ -206,6 +207,12 @@ function SignOutput({
 				.filter((s) => s.kind === "output")
 				.map((s) => s.version),
 		) + 1;
+	const copyName = signedCopyName(
+		ownCut(asset)?.places.find((pl) => pl.live)?.path ??
+			ownCut(asset)?.places[0]?.path ??
+			null,
+		next,
+	);
 	const blockers = [
 		...(signing.data && signing.data.problem ? [signing.data.problem] : []),
 		...(p?.blockers ?? []),
@@ -360,11 +367,11 @@ function SignOutput({
 									: undefined
 						}
 					>
-						{running ? "Signing…" : `Sign as v${next}`}
+						{running ? "Signing…" : "Sign"}
 					</Button>
 					<span className="text-[13px] text-text-secondary">
-						Writes a new signed copy, <code>…signed.v{next}</code>, next to the
-						cut. The cut itself is never changed.
+						Writes a new signed copy, <code>{copyName}</code>, next to the cut.
+						The cut itself is never changed. {signAgainNote(next)}
 					</span>
 				</div>
 				<Problem error={start.error} />
@@ -413,6 +420,12 @@ function SignedCopies({
 			<h2 id="signed-copies" className="text-lg text-text-primary">
 				Signed copies
 			</h2>
+			{signed.length > 0 && (
+				<p className="text-[13px] text-text-secondary">
+					Each signing writes a new copy, numbered v1, v2 and on. The number
+					counts signings of this cut, not versions of the film.
+				</p>
+			)}
 			{signed.length === 0 ? (
 				<p className="text-sm text-text-secondary">Not signed yet.</p>
 			) : (

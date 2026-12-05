@@ -19,6 +19,7 @@ The first public release: a local web app, run from a clone, that records where 
 - **A public record and a viewer.** A signed copy's public record (`<name>.provenance.json`, format 3 in `spec/`) and the public viewer, a page section with no build step that shows the film's composition as it plays and lets a visitor check a copy's SHA-256 on their own device.
 - **A command line** (`npm run cli -- help`) for the same work as the pages: projects, media folders, scanning, reading, classifying, signing, publishing and checking a catalog.
 - **Local only, no login.** The server listens on this machine alone and answers only the tracker's own pages; what it sends over the network, and only when asked, is listed in `docs/network.md`, and what it defends against in `docs/threat-model.md`.
+- **A finished edit's timeline stops where its film ends.** Clips an editor parked after the end of the exported film are left out of the composition and the signed record, a clip crossing the end is trimmed to it, and the Composition tab names each; a timeline shorter than the film gets a note too (D97).
 - **Checkable releases.** Each release tag is signed with the maintainer's SSH key, and the files of a release are attested by the workflow that built them (`gh attestation verify`), with a CycloneDX SBOM and a `SHA256SUMS` file (D95).
 
 [0.3.0]: https://github.com/Origen-Story/provenance-tracker/releases/tag/v0.3.0

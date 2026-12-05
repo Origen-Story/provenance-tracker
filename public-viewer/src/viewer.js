@@ -1659,7 +1659,7 @@ class Viewer {
 			h(
 				"p",
 				{ class: "ptv-muted ptv-small ptv-verify-sub" },
-				"Download the signed film and confirm its Content Credentials.",
+				"Download the signed film, confirm it is the same file, and see what’s signed into it.",
 			),
 			h(
 				"details",

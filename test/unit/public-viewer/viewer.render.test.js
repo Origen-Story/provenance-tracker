@@ -121,6 +121,11 @@ describe("the viewer, drawn", () => {
 			// Its own heading, apart from step 2's check.
 			expect(root.textContent).toContain("See what’s signed into it");
 			expect(root.textContent).not.toContain("Read its Content Credentials");
+			// The line under the section's heading names the three steps.
+			expect(root.textContent).toContain(
+				"Download the signed film, confirm it is the same file, and see what’s signed into it.",
+			);
+			expect(root.textContent).not.toContain("confirm its Content Credentials");
 		});
 
 		it("takes the page's own viewers, keeps only usable ones, and lets verifyUrl set the first address", async () => {

@@ -72,7 +72,12 @@ import {
 } from "@provenancetracker/core/manifest/identity.ts";
 import { readSettings, signingEngineOf } from "../settings.ts";
 import { keyFilesHolder } from "./holders/key-files.ts";
-import { identityPaths, signerPaths } from "./signing-settings.ts";
+import {
+	CERTIFICATE_NOT_PEM,
+	CERTIFICATE_NOT_THERE,
+	identityPaths,
+	signerPaths,
+} from "./signing-settings.ts";
 import { openHolder, type CredentialHolder } from "./holders/index.ts";
 import {
 	storableDefinition,
@@ -687,14 +692,18 @@ function identityHere(
 ): { preview: IdentityPreview | null; problem: string | null } {
 	const files = identityPaths(machine, projectId);
 	if (!files) return { preview: null, problem: null };
+	if (!existsSync(files.certificatePath))
+		return {
+			preview: null,
+			problem: `Your identity certificate cannot be used. ${CERTIFICATE_NOT_THERE}. Check this project's identity settings.`,
+		};
 	let info;
 	try {
 		info = certificateInfoOf(readFileSync(files.certificatePath, "utf8"));
 	} catch {
 		return {
 			preview: null,
-			problem:
-				"Your identity certificate cannot be read. Check this project's identity settings.",
+			problem: `Your identity certificate cannot be used. ${CERTIFICATE_NOT_PEM}. Check this project's identity settings.`,
 		};
 	}
 	const preview: IdentityPreview = {

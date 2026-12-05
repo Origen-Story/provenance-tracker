@@ -26,6 +26,7 @@ import { previewKey } from "./shared.tsx";
 import Thumbnail from "./Thumbnail.tsx";
 import { SourceChoices, WhatItCarries } from "./Reveals.tsx";
 import { verifierLines, type VerifierLine } from "./verifier-words.ts";
+import { signsAsLine } from "./signs-as.ts";
 import {
 	revealedAgain,
 	startingChoice,
@@ -114,20 +115,22 @@ function StepPanel({
  */
 export function SignsAs({ projectId }: { projectId: string }) {
 	const { data: s } = useSigning(projectId);
+	const { data: id } = useQuery({
+		queryKey: PAIRS.identity.key(projectId),
+		queryFn: () => outputs.identity(projectId),
+	});
 	if (!s) return null;
-	const ready = s.configured && !s.problem;
+	const line = signsAsLine(s, id ?? null);
+	const ready = line.ready;
 	return (
 		<InfoPanel className="px-4.5 py-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
 			<span className="text-text-secondary">Signs as</span>
 			<strong className="text-text-primary">
 				{s.certificate?.commonName ?? "nothing set up yet"}
 			</strong>
-			<Status ok={ready}>
-				{!s.configured ? "not set up" : s.problem ? "needs attention" : "ready"}
-			</Status>
+			<Status ok={ready}>{line.status}</Status>
 			<span className="flex-1 basis-52 text-[13px] text-text-secondary">
-				{s.problem ??
-					"The certificate and your identity are set in this project's Settings, on this machine."}
+				{line.text}
 			</span>
 			<Link
 				to={`/catalog/${projectId}/settings#signing`}

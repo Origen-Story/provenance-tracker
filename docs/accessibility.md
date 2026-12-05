@@ -33,7 +33,7 @@ Found by the other checks, and fixed:
 5. **The page scrolled sideways at 320 px** when the source list was open: a source's "on screen · heard" times did not wrap, and the file picker was wider than the screen. Both now fit (WCAG 1.4.10).
 6. **Forced colours emptied the strip.** High-contrast modes drop background colours, so the timeline, the source bar and every swatch disappeared, leaving the layer labels over blank rows. The origin colours are kept there now, the tracks get a system-colour border and the playhead the system's text colour.
 7. **Things that changed without a word for a screen reader:** choosing a kind now says what it means (the explanation appears below the strip), "Copy" says the fingerprint was copied (or could not be), and the page says "Loading the provenance record…" until the record is drawn. A YouTube player that fails to load says so as an alert, like a record that fails.
-8. **Links that open a new tab** (a source type's IPTC definition, Content Credentials Verify) say so to a screen reader.
+8. **Links that open a new tab** (a source type's IPTC definition, the independent viewers in "Check it yourself") say so to a screen reader.
 9. **Lists keep their role in Safari.** Safari drops the list role from a list whose bullets are styled away; the source list, the signature results and the steps now say `role="list"`.
 10. **Captions for a `<video>`.** A page that plays its own video file had no way to give it captions (WCAG 1.2.2). `video.captions` takes WebVTT files, each `{ src, srclang, label }`; their addresses are checked like every other address the page passes, and the first is on by default. YouTube carries its own captions.
 11. **The demo page** has a visually hidden `h1`, as a real page would have its own.

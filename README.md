@@ -100,12 +100,12 @@ Never expose port 3001 directly to the internet.
 
 ## What gets extracted automatically
 
-| Platform       | What's extracted                                                                             | What you'll need to add        |
-| -------------- | -------------------------------------------------------------------------------------------- | ------------------------------ |
-| **ComfyUI**    | Full prompt, negative prompt, model, seed, steps, CFG, sampler, scheduler, dimensions, LoRAs | Description, generation date   |
-| **MidJourney** | Full prompt, model version, seed, stylize, aspect ratio, C2PA timestamp                      | Description                    |
-| **Freepik**    | C2PA manifest, digital source type (XMP)                                                     | Prompt, model, generation date |
-| **Other**      | EXIF data, file hash, dimensions                                                             | Most fields                    |
+| Platform                        | What's extracted                                                                             | What you'll need to add        |
+| ------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------ |
+| **ComfyUI**                     | Full prompt, negative prompt, model, seed, steps, CFG, sampler, scheduler, dimensions, LoRAs | Description, generation date   |
+| **MidJourney**                  | Full prompt, model version, seed, stylize, aspect ratio, C2PA timestamp                      | Description                    |
+| **Magnific** (formerly Freepik) | C2PA manifest, digital source type (XMP)                                                     | Prompt, model, generation date |
+| **Other**                       | EXIF data, file hash, dimensions                                                             | Most fields                    |
 
 Adobe Firefly, ElevenLabs, Topaz Video AI and Topaz Gigapixel files are recognised too; each parser is one module under `packages/core/src/extraction/parsers/`. There is no Meta.ai parser: those files fall under "Other", and a digital source type in their XMP is still read by the classifier.
 

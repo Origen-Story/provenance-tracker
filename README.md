@@ -16,7 +16,7 @@ The [tracker demo film](https://www.origenstory.com/tracker-demo) was made with 
 
 **The finished edit, read from its timeline.** What plays when in the picture and the audio, coloured by origin, with each origin's share of the film.
 
-![The What plays when card: the film's player above two lanes, Picture and Audio, striped by the origins playing at each moment, then tables of each origin's share of the picture and the audio, and a colour legend.](docs/images/readme/what-plays-when.webp)
+![The What plays when card: the film's player, paused at 1:16 on a Signed at capture card, above two lanes, Picture and Audio, striped by the origins playing at each moment, then tables of each origin's share of the picture and the audio, and a colour legend.](docs/images/readme/what-plays-when.webp)
 
 **Before signing.** Which sources' own Content Credentials the signed film carries, and what each would reveal.
 

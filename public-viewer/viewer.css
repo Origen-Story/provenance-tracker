@@ -71,13 +71,19 @@
 .ptv *::after {
 	box-sizing: border-box;
 }
+/* Links take the text colour, so the underline is what marks them (WCAG 1.4.1).
+   It is set here, not left to the browser default, because a host page's CSS
+   reset (Tailwind's preflight: `a { text-decoration: inherit }`) removes that. */
 .ptv a {
 	color: inherit;
-	text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+	text-decoration-line: underline;
+	text-decoration-style: solid;
+	text-decoration-color: currentColor;
+	text-decoration-thickness: 1px;
 	text-underline-offset: 3px;
 }
 .ptv a:hover {
-	text-decoration-color: currentColor;
+	text-decoration-thickness: 2px;
 }
 .ptv :focus-visible {
 	outline: 2px solid var(--ptv-heading);

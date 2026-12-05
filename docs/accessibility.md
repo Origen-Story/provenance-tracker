@@ -37,8 +37,9 @@ Found by the other checks, and fixed:
 9. **Lists keep their role in Safari.** Safari drops the list role from a list whose bullets are styled away; the source list, the signature results and the steps now say `role="list"`.
 10. **Captions for a `<video>`.** A page that plays its own video file had no way to give it captions (WCAG 1.2.2). `video.captions` takes WebVTT files, each `{ src, srclang, label }`; their addresses are checked like every other address the page passes, and the first is on by default. YouTube carries its own captions.
 11. **The demo page** has a visually hidden `h1`, as a real page would have its own.
+12. **Links lost their underline on a page with a CSS reset** (WCAG 1.4.1, found on the first site to embed the viewer, 5 Dec 2026). Links take the text colour, so the underline is what marks them, and the viewer relied on the browser's default one; Tailwind's preflight (`a { text-decoration: inherit }`) removes it. `viewer.css` now sets a solid underline in the text colour itself, thicker on hover; the download button stays without one.
 
-The tests for these are in `test/unit/public-viewer/viewer.render.test.js` ("for keyboard and screen reader").
+The tests for these are in `test/unit/public-viewer/viewer.render.test.js` ("for keyboard and screen reader"), and for the underline in `test/unit/public-viewer/viewer.css.test.js`.
 
 ## Origins without colour
 

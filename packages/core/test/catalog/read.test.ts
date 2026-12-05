@@ -72,6 +72,8 @@ describe("projectSummary", () => {
 				},
 			},
 			needSourceType: 0,
+			// The camera's and the AI's proposals; the removed photo's is not counted.
+			notConfirmed: 2,
 			byRoot: rootFiles(db),
 		});
 		expect(s.lastRuns.map((r) => r.kind)).toEqual([
@@ -197,6 +199,42 @@ describe("listAssets", () => {
 		expect(ids({})).toEqual([2, 3, 4]);
 		expect(ids({ removed: true })).toEqual([1, 2, 3, 4]);
 		expect(ids({ removed: "only" })).toEqual([1]);
+	});
+
+	it("finds the files whose source type no person has confirmed yet, narrowed and counted by origin", () => {
+		const db = sample();
+		const ids = (f: Parameters<typeof listAssets>[1]) =>
+			listAssets(db, f).assets.map((a) => a.id);
+		// The photo is confirmed; the camera, the AI and the film are proposals.
+		expect(ids({ unconfirmed: true })).toEqual([1, 3, 4]);
+		expect(ids({ sources: true, unconfirmed: true })).toEqual([1, 3]);
+		expect(projectSummary(db).counts.notConfirmed).toBe(2);
+		const synthetic = listAssets(db, {
+			sources: true,
+			unconfirmed: true,
+			position: "synthetic",
+		});
+		expect(synthetic.assets.map((a) => a.id)).toEqual([3]);
+		// Each origin's count is of the files not confirmed yet there.
+		expect(synthetic.byPosition).toEqual({
+			captured: 1,
+			digital: 0,
+			assisted: 0,
+			hybrid: 0,
+			synthetic: 1,
+			unknown: 0,
+		});
+
+		// Confirmed, it leaves; with no source type, it needs one instead.
+		editRow(db, "assets", 1, { origin_class_confirmed: true }, PERSON);
+		editRow(db, "assets", 3, { origin_class: "unknown" }, PERSON);
+		expect(ids({ sources: true, unconfirmed: true })).toEqual([]);
+		expect(ids({ sources: true, originClass: "unknown" })).toEqual([3]);
+		const { needSourceType, notConfirmed } = projectSummary(db).counts;
+		expect({ needSourceType, notConfirmed }).toEqual({
+			needSourceType: 1,
+			notConfirmed: 0,
+		});
 	});
 
 	it("finds words in titles and credits whatever their accents, and parts of file paths and codes", () => {

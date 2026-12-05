@@ -79,6 +79,8 @@ export interface ProjectSummary {
 		byKindOrigin: Record<string, Record<string, number>>;
 		/** Sources with no source type set yet (origin class unknown). */
 		needSourceType: number;
+		/** Sources with a source type that no person has confirmed yet (NOT_CONFIRMED). */
+		notConfirmed: number;
 		/** Each root's files, by root name (rootFiles). */
 		byRoot: Record<string, RootFiles>;
 	};
@@ -95,6 +97,14 @@ export interface ProjectSummary {
 		outcome: string | null;
 	}>;
 }
+
+/**
+ * An asset with a source type (not unknown) that no person has confirmed
+ * yet: a proposal, shown dashed. One that needs a source type is counted
+ * there, not here, so the two never overlap.
+ */
+const NOT_CONFIRMED = (table: string) =>
+	`${table}.origin_class <> 'unknown' AND ${table}.origin_class_confirmed = 0`;
 
 export function projectSummary(db: DatabaseSync): ProjectSummary {
 	const meta = new Map(
@@ -134,6 +144,9 @@ export function projectSummary(db: DatabaseSync): ProjectSummary {
 			byKindOrigin: kindOrigins(db),
 			needSourceType: count(
 				"removed_at IS NULL AND is_output = 0 AND origin_class = 'unknown'",
+			),
+			notConfirmed: count(
+				`removed_at IS NULL AND is_output = 0 AND ${NOT_CONFIRMED("assets")}`,
 			),
 			byRoot: rootFiles(db),
 		},
@@ -266,6 +279,8 @@ export interface AssetFilter {
 	outputs?: boolean;
 	/** Only sources: assets that are not finished edits. */
 	sources?: boolean;
+	/** Only assets with a source type that no person has confirmed yet (NOT_CONFIRMED). */
+	unconfirmed?: boolean;
 	/** Words to find in titles, notes, captions, credits or file paths. */
 	q?: string;
 	/** Include removed assets, or show only them (default: only those not removed). */
@@ -363,6 +378,9 @@ function filterClause(
 	}
 	if (filter.outputs) where.push("a.is_output = 1");
 	else if (filter.sources) where.push("a.is_output = 0");
+	// Not an origin: the counts by origin keep it, so each origin choice says
+	// how many of its files are still to be confirmed.
+	if (filter.unconfirmed) where.push(`(${NOT_CONFIRMED("a")})`);
 	const q = filter.q?.trim();
 	if (q) {
 		const match = ftsQuery(q);

@@ -37,6 +37,7 @@ export default function ProjectHome() {
 	if (error || !data)
 		return <Problem error={error ?? "This project could not be read"} />;
 	const unknown = data.counts.needSourceType;
+	const notConfirmed = data.counts.notConfirmed;
 	const rootsAway = data.roots.filter((r) => r.status !== "ok");
 	return (
 		<div className="space-y-8">
@@ -112,6 +113,16 @@ export default function ProjectHome() {
 					</span>
 				</InfoPanel>
 			</section>
+
+			{notConfirmed > 0 && (
+				<p className="-mt-4 text-sm text-text-secondary">
+					{notConfirmed} {notConfirmed === 1 ? "file has" : "files have"} a
+					source type that is not confirmed yet.{" "}
+					<Link to="assets?unconfirmed=1" className="link font-semibold">
+						Confirm {notConfirmed === 1 ? "it" : "them"}
+					</Link>
+				</p>
+			)}
 
 			<Spectrum data={data} />
 

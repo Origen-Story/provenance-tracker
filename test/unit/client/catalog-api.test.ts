@@ -198,6 +198,36 @@ describe("the asset pages' API client", () => {
 		expect(take.history[0]).toMatchObject({ actor: "Test Person" });
 	});
 
+	it("shows the files not confirmed yet, and confirms one alone from its page, and undoes it", async () => {
+		const w = await world();
+		const shown = async () =>
+			(
+				await assets.list(w.projectId, { sources: true, unconfirmed: true })
+			).assets.map((a) => a.id);
+		for (const id of [w.take, w.still])
+			await assets.edit(w.projectId, id, {
+				origin_class: "digitalCapture",
+				origin_class_confirmed: false,
+			});
+		expect(await shown()).toEqual([w.take, w.still].sort((a, b) => a - b));
+		expect((await projects.summary(w.projectId)).counts.notConfirmed).toBe(2);
+		// The asset page's "Confirm as shown": that one field, nothing else.
+		const confirmed = await assets.edit(w.projectId, w.take, {
+			origin_class_confirmed: true,
+		});
+		expect(confirmed.changed).toEqual(["origin_class_confirmed"]);
+		expect(confirmed.asset.fields.origin_class).toBe("digitalCapture");
+		expect(await shown()).toEqual([w.still]);
+		// "Undo" puts it back among the files not confirmed yet.
+		await assets.edit(w.projectId, w.take, { origin_class_confirmed: false });
+		expect((await projects.summary(w.projectId)).counts.notConfirmed).toBe(2);
+		// Off, the filter is not sent at all.
+		expect(
+			(await assets.list(w.projectId, { sources: true, unconfirmed: false }))
+				.total,
+		).toBe(2);
+	});
+
 	it("moves a file from Assets to Finished edits and back", async () => {
 		const w = await world();
 		const ids = async (filter: { outputs?: boolean; sources?: boolean }) =>

@@ -2,6 +2,26 @@
 
 A local web tool that records where the material in a film came from (camera, archive, AI generation, AI enhancement) and signs the finished edit with C2PA Content Credentials that say so, clip by clip.
 
+## See it
+
+The [tracker demo film](https://www.origenstory.com/tracker-demo) was made with this tool and signed by it. Its page shows the film's public record. The screens below are from the film's own project.
+
+**A project at a glance.** Every source file, by how it was made: how much generative AI is in the project's media.
+
+![The Origin spectrum card: a bar split by origin, then counts for each. Captured 23 (22%), Digital, no generative AI 45 (43%), Enhanced 0, Hybrid 21 (20%), Generative AI 7 (7%), Unknown 8 (8%).](docs/images/readme/origin-spectrum.png)
+
+**One source.** A Pixel camera clip. The tracker read the clip's own Content Credentials (signed by Pixel Camera, Google LLC), proposed its origin from them, and the origin was confirmed.
+
+![The asset page of a Pixel clip: the video, its kind and source type, the origin Captured proposed from what the file says and confirmed, and a side panel with its own Content Credentials, signed by Pixel Camera (Google LLC), and its file details.](docs/images/readme/camera-clip.webp)
+
+**The finished edit, read from its timeline.** What plays when in the picture and the audio, coloured by origin, with each origin's share of the film.
+
+![The What plays when card: the film's player above two lanes, Picture and Audio, striped by the origins playing at each moment, then tables of each origin's share of the picture and the audio, and a colour legend.](docs/images/readme/what-plays-when.webp)
+
+**Before signing.** Which sources' own Content Credentials the signed film carries, and what each would reveal.
+
+![The Choose what becomes public step: four sources with credentials of their own (the cut itself, a Pixel clip, an ElevenLabs sound and an Adobe Firefly video), what each one's credentials reveal, and a Keep in or Leave out choice for each.](docs/images/readme/choose-what-becomes-public.png)
+
 ## What it does
 
 1. **A project is a folder.** Its catalog is one SQLite file inside it (`.provenancetracker/catalog.sqlite`), so the folder can be copied, archived or moved whole. Media folders can be inside it or on other drives.

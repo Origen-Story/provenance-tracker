@@ -12,7 +12,7 @@ The [tracker demo film](https://www.origenstory.com/tracker-demo) was made with 
 
 **One source.** A Pixel camera clip. The tracker read the clip's own Content Credentials (signed by Pixel Camera, Google LLC), proposed its origin from them, and the origin was confirmed.
 
-![The asset page of a Pixel clip: the video, its kind and source type, the origin Captured proposed from what the file says and confirmed, and a side panel with its own Content Credentials, signed by Pixel Camera (Google LLC), and its file details.](docs/images/readme/camera-clip.webp)
+![The asset page of a Pixel clip: its kind and source type, the origin Captured proposed from what the file says and confirmed, and a side panel with its own Content Credentials, signed by Pixel Camera (Google LLC), and its file details.](docs/images/readme/camera-clip.webp)
 
 **The finished edit, read from its timeline.** What plays when in the picture and the audio, coloured by origin, with each origin's share of the film.
 

@@ -4,4 +4,7 @@ packages/*/test/fixtures/
 test-fixtures/
 tools/
 .claude/
+# The Contributor Covenant 2.1 exactly as published, so it can be compared
+# with the original; only the contact is filled in.
+CODE_OF_CONDUCT.md
 # Prettier also skips everything in .gitignore.

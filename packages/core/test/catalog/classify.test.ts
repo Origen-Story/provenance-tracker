@@ -668,6 +668,114 @@ describe("classify", () => {
 		});
 	});
 
+	it("re-proposes a composite from what its placed piece declares, and keeps a class a person set or confirmed (D98)", () => {
+		const { db, file, read } = world();
+		// An editor placed a plug-in's result into a photo; the plug-in signed
+		// its result itself, declaring a generative edit.
+		const edited = {
+			active_manifest: "edit",
+			manifests: {
+				edit: {
+					claim_generator_info: [{ name: "Example Photo Editor" }],
+					assertions: [
+						{
+							label: "c2pa.actions.v2",
+							data: {
+								actions: [
+									{ action: "c2pa.opened" },
+									{ action: "c2pa.edited" },
+									{ action: "c2pa.placed" },
+								],
+							},
+						},
+					],
+					ingredients: [
+						{ title: "photo.jpg", relationship: "parentOf" },
+						{
+							title: "Untitled Image",
+							relationship: "componentOf",
+							active_manifest: "piece",
+						},
+					],
+					signature_info: { issuer: "Example Ltd", common_name: "Example" },
+				},
+				piece: {
+					claim_generator_info: [{ name: "Example Upscaler" }],
+					assertions: [
+						{
+							label: "c2pa.actions.v2",
+							data: {
+								actions: [
+									{ action: "c2pa.opened" },
+									{
+										action: "c2pa.edited",
+										digitalSourceType:
+											"http://cv.iptc.org/newscodes/digitalsourcetype/compositeWithTrainedAlgorithmicMedia",
+									},
+								],
+							},
+						},
+					],
+					ingredients: [{ title: "layer.png", relationship: "parentOf" }],
+				},
+			},
+		};
+		const open = file("photos/a.jpg");
+		const confirmed = file("photos/b.jpg");
+		const mine = file("photos/c.jpg");
+		// What an earlier classify run wrote, before it read the pieces.
+		const oldRun: Actor = { kind: "tool", name: "an old run" };
+		for (const f of [open, confirmed, mine]) {
+			read(f.content, "c2pa", "ok", edited);
+			editRow(
+				db,
+				"assets",
+				f.id,
+				{ origin_class: "composite", origin_class_source: "c2pa_ingredients" },
+				{ actor: oldRun, now: AT },
+			);
+		}
+		editRow(
+			db,
+			"assets",
+			confirmed.id,
+			{ origin_class_confirmed: true },
+			PERSON,
+		);
+		editRow(db, "assets", mine.id, { origin_class: "digitalCreation" }, PERSON);
+
+		const dry = classifyCatalog(db, { tool: TEST_TOOL, dryRun: true });
+		expect(
+			dry.assets.find((a) => a.assetId === open.id)?.changes,
+		).toContainEqual({
+			field: "origin_class",
+			from: "composite",
+			to: "compositeWithTrainedAlgorithmicMedia",
+		});
+		expect(asset(db, open.id).origin_class).toBe("composite");
+
+		const report = classifyCatalog(db, { tool: TEST_TOOL, now: () => AT });
+		expect(asset(db, open.id)).toMatchObject({
+			origin_class: "compositeWithTrainedAlgorithmicMedia",
+			origin_class_source: "c2pa_ingredient_declared",
+			origin_class_confirmed: 0,
+		});
+		expect(asset(db, confirmed.id)).toMatchObject({
+			origin_class: "composite",
+			origin_class_source: "c2pa_ingredients",
+			origin_class_confirmed: 1,
+		});
+		expect(asset(db, mine.id).origin_class).toBe("digitalCreation");
+		expect(
+			report.assets.flatMap((a) =>
+				a.kept.map((k) => `${a.assetId} ${k.field} ${k.by}`),
+			),
+		).toEqual([
+			`${confirmed.id} origin_class confirmed`,
+			`${mine.id} origin_class person`,
+		]);
+	});
+
 	it("leaves removed assets alone", () => {
 		const { db, file, read } = world();
 		const f = file("gone.wav");

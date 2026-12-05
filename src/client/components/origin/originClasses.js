@@ -107,6 +107,8 @@ export const SOURCE_EXPLANATIONS = {
 		"Signed by a known camera maker; no source type was written.",
 	c2pa_ingredients:
 		"The Content Credentials list other assets placed into this one: it is an edit or export.",
+	c2pa_ingredient_declared:
+		"The Content Credentials list other assets placed into this one, and a piece's own Content Credentials declare generative AI (an AI-generated piece, or a generative edit such as an AI upscale); that decides its origin.",
 	c2pa_generated_action:
 		"The embedded Content Credentials say a generative model made it.",
 	c2pa_generated_from_empty:

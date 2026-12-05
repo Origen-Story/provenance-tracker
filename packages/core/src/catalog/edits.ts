@@ -126,11 +126,37 @@ function derivedChildren(db: DatabaseSync, id: number): number[] {
 	).map((r) => r.child_id);
 }
 
+/** Whether a person chose this asset's kind: the newest change to it in history is theirs. */
+function kindChosenByPerson(db: DatabaseSync, id: number): boolean {
+	const by = db
+		.prepare(
+			"SELECT actor_kind FROM history WHERE table_name = 'assets' AND row_key = ? AND field = 'kind' ORDER BY id DESC LIMIT 1",
+		)
+		.get(String(id)) as { actor_kind: string } | undefined;
+	return by?.actor_kind === "person";
+}
+
+/**
+ * A finished edit is something made: becoming one makes an asset "produced",
+ * unless a person chose its kind. Classify can read an editor's own
+ * credentials on the export (Premiere writes them) as an AI-generated asset.
+ */
+function producedKind(
+	db: DatabaseSync,
+	current: Record<string, unknown>,
+): { kind: "produced" } | Record<string, never> {
+	return current.kind !== "produced" &&
+		!kindChosenByPerson(db, Number(current.id))
+		? { kind: "produced" }
+		: {};
+}
+
 /**
  * Change an asset's fields. Setting its class makes it the person's (source
  * "user") and confirmed, unless they say it is not; "AI-assisted" is kept
- * only for a class of digital work. Assets derived from it are classified
- * again, so an upscale follows its source.
+ * only for a class of digital work. Marking it a finished edit makes it
+ * "produced" too, unless a person chose its kind or names one now (D99).
+ * Assets derived from it are classified again, so an upscale follows its source.
  * @returns the fields that changed
  */
 export function editAsset(
@@ -145,6 +171,12 @@ export function editAsset(
 		throw new EditError(
 			`kind must be one of ${ASSET_KINDS.join(", ")}, not ${JSON.stringify(fields.kind)}`,
 		);
+	if (
+		fields.is_output === true &&
+		current.is_output !== 1 &&
+		!("kind" in fields)
+	)
+		Object.assign(fields, producedKind(db, current));
 	if ("public_title" in fields)
 		fields.public_title = cleanPublicTitle(fields.public_title);
 	if ("origin_class_note" in fields)
@@ -646,16 +678,7 @@ export function startFromEdit(
 	return inTransaction(db, () => {
 		const values: Record<string, unknown> = {};
 		if (asset.is_output !== 1) values.is_output = true;
-		// A finished edit is something made. Its kind changes unless a person
-		// chose it: classify can read an editor's own credentials on the export
-		// (Premiere writes them) as an AI-generated asset.
-		const kindBy = db
-			.prepare(
-				"SELECT actor_kind FROM history WHERE table_name = 'assets' AND row_key = ? AND field = 'kind' ORDER BY id DESC LIMIT 1",
-			)
-			.get(String(assetId)) as { actor_kind: string } | undefined;
-		if (asset.kind !== "produced" && kindBy?.actor_kind !== "person")
-			values.kind = "produced";
+		Object.assign(values, producedKind(db, asset));
 		for (const f of STARTED_FROM_FIELDS)
 			if (!String(asset[f] ?? "").trim() && String(from[f] ?? "").trim())
 				values[f] = from[f];

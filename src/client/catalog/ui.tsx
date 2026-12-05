@@ -423,6 +423,7 @@ export function SaveBar({
 	onNote,
 	saveLabel = "Save",
 	blocked,
+	changedUnderneath,
 }: {
 	count: number;
 	saving: boolean;
@@ -434,6 +435,8 @@ export function SaveBar({
 	saveLabel?: string;
 	/** Something in the form must be put right before it can be saved. */
 	blocked?: boolean;
+	/** Said when the saved record changed under unsaved edits (draft.ts). */
+	changedUnderneath?: string;
 }) {
 	return (
 		<div
@@ -477,8 +480,19 @@ export function SaveBar({
 					</Button>
 				</span>
 			</div>
+			<ChangedUnderneath words={changedUnderneath} />
 			<Problem error={error} />
 		</div>
+	);
+}
+
+/** That the saved record changed under a form's unsaved edits, in words (draft.ts), or nothing. */
+export function ChangedUnderneath({ words }: { words?: string }) {
+	if (!words) return null;
+	return (
+		<p role="status" className="text-[13px] text-warning">
+			{words}
+		</p>
 	);
 }
 

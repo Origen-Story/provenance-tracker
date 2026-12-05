@@ -1,9 +1,9 @@
 // What made an AI-generated file: the platform, model and settings. Read
 // from the file where it says, and corrected or filled in by a person.
 
-import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { assets, type AssetRecord } from "../api.ts";
+import { changedUnderneathWords, useDraft } from "../draft.ts";
 import { Card, SaveBar, TextArea, TextField } from "../ui.tsx";
 import { useReportUnsaved } from "./dirty.tsx";
 import { changedFields, str, useTakeAnswer } from "./shared.ts";
@@ -45,7 +45,7 @@ export default function Generation({
 	const take = useTakeAnswer(projectId, asset.id);
 	const g = asset.generation ?? {};
 	const recorded = recordedOf(asset);
-	const [draft, setDraft] = useState(recorded);
+	const { draft, setDraft, reset, changedUnderneath } = useDraft(recorded);
 	const changed = changedFields(recorded, draft);
 	const bad = Object.keys(changed).filter(
 		(k) => NUMBERS.has(k) && !/^\d*$/.test(draft[k].trim()),
@@ -64,7 +64,7 @@ export default function Generation({
 			),
 		onSuccess: (r) => {
 			take(r);
-			setDraft(recordedOf(r.asset));
+			reset(recordedOf(r.asset));
 		},
 	});
 	const set = (k: string) => (v: string) => {
@@ -83,10 +83,15 @@ export default function Generation({
 				count={count}
 				saving={save.isPending}
 				onSave={() => save.mutate()}
-				onUndo={() => setDraft(recorded)}
+				onUndo={() => reset()}
 				error={save.error}
 				blocked={bad.length > 0}
 				saveLabel="Save the generation details"
+				changedUnderneath={
+					changedUnderneath.length
+						? changedUnderneathWords("generation details")
+						: undefined
+				}
 			/>
 			{!asset.generation && (
 				<p className="text-sm text-text-secondary">

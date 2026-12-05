@@ -1,7 +1,9 @@
 // The creator statement: the creator's words, and beside them exactly what
 // would be signed into the file now. The right side comes from the server's
 // preview, built by the same function signing calls, so the page cannot show
-// something other than what gets signed.
+// something other than what gets signed. Until the edit has a statement, the
+// form offers to copy the details from an earlier version (D99). The draft
+// follows the saved statement when it changes underneath (draft.ts).
 
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -26,7 +28,9 @@ import {
 	when,
 } from "../ui.tsx";
 import { POSITIONS } from "../../components/origin/originClasses.js";
+import { changedUnderneathWords, useDraft } from "../draft.ts";
 import { previewKey } from "./shared.tsx";
+import { CopyFromEarlier } from "./StartFrom.tsx";
 import { fmtClock } from "./strip.tsx";
 
 type Draft = {
@@ -72,7 +76,7 @@ function StatementForm({
 }) {
 	const take = useTakeAnswer(projectId, asset.id);
 	const saved = savedOf(asset);
-	const [draft, setDraft] = useState<Draft>(saved);
+	const { draft, setDraft, reset, changedUnderneath } = useDraft<Draft>(saved);
 	const [note, setNote] = useState("");
 	const keys = Object.keys(saved) as Array<keyof Draft>;
 	const changed = keys.filter((k) => draft[k] !== saved[k]);
@@ -100,7 +104,7 @@ function StatementForm({
 		},
 		onSuccess: (answer) => {
 			take(answer);
-			setDraft(savedOf(answer.asset));
+			reset(savedOf(answer.asset));
 			setNote("");
 		},
 	});
@@ -112,11 +116,25 @@ function StatementForm({
 				count={changed.length}
 				saving={save.isPending}
 				onSave={() => save.mutate()}
-				onUndo={() => setDraft(saved)}
+				onUndo={() => reset()}
 				error={save.error}
 				note={note}
 				onNote={changed.includes("public_title") ? setNote : undefined}
 				blocked={statementChanged && !draft.text.trim()}
+				changedUnderneath={
+					changedUnderneath.length
+						? changedUnderneathWords("statement")
+						: undefined
+				}
+			/>
+			<CopyFromEarlier
+				projectId={projectId}
+				asset={asset}
+				waitFor={
+					changed.length
+						? "Save or discard the changes below first: the copy fills only what is saved empty."
+						: undefined
+				}
 			/>
 			<p className="text-xs text-text-secondary">
 				In your own words: what this is, how it was made, and anything a viewer

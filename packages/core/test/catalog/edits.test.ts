@@ -199,6 +199,67 @@ describe("editAsset", () => {
 	});
 });
 
+describe("marking an asset a finished edit (D99)", () => {
+	/** An asset as a scan makes it: its kind the tool's, not a person's. */
+	function scanned(kind: string) {
+		const db = catalog();
+		const run = startRun(db, { kind: "scan", tool: TEST_TOOL, now: AT });
+		const tool: Actor = { kind: "tool", name: "t", runId: run };
+		const id = Number(
+			createRow(db, "assets", { kind }, { actor: tool, now: AT }),
+		);
+		finishRun(db, run, { outcome: "ok", now: AT });
+		return { db, id };
+	}
+
+	it("makes it produced, under the person's name, when a tool set its kind", () => {
+		// The editor's own credentials can make classify call the export AI-generated.
+		const { db, id } = scanned("generated");
+		expect(editAsset(db, id, { is_output: true }, ME).sort()).toEqual([
+			"is_output",
+			"kind",
+		]);
+		expect(row(db, "assets", id)).toMatchObject({
+			is_output: 1,
+			kind: "produced",
+		});
+		expect(
+			historyOf(db, "assets", id)
+				.filter((h) => h.field === "kind")
+				.at(-1),
+		).toMatchObject({ actor_kind: "person", new_value: '"produced"' });
+	});
+
+	it("keeps a kind a person chose, before or in the same edit", () => {
+		const before = scanned("unsorted");
+		editAsset(before.db, before.id, { kind: "archival" }, ME);
+		editAsset(before.db, before.id, { is_output: true }, ME);
+		expect(row(before.db, "assets", before.id)).toMatchObject({
+			is_output: 1,
+			kind: "archival",
+		});
+
+		const now = scanned("unsorted");
+		editAsset(now.db, now.id, { is_output: true, kind: "generated" }, ME);
+		expect(row(now.db, "assets", now.id)).toMatchObject({
+			is_output: 1,
+			kind: "generated",
+		});
+	});
+
+	it("changes no kind when it was a finished edit already, or stops being one", () => {
+		const { db, id } = scanned("generated");
+		db.prepare("UPDATE assets SET is_output = 1 WHERE id = ?").run(id);
+		expect(editAsset(db, id, { is_output: true }, ME)).toEqual([]);
+		expect(row(db, "assets", id).kind).toBe("generated");
+		editAsset(db, id, { is_output: false }, ME);
+		expect(row(db, "assets", id)).toMatchObject({
+			is_output: 0,
+			kind: "generated",
+		});
+	});
+});
+
 describe("setRemoved", () => {
 	it("marks an asset removed and brings it back, never deleting it", () => {
 		const { db, id } = withAsset();

@@ -112,6 +112,8 @@ Decided with Matt while reviewing the app with real files; D88 is the part built
 - **The public viewer's two signature boxes.** The green and the orange box under the signature say related things; tighten them into one clear reading (after the app's redesign).
 - **A dark theme you choose.** The redesign (D89) is light whatever the system's setting, since the light look is the one reviewed. A dark palette is already in `src/client/app.css` under `:root[data-theme="dark"]`; what is missing is a switch in this machine's settings that sets the attribute, and a check of every page in it.
 - **Archive context in the public record.** With the archive type no longer asked for (UX review), who supplied the material (a credit) and when it was recorded (its original date) should reach the signed statement and the public record.
+- **Confirm a source type from its row in the Assets list** (2026-12-05). Today a scan's proposal is confirmed from the bulk bar (select, then **Confirm as shown**) or on the asset's page (**Confirm as shown**). A control on each row was left out to keep the rows uncluttered; revisit once the list has been used for real.
+- **`verify --hash` after restoring a project from a zip** (2026-12-05). A project restored from a cloud drive's browser download (a zip) can differ from the original in ways that make `verify --hash` report files as changed, beyond the 2-second modified times the README already explains. The check stays strict: the proposal is for `verify` to explain such differences (what changed, and what a restore through that route is known to change), never to relax what it counts as changed.
 
 ### Put off along the way, and not written down until now (2026-11-27)
 

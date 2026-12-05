@@ -113,6 +113,8 @@ export interface ProjectSummary {
 		byKindOrigin: Record<string, Record<string, number>>;
 		/** Sources with no source type set yet. */
 		needSourceType: number;
+		/** Sources with a source type that no person has confirmed yet. */
+		notConfirmed: number;
 		/** Each media folder's files now, and when a scan last saw one, by name. */
 		byRoot: Record<string, { files: number; lastSeenAt: string | null }>;
 	};
@@ -277,6 +279,8 @@ export interface AssetFilter {
 	outputs?: boolean;
 	/** Only sources: assets that are not finished edits. */
 	sources?: boolean;
+	/** Only assets with a source type that no person has confirmed yet. */
+	unconfirmed?: boolean;
 	q?: string;
 	removed?: boolean | "only";
 	limit?: number;

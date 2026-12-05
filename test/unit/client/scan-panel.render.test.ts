@@ -25,7 +25,7 @@ const job = (over: Partial<Job>): Job => ({
 	...over,
 });
 
-const summary = (folders: number) =>
+const summary = (folders: number, counts: Record<string, number> = {}) =>
 	({
 		roots: Array.from({ length: folders }, (_, i) => ({
 			id: i + 1,
@@ -36,12 +36,16 @@ const summary = (folders: number) =>
 			note: "",
 			warnings: [],
 		})),
-		counts: { needSourceType: 0, byRoot: {} },
+		counts: { needSourceType: 0, notConfirmed: 0, byRoot: {}, ...counts },
 		lastRuns: [],
 		runs: [],
 	}) as unknown as ProjectSummary;
 
-function render(folders: number, jobs: Job[]): string {
+function render(
+	folders: number,
+	jobs: Job[],
+	counts: Record<string, number> = {},
+): string {
 	const qc = new QueryClient({
 		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 	});
@@ -57,7 +61,7 @@ function render(folders: number, jobs: Job[]): string {
 				null,
 				createElement(ScanPanel, {
 					projectId: PROJECT,
-					summary: summary(folders),
+					summary: summary(folders, counts),
 				}),
 			),
 		),
@@ -107,6 +111,27 @@ describe("ScanPanel", () => {
 		expect(html).toContain("Rescan folders</button>");
 		expect(text(html)).toContain("Scan finished. 2 new files.");
 		expect(text(html)).toContain("3 files looked at: 2 new");
+		expect(text(html)).not.toContain("not confirmed yet");
+	});
+
+	it("after a finished scan, says what is left to do with the files, each with its own link", () => {
+		const html = render(
+			1,
+			[job({ result: { scan: { counts: { files: 3 } } } })],
+			{
+				needSourceType: 1,
+				notConfirmed: 2,
+			},
+		);
+		const words = text(html).replace(/\s+/g, " ");
+		expect(words).toContain("1 needs a source type.");
+		expect(words).toContain("2 are not confirmed yet.");
+		expect(html).toMatch(
+			/href="\/catalog\/p1\/assets\?class=unknown"[^>]*>Review it</,
+		);
+		expect(html).toMatch(
+			/href="\/catalog\/p1\/assets\?unconfirmed=1"[^>]*>Confirm them</,
+		);
 	});
 
 	it("while a scan runs, shows each step in full with its progress, and Stop", () => {

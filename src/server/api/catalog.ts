@@ -662,6 +662,7 @@ export function catalogApi(opts: CatalogApiOptions): Router {
 			position: queryText(q.position),
 			outputs: queryFlag(q.outputs),
 			sources: queryFlag(q.sources),
+			unconfirmed: queryFlag(q.unconfirmed),
 			q: queryText(q.q),
 			removed: q.removed === "only" ? "only" : queryFlag(q.removed),
 			limit: queryNumber(q.limit),

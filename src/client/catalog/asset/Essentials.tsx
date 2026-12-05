@@ -1,6 +1,7 @@
 // How the asset was made: the two things every file needs, its kind and its
-// source type, with the origin they give, whether a person has checked the
-// source type, and (folded) why and whether an AI wrote its instructions.
+// source type, with the origin they give, whether a person has confirmed the
+// source type (one click, saved at once: confirm-state.ts), and (folded) why
+// and whether an AI wrote its instructions.
 // Classify proposes a source type from what it reads in the file; one a
 // person sets is theirs and classify leaves it alone.
 
@@ -12,12 +13,14 @@ import { CLASS_OPTIONS, KIND_LABEL, KINDS } from "../labels.ts";
 import { OriginBadge } from "../badge.tsx";
 import {
 	Button,
+	buttonClass,
 	Checkbox,
 	FoldMark,
 	Problem,
 	Select,
 	TextArea,
 } from "../ui.tsx";
+import { confirmState } from "./confirm-state.ts";
 import { useReportUnsaved } from "./dirty.tsx";
 import { changedFields, str, useTakeAnswer } from "./shared.ts";
 
@@ -66,12 +69,34 @@ export default function Essentials({
 			setNote("");
 		},
 	});
+	// Confirming the source type as shown, or undoing that, saves that one
+	// field at once, with its history, and leaves the card's other unsaved
+	// changes as they are.
+	const confirm = useMutation({
+		mutationFn: (confirmed: boolean) =>
+			assets.edit(projectId, asset.id, { origin_class_confirmed: confirmed }),
+		onSuccess: (r) => {
+			take(r);
+			setDraft((d) => ({
+				...d,
+				origin_class_confirmed: !!r.asset.fields.origin_class_confirmed,
+			}));
+		},
+	});
 	const set =
 		<K extends keyof typeof recorded>(k: K) =>
 		(v: (typeof recorded)[K]) => {
 			setDraft((d) => ({ ...d, [k]: v }));
 			save.reset();
+			confirm.reset();
 		};
+	const state = confirmState({
+		recordedClass: recorded.origin_class,
+		recordedConfirmed: recorded.origin_class_confirmed,
+		draftClass: draft.origin_class,
+		draftConfirmed: draft.origin_class_confirmed,
+	});
+	const busy = save.isPending || confirm.isPending;
 	const def = originClassDef(draft.origin_class) as { desc?: string };
 	const source = str(f.origin_class_source);
 	const ingredients = Array.isArray(f.origin_ingredient_classes)
@@ -106,8 +131,13 @@ export default function Essentials({
 					value={draft.origin_class}
 					onChange={(v) => {
 						set("origin_class")(v);
-						if (v !== recorded.origin_class)
-							set("origin_class_confirmed")(true);
+						// A source type a person picks is confirmed; going back to the
+						// saved one goes back to its saved confirmation too.
+						set("origin_class_confirmed")(
+							v !== recorded.origin_class
+								? true
+								: recorded.origin_class_confirmed,
+						);
 						// "Instructions written by AI" means something only for digital
 						// work, and its box is hidden for any other source type; a tick
 						// left behind would be refused.
@@ -138,13 +168,52 @@ export default function Essentials({
 				{def.desc && (
 					<p className="text-[13px] text-text-secondary">{def.desc}</p>
 				)}
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1.5">
+					<span
+						role="status"
+						className="flex items-center gap-1.5 text-sm text-text-primary"
+					>
+						{state.confirmed && (
+							<svg
+								width="16"
+								height="16"
+								viewBox="0 0 20 20"
+								fill="none"
+								stroke="currentColor"
+								strokeWidth="2.2"
+								aria-hidden="true"
+								className="text-success shrink-0"
+							>
+								<path d="M4.5 10.5l3.5 3.5 7.5-8" />
+							</svg>
+						)}
+						<span className={state.confirmed ? "font-semibold" : ""}>
+							{confirm.isPending
+								? confirm.variables
+									? "Confirming…"
+									: "Undoing…"
+								: state.words}
+						</span>
+					</span>
+					{state.action && (
+						<button
+							type="button"
+							aria-label={state.action.name}
+							aria-disabled={busy || undefined}
+							onClick={() => {
+								const a = state.action!;
+								if (busy) return;
+								if (a.when === "now") confirm.mutate(a.to);
+								else set("origin_class_confirmed")(a.to);
+							}}
+							className={buttonClass(state.action.look, "sm")}
+						>
+							{state.action.label}
+						</button>
+					)}
+				</div>
+				<Problem error={confirm.error} />
 			</div>
-			<Checkbox
-				label="I have checked the source type"
-				checked={draft.origin_class_confirmed}
-				onChange={set("origin_class_confirmed")}
-				hint="Until it is checked, the source type shows dashed, as a proposal."
-			/>
 			<details
 				className="group"
 				open={
@@ -207,7 +276,7 @@ export default function Essentials({
 							<Button
 								variant="primary"
 								onClick={() => save.mutate()}
-								disabled={save.isPending}
+								disabled={busy}
 							>
 								{save.isPending ? "Saving…" : "Save"}
 							</Button>

@@ -241,6 +241,7 @@ export function ScanPanel({
 					projectId={projectId}
 					outcome={outcome}
 					needSourceType={summary.counts.needSourceType}
+					notConfirmed={summary.counts.notConfirmed}
 				/>
 			)}
 		</section>
@@ -406,10 +407,12 @@ function OutcomeLine({
 	projectId,
 	outcome,
 	needSourceType,
+	notConfirmed,
 }: {
 	projectId: string;
 	outcome: NonNullable<ReturnType<typeof jobOutcome>>;
 	needSourceType: number;
+	notConfirmed: number;
 }) {
 	if (outcome.tone === "failed") return <Problem error={outcome.text} />;
 	if (outcome.tone === "stopped")
@@ -451,6 +454,20 @@ function OutcomeLine({
 						className="link font-semibold"
 					>
 						Review {needSourceType === 1 ? "it" : "them"}
+					</Link>
+				</>
+			)}
+			{notConfirmed > 0 && (
+				<>
+					<span className="text-text-primary">
+						{notConfirmed} {notConfirmed === 1 ? "is" : "are"} not confirmed
+						yet.
+					</span>
+					<Link
+						to={`/catalog/${projectId}/assets?unconfirmed=1`}
+						className="link font-semibold"
+					>
+						Confirm {notConfirmed === 1 ? "it" : "them"}
 					</Link>
 				</>
 			)}

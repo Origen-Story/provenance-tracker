@@ -1,0 +1,267 @@
+name: Release
+
+# Makes a GitHub release from a signed version tag (docs/releasing.md, D95).
+#
+# Pushing a tag v<major>.<minor>.<patch> runs three jobs, each with only the
+# permissions it needs:
+#   build    (read)  checks the tag: an annotated tag on a commit that is on
+#                    main, signed by a key in main's .github/allowed_signers;
+#                    checks every package.json carries its version and
+#                    CHANGELOG.md has a dated section for it; runs the audit,
+#                    the tests and the build, as CI does; and makes the files.
+#   attest   (OIDC)  attests each file: a signed statement, kept by GitHub,
+#                    that this workflow built it from this tag.
+#   release  (write) checks each file's attestation as a downloader would,
+#                    then publishes the release with the CHANGELOG section as
+#                    its notes.
+# The files: the source of the tag (.tar.gz), the public viewer a site hosts
+# (.zip), a CycloneDX SBOM of the dependencies, and SHA256SUMS. Nothing goes
+# to npm: the app is run from a clone.
+#
+# A rehearsal (run by hand, or a pull request that changes how releases are
+# made) runs the build job alone on that branch, takes package.json's version
+# and a CHANGELOG section still marked Unreleased, and lists the files in the
+# job summary. It attests nothing, uploads nothing and publishes nothing: the
+# other two jobs run only for a pushed tag.
+#
+# Nothing from the tag name reaches a shell except through an environment
+# variable, and it is checked against the pattern above before it is used.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/allowed_signers
+      - scripts/release-notes.ts
+      - scripts/lib/release-notes.ts
+
+# Each job names its own.
+permissions: {}
+
+# One release run per tag at a time; a second push of the same tag waits
+# instead of racing the first.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.notes.outputs.version }}
+      sums: ${{ steps.files.outputs.sums }}
+    steps:
+      # Pinned to commits, not tags; Renovate proposes updates (renovate.json5).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # main's history too: the tag's commit must be on it.
+          fetch-depth: 0
+          # Nothing here pushes: the job's token is not left in the checkout.
+          persist-credentials: false
+
+      - name: Check the tag (signed, annotated, on main)
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::The pushed tag is not a release tag: v<major>.<minor>.<patch>, such as v0.3.0."
+            exit 1
+          fi
+          # The tag object as pushed, and main as it is now. The repository is
+          # public, so neither fetch needs the token.
+          git fetch --no-tags --force origin "refs/tags/$TAG:refs/tags/$TAG" "+refs/heads/main:refs/remotes/origin/main"
+          if [ "$(git cat-file -t "refs/tags/$TAG")" != tag ]; then
+            echo "::error::$TAG is a lightweight tag. A release tag is made with git tag -s (docs/releasing.md)."
+            exit 1
+          fi
+          if [ "$(git rev-parse "refs/tags/$TAG^{commit}")" != "$GITHUB_SHA" ]; then
+            echo "::error::$TAG no longer points at the commit this run was started for."
+            exit 1
+          fi
+          # main is protected: what is on it came through a pull request with CI green.
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG is on a commit that is not on main. Releases are tagged on main."
+            exit 1
+          fi
+          # Who may sign comes from main, not from the tagged commit, so a tag
+          # on a commit that changed the list cannot vouch for itself.
+          git show origin/main:.github/allowed_signers | tr -d '\r' > "$RUNNER_TEMP/allowed_signers"
+          if ! grep -Eq '^[^#[:space:]]' "$RUNNER_TEMP/allowed_signers"; then
+            echo "::error::.github/allowed_signers on main has no key yet. Add the maintainer's public signing key first (docs/releasing.md)."
+            exit 1
+          fi
+          git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="$RUNNER_TEMP/allowed_signers" verify-tag "$TAG"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24" # must match package.json engines
+          cache: npm
+
+      - name: Versions and release notes (CHANGELOG.md)
+        id: notes
+        env:
+          TAG: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out/notes"
+          if [ "$EVENT" = push ]; then
+            version=$(node scripts/release-notes.ts --tag "$TAG" --out "$RUNNER_TEMP/out/notes/notes.md")
+          else
+            version=$(node scripts/release-notes.ts --out "$RUNNER_TEMP/out/notes/notes.md")
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install (exact versions from package-lock.json)
+        run: npm ci
+        env:
+          SKIP_RUST_BUILD: "1"
+
+      - name: Helper programs and trust lists (pinned, checksummed)
+        run: npm run tools:fetch
+
+      - name: Audit dependencies (high+, with the dated allowlist in scripts/audit.mjs)
+        run: npm run audit
+
+      - name: Tests
+        run: npm test
+        env:
+          PT_TEST_BUDGET_SECONDS: "180"
+          PT_REQUIRE_TOOLS: "1"
+
+      # Built to prove the tag builds; dist/ is not a release file, since
+      # running the app needs a clone and npm ci, which build it in seconds.
+      - name: Client build
+        run: npm run build
+
+      - name: Release files
+        id: files
+        env:
+          VERSION: ${{ steps.notes.outputs.version }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/out/files"
+          mkdir -p "$out"
+          git archive --format=tar.gz --prefix="provenance-tracker-$VERSION/" \
+            -o "$out/provenance-tracker-$VERSION-source.tar.gz" HEAD
+          git archive --format=zip --prefix="provenance-tracker-viewer-$VERSION/" \
+            -o "$out/provenance-tracker-viewer-$VERSION.zip" HEAD \
+            public-viewer/src public-viewer/viewer.css public-viewer/README.md LICENSE
+          npm sbom --sbom-format cyclonedx --sbom-type application > "$out/provenance-tracker-$VERSION.cdx.json"
+          cd "$out"
+          sha256sum -- *.tar.gz *.zip *.cdx.json > SHA256SUMS
+          # Handed to the later jobs outside the artifact, so they can tell
+          # the files they download are the ones made here.
+          echo "sums=$(sha256sum SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Release files ($VERSION)"
+            echo
+            echo '```'
+            stat -c '%10s bytes  %n' -- *
+            echo
+            cat SHA256SUMS
+            echo '```'
+            echo
+            echo "### Release notes"
+            echo
+            cat "$RUNNER_TEMP/out/notes/notes.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Hand the files to the attest and release jobs
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          retention-days: 7
+
+  attest:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # A short-lived signing certificate for this workflow (Sigstore), and
+      # storing the attestation with the repository.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      - name: Check the files are the ones the build job made
+        working-directory: ${{ runner.temp }}/release/files
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+        run: |
+          set -euo pipefail
+          echo "$SUMS  SHA256SUMS" | sha256sum --check --strict -
+          sha256sum --check --strict SHA256SUMS
+
+      # SLSA build provenance for each file. actions/attest is what
+      # actions/attest-build-provenance (v4) wraps; GitHub recommends it for
+      # new workflows. Same statement, same `gh attestation verify`.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/release/files/*
+
+  release:
+    needs: [build, attest]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the release and its files
+      attestations: read # checking them before publishing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      - name: Check the files, and their attestations as a downloader will
+        working-directory: ${{ runner.temp }}/release/files
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::The pushed tag is not a release tag."
+            exit 1
+          fi
+          echo "$SUMS  SHA256SUMS" | sha256sum --check --strict -
+          sha256sum --check --strict SHA256SUMS
+          for file in *; do
+            gh attestation verify "$file" --repo "$REPO" \
+              --signer-workflow "$REPO/.github/workflows/release.yml" \
+              --source-ref "refs/tags/$TAG" \
+              --deny-self-hosted-runners
+          done
+
+      - name: Publish the release
+        working-directory: ${{ runner.temp }}/release/files
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --verify-tag \
+            --title "Provenance Tracker $VERSION" \
+            --notes-file ../notes/notes.md \
+            ./*

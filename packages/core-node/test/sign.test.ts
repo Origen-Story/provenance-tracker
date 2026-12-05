@@ -569,6 +569,15 @@ describe.skipIf(!haveOpenssl)("signing settings", () => {
 		expect((await signingStatus(w.m, w.p.projectId)).problem).toMatch(
 			/private key file is not there/,
 		);
+		// The two ways a set certificate fails are told apart, without its path.
+		writeFileSync(cert.certificate, "not a certificate");
+		const garbled = await signingStatus(w.m, w.p.projectId);
+		expect(garbled.problem).toMatch(/does not read as a certificate/);
+		expect(garbled.problem).not.toContain(cert.certificate);
+		rmSync(cert.certificate);
+		const gone = await signingStatus(w.m, w.p.projectId);
+		expect(gone.problem).toMatch(/not where the settings point/);
+		expect(gone.problem).not.toContain(cert.certificate);
 		clearSigning(w.m, w.p.projectId);
 		expect((await signingStatus(w.m, w.p.projectId)).configured).toBe(false);
 	});

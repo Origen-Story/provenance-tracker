@@ -36,10 +36,10 @@ Open [http://localhost:5173](http://localhost:5173). A `.env` file is optional (
 
 1. **Projects.** Set your name once (every change is recorded under it), then make a new project in a folder, or open a project folder that already has a catalog.
 2. **Media.** Add the project's media folders: files stay where they are, and the tracker only records them. You can also copy files into one (dropped, chosen or downloaded). **Scan folders** finds the files in every media folder, reads them and suggests a source type for each. Run it again (**Rescan folders**) after adding or re-rendering files.
-3. **Assets.** One list of the source media, filtered by kind, class or position. Select several to set their kind or source type at once, or to confirm the source types they show. Each asset's page holds its class (set or confirm it), credits, generation details, links to other assets, its files and versions, and what each file said.
-4. **Finished edits.** Press **Add a finished edit** and choose the cut you exported (importing a timeline into a file makes it one too). A file marked the wrong way is put right at the foot of its asset page. On a finished edit's page:
-   - **Composition**: import the timeline; check each file is matched to the right asset, and give a clip a class of its own where it needs one. A re-export of the edit is imported again, and clip classes carry over. The edit's origin is worked out from the timeline; tick "I have checked the origin" once you have.
-   - **Statement**: your words and the film's public title, beside exactly what will be signed.
+3. **Assets.** One list of the source media, filtered by kind, origin, and **Show**: all files, those that need a source type, or those whose source type is not confirmed yet (the scan's proposals, shown dashed). Select several to set their kind or source type at once, or press **Confirm as shown** to confirm the source types they show; after a scan, show the files not confirmed yet, select them all and confirm them in one go. Each asset's page holds its class (set it, or confirm it in one click with **Confirm as shown**, which saves at once and can be undone), credits, generation details, links to other assets, its files and versions, and what each file said.
+4. **Finished edits.** Press **Add a finished edit** and choose the cut you exported (importing a timeline into a file makes it one too). If the project has finished edits already, say whether it is a new version of one of them, its next revision or made from it (a vertical cut, a trailer, a transcode), or a new film: a new version takes the earlier edit's public title, description, licence, credits, statement, thumbnail and clip classes, copied once in the same step. A file marked the wrong way is put right at the foot of its asset page. On a finished edit's page:
+   - **Composition**: import the timeline (clips after the film's end are left out, and named); check each file is matched to the right asset, and give a clip a class of its own where it needs one. A re-export of the edit is imported again, and clip classes carry over. The edit's origin is worked out from the timeline; tick "I have checked the origin" once you have.
+   - **Statement**: your words and the film's public title, beside exactly what will be signed. Until the edit has a statement, the top of the form offers to copy the details from an earlier version, if that was not done when it was added.
    - **Signing**: pick the thumbnail verifiers show (a JPEG or PNG from the project), and sign a new copy, `<name>.signed.v<N>.<ext>`, beside the cut. The cut itself is never changed.
    - **Export**: the public record of a signed copy, to download.
 5. **Settings.** The project's name, its creator and identity link, and the certificate and key that sign it on this machine (kept in this machine's settings, never in the project, so they are entered once per machine).
@@ -132,42 +132,14 @@ A rescan reads only files that are new or changed; a moved file keeps everything
 
 Archiving a project, restoring it, or moving it to another computer: copy the project folder. Its catalog is inside it, in `.provenancetracker\`, and a root inside the project folder is recorded relative to it, so the copy finds those roots wherever it lands. A root outside the project folder (a footage drive, say) is placed per machine, in `%LOCALAPPDATA%\provenancetracker\settings.json` on Windows; on another computer point it at its folder there with `roots locate <name> <folder>`. `init` puts a `.gitignore` in `.provenancetracker\`, so a project folder that is also a git repository leaves the catalog out of git.
 
+Restoring from an archive:
+
+- Stop the tracker before you make the archive, so nothing writes to the catalog while it is copied, and keep everything in `.provenancetracker\` together.
+- A zip keeps each file's modified time only to the nearest 2 seconds, so straight after unzipping, `verify --hash` reports every file as "same bytes, new modified time". Run `scan` once: it records the new times and changes nothing else. Then `verify --hash` should say "All good".
+- On another computer, the signing certificate and key and your identity are not set for the project yet, since they belong to the machine: set them again with `signing` and `identity` before you sign.
+- On a computer that still has the original folder, the restored copy opens only once you say it is where the project lives now (`--take-over` on the command line; the app asks), because this machine's signing set-up and media folders go with the project. To look at a copy and leave the original's set-up alone, give the copy a settings file of its own with the `PROVENANCETRACKER_SETTINGS` environment variable.
+
 A project folder inside OneDrive, Dropbox, Google Drive, iCloud or Syncthing is refused: a sync client can corrupt the catalog while it is being written. Media roots there are allowed, with a warning.
-
-### Moving a project from the old Postgres app
-
-The migration reads the Postgres dumps the backup task writes (a `.dump` with its `.sha256` beside it); it never connects to Postgres and needs no password, only `pg_restore` from the Postgres client tools. Say where each project goes in a layout file kept outside the repository:
-
-```json
-{
-	"dumps": "D:/backups/postgres",
-	"dump": {
-		"file": "provenance-tracker_2026-11-21_223001.dump",
-		"sha256": "<the SHA-256 in its .sha256 file>"
-	},
-	"projects": [
-		{
-			"legacy": "Film",
-			"folder": "D:/Projects/Film",
-			"roots": {
-				"footage": "D:/Projects/Film/footage",
-				"archive": "E:/Archive"
-			}
-		}
-	]
-}
-```
-
-`dump` names the backup of record: the dump whose off-machine copy was restored and matched to its `.sha256`.
-
-```bash
-npm run cli -- migrate --dry-run --layout layout.json --report dry-run.json
-npm run cli -- migrate --write --layout layout.json --report migrated.json
-```
-
-The dry run checks the dump (the one `dump` names, or else the newest) against its `.sha256`, builds each project's catalog in a throwaway folder, and reports: every file Postgres names, found in a root with the bytes Postgres recorded; the catalog check; each timeline's breakdown recomputed from the catalog; each signed output's public export rebuilt byte for byte; technical values read fresh by ExifTool against Postgres's; and a scan of the roots (files Postgres never had are listed). Then it deletes what it built. Project folders, media and this machine's settings are only read. Exit code 0 when everything checked is sound.
-
-`--write` is the real run. It reads only the dump `dump` names, and stops if a newer dump in the folder holds other data (Postgres changed since the backup). It runs the same checks, and only if every check of every project holds, and no project folder has a catalog yet, does it put each catalog in its project folder: its timeline files in `.provenancetracker\timelines\`, then the catalog, then the roots outside the project folder in this machine's settings. It never replaces a catalog, and Postgres is not changed. Then run `scan`, `extract` and `verify --hash` in each project. The app itself has run on the catalogs since D49. See [D33](docs/decisions.md), [D34](docs/decisions.md) and [D35](docs/decisions.md).
 
 ## Environment
 
@@ -182,6 +154,10 @@ All optional. Put them in `.env` in the repository root, or in the environment:
 | `NODE_ENV`      | Set to `production` to serve the built pages from `dist/` (`npm run build`, then `npm start`)                                      |
 | `LOG_LEVEL`     | Server log verbosity: `debug`, `info`, `warn`, `error` (default: `info`)                                                           |
 
+## Contributing
+
+How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md). Who decides: [GOVERNANCE.md](GOVERNANCE.md). Reporting a vulnerability: [SECURITY.md](SECURITY.md).
+
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Origen Story.
+Licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Origen Story LLC.

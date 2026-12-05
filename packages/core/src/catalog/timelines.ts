@@ -43,8 +43,6 @@ interface ClipRow {
 interface NamingOptions {
 	refOf: (assetId: number) => string | null;
 	segmentIdOf: (clipId: number) => number | null;
-	/** Breaks ties in sort order; the clip's own id by default. */
-	tieBreak?: (clipId: number) => number;
 }
 
 function timelineRow(db: DatabaseSync, timelineId: number) {
@@ -66,9 +64,9 @@ function timelineRow(db: DatabaseSync, timelineId: number) {
 
 /**
  * A timeline's clips as the app's "effective segments": each clip's class is
- * its own override, else its source's asset's class. How an asset is named
- * (refOf) and a clip (segmentIdOf), and the order of clips that share a sort
- * order, are the caller's: the migration's check names them as Postgres did.
+ * its own override, else its source's asset's class, in sort order (clips
+ * that share one by their id). How an asset is named (refOf) and a clip
+ * (segmentIdOf) are the caller's.
  */
 export function timelineSegments(
 	db: DatabaseSync,
@@ -88,8 +86,6 @@ export function timelineSegments(
 			 WHERE c.timeline_id = ? ORDER BY c.sort_order, c.id`,
 		)
 		.all(timelineId) as unknown as ClipRow[];
-	const tie = opts.tieBreak ?? ((id: number) => id);
-	clips.sort((a, b) => a.sort_order - b.sort_order || tie(a.id) - tie(b.id));
 	const fps = t.fps || null;
 	return clips.map((c) => ({
 		id: opts.segmentIdOf(c.id),

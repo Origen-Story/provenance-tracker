@@ -459,6 +459,55 @@ describe("editing through the catalog API", () => {
 		);
 	});
 
+	it("lists and counts the source types not confirmed yet, the quick path to confirming them", async () => {
+		const { api, base } = await editable();
+		const unconfirmed = async () =>
+			(await api.get(`${base}/assets?sources=1&unconfirmed=1`)).body.assets.map(
+				(a: { id: number }) => a.id,
+			);
+		const counts = async () => {
+			const { needSourceType, notConfirmed } = (await api.get(base)).body
+				.counts;
+			return { needSourceType, notConfirmed };
+		};
+		// The scan could say nothing about these two files: they need a source type.
+		expect(await unconfirmed()).toEqual([]);
+		expect(await counts()).toEqual({ needSourceType: 2, notConfirmed: 0 });
+
+		for (const id of [1, 2])
+			await api.patch(`${base}/assets/${id}`, {
+				fields: {
+					origin_class: "digitalCapture",
+					origin_class_confirmed: false,
+				},
+			});
+		expect(await unconfirmed()).toEqual([1, 2]);
+		expect(await counts()).toEqual({ needSourceType: 0, notConfirmed: 2 });
+		// Only "1" or "true" turns it on; anything else is no filter.
+		expect(
+			(await api.get(`${base}/assets?sources=1&unconfirmed=yes`)).body.total,
+		).toBe(2);
+
+		// One confirmed on its own page, the rest from the list at once.
+		const one = await api.patch(`${base}/assets/1`, {
+			fields: { origin_class_confirmed: true },
+		});
+		expect(one.body.changed).toEqual(["origin_class_confirmed"]);
+		expect(await unconfirmed()).toEqual([2]);
+		await api.post(`${base}/assets/bulk`, {
+			ids: await unconfirmed(),
+			fields: { origin_class_confirmed: true },
+		});
+		expect(await unconfirmed()).toEqual([]);
+		expect(await counts()).toEqual({ needSourceType: 0, notConfirmed: 0 });
+		const history = (await api.get(`${base}/assets/2`)).body.history;
+		expect(history[0]).toMatchObject({
+			field: "origin_class_confirmed",
+			newValue: true,
+			actor: "Settings Person",
+		});
+	});
+
 	it("changes an asset under the name in this machine's settings, never one the request gives", async () => {
 		const { api, base } = await editable();
 		const r = await api.patch(`${base}/assets/2`, {

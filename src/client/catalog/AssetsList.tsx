@@ -20,6 +20,13 @@ import {
 	type AssetFilter,
 	type AssetSummary,
 } from "./api.ts";
+import {
+	bulkDone,
+	SHOW_OPTIONS,
+	showOf,
+	withShow,
+	type Show,
+} from "./assets-show.ts";
 import { CLASS_OPTIONS, KIND_LABEL, KINDS, mediaKind } from "./labels.ts";
 import { dotStyle } from "../components/origin/originClasses.js";
 import { buttonClass, Button, Loading, PageTitle, Problem } from "./ui.tsx";
@@ -40,11 +47,13 @@ export default function AssetsList() {
 		params.get("view") === "large" || params.get("view") === "grid"
 			? (params.get("view") as View)
 			: "list";
+	const show = showOf(params);
 	const filter: AssetFilter = {
 		sources: true,
 		kind: params.get("kind") ?? undefined,
 		class: params.get("class") ?? undefined,
 		position: params.get("position") ?? undefined,
+		unconfirmed: show === "unconfirmed",
 		q: params.get("q") ?? undefined,
 		removed: params.get("removed") === "1",
 		limit: PAGE,
@@ -79,10 +88,15 @@ export default function AssetsList() {
 		queryFn: () => projects.summary(projectId!),
 	});
 
-	// What is selected for a bulk edit: cleared when the filters change.
+	// What is selected for a bulk edit, and what the last one did: cleared
+	// when the filters change.
 	const [selected, setSelected] = useState<Set<number>>(new Set());
+	const [notice, setNotice] = useState("");
 	const filters = params.toString();
-	useEffect(() => setSelected(new Set()), [filters]);
+	useEffect(() => {
+		setSelected(new Set());
+		setNotice("");
+	}, [filters]);
 	const toggle = (id: number) =>
 		setSelected((s) => {
 			const next = new Set(s);
@@ -103,6 +117,9 @@ export default function AssetsList() {
 	const shown = data?.assets ?? [];
 	const allShown = shown.length > 0 && shown.every((a) => selected.has(a.id));
 	const need = summary.data?.counts.needSourceType;
+	const notConfirmed = summary.data?.counts.notConfirmed;
+	const selectAll = () =>
+		setSelected(allShown ? new Set() : new Set(shown.map((a) => a.id)));
 
 	return (
 		<>
@@ -116,6 +133,7 @@ export default function AssetsList() {
 								{" · "}
 								{summary.data.counts.sources} in this project
 								{need ? ` · ${need} need a source type` : ""}
+								{notConfirmed ? ` · ${notConfirmed} not confirmed yet` : ""}
 							</>
 						)}
 					</>
@@ -158,20 +176,21 @@ export default function AssetsList() {
 							))}
 						</select>
 					</label>
-					<label className="flex items-center gap-2 text-sm text-text-primary cursor-pointer">
-						<input
-							type="checkbox"
-							checked={filter.class === "unknown"}
+					<label className="flex items-center gap-2 text-sm">
+						<span className="text-text-secondary">Show</span>
+						<select
+							value={show}
 							onChange={(e) =>
-								change((n) => {
-									n.delete("position");
-									if (e.target.checked) n.set("class", "unknown");
-									else n.delete("class");
-								})
+								setParams(withShow(params, e.target.value as Show))
 							}
-							className="size-4 accent-accent"
-						/>
-						Only files that need a source type
+							className={SELECT}
+						>
+							{SHOW_OPTIONS.map((o) => (
+								<option key={o.value} value={o.value}>
+									{o.label}
+								</option>
+							))}
+						</select>
 					</label>
 					<ViewChoice
 						view={view}
@@ -226,6 +245,7 @@ export default function AssetsList() {
 					ids={[...selected]}
 					clear={() => setSelected(new Set())}
 					done={refresh}
+					tell={setNotice}
 				/>
 			)}
 
@@ -233,16 +253,33 @@ export default function AssetsList() {
 			<Problem error={error ?? edit.error} />
 			{data && (
 				<>
-					<p className="text-[13px] text-text-secondary mb-2">
-						{data.total === 0
-							? ""
-							: `${filter.offset! + 1}–${filter.offset! + shown.length} of ${data.total}`}
-						{isFetching && " · updating…"}
-					</p>
+					<div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2 text-[13px] text-text-secondary">
+						{view === "grid" && shown.length > 0 && (
+							<label className="flex items-center gap-2 text-text-primary cursor-pointer">
+								<input
+									type="checkbox"
+									checked={allShown}
+									onChange={selectAll}
+									className="size-4 accent-accent"
+								/>
+								Select every file shown
+							</label>
+						)}
+						<span>
+							{data.total === 0
+								? ""
+								: `${filter.offset! + 1}–${filter.offset! + shown.length} of ${data.total}`}
+							{isFetching && " · updating…"}
+						</span>
+						<span role="status" className="font-semibold text-success">
+							{notice}
+						</span>
+					</div>
 					{data.total === 0 ? (
 						<p className="bg-info-bg rounded-xl px-5 py-8 text-sm text-text-secondary text-center">
-							Nothing here with these filters. An origin with nothing in it is
-							worth knowing too.
+							{show === "unconfirmed"
+								? "Nothing here is waiting to be confirmed."
+								: "Nothing here with these filters. An origin with nothing in it is worth knowing too."}
 						</p>
 					) : view === "grid" ? (
 						<ul className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -271,13 +308,7 @@ export default function AssetsList() {
 												type="checkbox"
 												aria-label="Select every file shown"
 												checked={allShown}
-												onChange={() =>
-													setSelected(
-														allShown
-															? new Set()
-															: new Set(shown.map((a) => a.id)),
-													)
-												}
+												onChange={selectAll}
 												className="size-4 accent-accent"
 											/>
 										</th>
@@ -318,7 +349,9 @@ export default function AssetsList() {
 			)}
 			<p className="text-[13px] text-text-secondary mt-4">
 				Changing a kind or source type here saves at once and goes into each
-				file's history. Open a file's name for everything else.
+				file's history. To confirm many at once, show the files not confirmed
+				yet, select them and press Confirm as shown. Open a file's name for
+				everything else.
 			</p>
 		</>
 	);
@@ -702,11 +735,14 @@ function BulkBar({
 	ids,
 	clear,
 	done,
+	tell,
 }: {
 	projectId: string;
 	ids: number[];
 	clear: () => void;
 	done: () => void;
+	/** Says what was done, once the bar has gone. */
+	tell: (words: string) => void;
 }) {
 	const [kind, setKind] = useState("");
 	const [cls, setCls] = useState("");
@@ -724,7 +760,8 @@ function BulkBar({
 								: {}),
 						},
 			),
-		onSuccess: () => {
+		onSuccess: (r, confirmOnly) => {
+			tell(bulkDone(Object.keys(r.changed).length, confirmOnly));
 			setKind("");
 			setCls("");
 			clear();

@@ -3,7 +3,8 @@
 //   import { mountViewer } from './src/viewer.js';
 //   mountViewer(document.querySelector('#film'), {
 //     exportUrl: '/credentials/film.provenance.json',   // or `data: <export object>`
-//     video: { youtubeId: 'abc123' },                   // or { src, poster }, or omit for a clock
+//     video: { youtubeId: 'abc123' },                   // or { src, poster, captions }, or omit for a clock
+//                                                       // captions: [{ src: 'film.en.vtt', srclang: 'en', label: 'English' }]
 //     download: { url: 'https://.../film.signed.v1.mp4' },
 //     theme: 'dark',                                    // or 'light'
 //     appName: 'Provenance Tracker',                    // the small line above the title
@@ -96,6 +97,9 @@ const foldSummary = (closed, open = closed) =>
 		open !== closed ? h("span", { class: "ptv-when-open" }, open) : null,
 	);
 
+// Said, not shown, on a link that opens a new tab.
+const newTab = () => h("span", { class: "ptv-sr" }, " (opens in a new tab)");
+
 const swatch = (id) =>
 	h("span", { class: `ptv-swatch ptv-pos-${id}`, "aria-hidden": "true" });
 
@@ -119,9 +123,16 @@ function rulerStep(duration) {
 }
 
 export async function mountViewer(root, opts = {}) {
-	root.replaceChildren();
 	root.classList.add("ptv");
 	root.dataset.theme = opts.theme || "dark";
+	// Said to a screen reader while the record loads; the page draws over it.
+	root.replaceChildren(
+		h(
+			"p",
+			{ class: "ptv-sr", role: "status" },
+			"Loading the provenance record…",
+		),
+	);
 	let exp;
 	try {
 		exp = assertViewable(
@@ -135,9 +146,12 @@ export async function mountViewer(root, opts = {}) {
 				})),
 		);
 	} catch (err) {
-		root.append(h("p", { class: "ptv-error", role: "alert" }, err.message));
+		root.replaceChildren(
+			h("p", { class: "ptv-error", role: "alert" }, err.message),
+		);
 		return null;
 	}
+	root.replaceChildren();
 	return new Viewer(root, exp, opts);
 }
 
@@ -162,7 +176,9 @@ class Viewer {
 		this.player.ready
 			.then(() => this.loop())
 			.catch((err) =>
-				this.stage.append(h("p", { class: "ptv-error" }, err.message)),
+				this.stage.append(
+					h("p", { class: "ptv-error", role: "alert" }, err.message),
+				),
 			);
 	}
 
@@ -178,6 +194,10 @@ class Viewer {
 				src,
 				poster: pageLink(v.poster, document.baseURI) || undefined,
 				title,
+				// Caption files the page passes, checked like any other address it gives.
+				captions: (Array.isArray(v.captions) ? v.captions : [])
+					.map((c) => ({ ...c, src: pageLink(c?.src, document.baseURI) }))
+					.filter((c) => c.src),
 			});
 		this.stage.classList.add("ptv-stage-clock");
 		return clockPlayer(this.stage, { duration: this.duration });
@@ -204,7 +224,21 @@ class Viewer {
 	seek(t, announce = false) {
 		this.player.seek(t);
 		this.showTime(t);
+		this.syncSliders(t);
 		if (announce) this.announce(t);
+	}
+
+	// The two timelines are sliders over the film's time. Their value is set
+	// when someone moves them or focuses one, not on every frame of playback,
+	// so a screen reader is not read the clock while the film plays.
+	syncSliders(t = this.player?.time() || 0) {
+		for (const el of this.sliders || []) {
+			el.setAttribute("aria-valuenow", String(Math.round(t)));
+			el.setAttribute(
+				"aria-valuetext",
+				`${clock(t)} of ${clock(this.duration)}`,
+			);
+		}
 	}
 
 	// ---- rendering ---------------------------------------------------------
@@ -241,6 +275,18 @@ class Viewer {
 			this.renderSignature(),
 			this.renderVerify(),
 			this.live,
+		);
+		// Escape closes a tooltip first, wherever focus is (WCAG 1.4.13), then
+		// a chosen kind.
+		window.addEventListener(
+			"keydown",
+			(e) => {
+				if (e.key === "Escape" && !this.tip.hidden) {
+					this.tip.hidden = true;
+					e.stopPropagation();
+				}
+			},
+			true,
 		);
 		this.root.addEventListener("keydown", (e) => {
 			if (e.key === "Escape" && this.pinned) this.pin(null);
@@ -509,6 +555,8 @@ class Viewer {
 						]
 					: []),
 			);
+			// The explanation appears below the strip; say it too.
+			this.live.textContent = `${k.long || k.label}: ${k.desc || ""}`;
 		}
 		this.renderList();
 	}
@@ -531,10 +579,24 @@ class Viewer {
 		const { exp, duration } = this;
 		this.playheads = [];
 		this.sectionEls = {};
+		this.sliders = [];
+		const hintId = `ptv-strip-keys-${++checks}`;
+		// The pointer can move onto the tooltip without it going (WCAG 1.4.13).
+		// Over a timeline, the tooltip follows that timeline instead.
 		this.tip = h("div", {
 			class: "ptv-tip",
 			role: "presentation",
 			hidden: true,
+			onpointerenter: () => clearTimeout(this.tipTimer),
+			onpointermove: (e) => {
+				const under = document
+					.elementsFromPoint?.(e.clientX, e.clientY)
+					.find((el) => el.tip);
+				if (under) this.showTip(e, under, under.tip);
+			},
+			onpointerleave: (e) => {
+				if (e.pointerType === "mouse") this.hideTipSoon();
+			},
 		});
 		this.explain = h("p", { class: "ptv-explain", hidden: true });
 		const byRef = new Map(exp.ingredients.map((i) => [i.ref, i]));
@@ -543,13 +605,22 @@ class Viewer {
 			left: `${(start / duration) * 100}%`,
 			width: `${((end - start) / duration) * 100}%`,
 		});
+		// A timeline with keys is a slider over the film's time: a screen
+		// reader in browse mode passes the arrow keys to a slider, not to a group.
 		const track = (cls, label, onTip, keys) => {
 			const el = h("div", {
 				class: cls,
 				tabindex: keys ? 0 : null,
-				role: keys ? "group" : null,
+				role: keys ? "slider" : null,
 				"aria-label": label,
+				"aria-describedby": keys ? hintId : null,
+				"aria-orientation": keys ? "horizontal" : null,
+				"aria-valuemin": keys ? "0" : null,
+				"aria-valuemax": keys ? String(Math.round(duration)) : null,
+				"aria-valuenow": keys ? "0" : null,
+				"aria-valuetext": keys ? `0:00 of ${clock(duration)}` : null,
 				onkeydown: keys,
+				onfocus: keys ? () => this.syncSliders() : null,
 				onclick: (e) => {
 					const r = el.getBoundingClientRect();
 					this.seek(((e.clientX - r.left) / r.width) * duration, true);
@@ -559,9 +630,11 @@ class Viewer {
 					if (e.pointerType !== "mouse") this.showTip(e, el, onTip, 2500);
 				},
 				onpointerleave: (e) => {
-					if (e.pointerType === "mouse") this.tip.hidden = true;
+					if (e.pointerType === "mouse") this.hideTipSoon();
 				},
 			});
+			el.tip = onTip;
+			if (keys) this.sliders.push(el);
 			const head = h("div", { class: "ptv-playhead", "aria-hidden": "true" });
 			this.playheads.push(head);
 			el.append(head);
@@ -572,7 +645,7 @@ class Viewer {
 			const intervals = data?.intervals || [];
 			const main = track(
 				"ptv-track",
-				`${lane.label} timeline, ${intervals.length} sections. Left and right arrows move between sections.`,
+				`${lane.label} timeline, ${intervals.length} sections`,
 				(t) =>
 					this.sectionTip(
 						sectionDetail(intervals[sectionAt(intervals, t)], exp),
@@ -662,7 +735,19 @@ class Viewer {
 			),
 			this.explain,
 			this.tip,
+			h(
+				"p",
+				{ class: "ptv-sr", id: hintId },
+				"Left and right arrows move between sections; Home and End go to the first and the last. What plays there is read out.",
+			),
 		);
+	}
+
+	hideTipSoon() {
+		clearTimeout(this.tipTimer);
+		this.tipTimer = setTimeout(() => {
+			this.tip.hidden = true;
+		}, 300);
 	}
 
 	sectionTip(d, t) {
@@ -925,7 +1010,8 @@ class Viewer {
 				}),
 			),
 		);
-		this.list = h("ul", { class: "ptv-src-list" });
+		// role="list": Safari drops a list's role when its bullets are styled away.
+		this.list = h("ul", { class: "ptv-src-list", role: "list" });
 		this.listPanel = h(
 			"div",
 			{ class: "ptv-src-panel", id: "ptv-src-panel", hidden: true },
@@ -1109,6 +1195,7 @@ class Viewer {
 									target: "_blank",
 								},
 								i.originClass,
+								newTab(),
 							)
 						: i.originClass,
 				),
@@ -1201,6 +1288,7 @@ class Viewer {
 				"ul",
 				{
 					class: "ptv-results",
+					role: "list",
 					"aria-label": "What the record says about the signature",
 				},
 				card("The film", fileVerdict(r.file)),
@@ -1461,8 +1549,11 @@ class Viewer {
 			try {
 				await navigator.clipboard.writeText(f.sha256);
 				copy.textContent = "Copied";
+				this.live.textContent = "The fingerprint is copied.";
 			} catch {
 				copy.textContent = "Select and copy";
+				this.live.textContent =
+					"The fingerprint could not be copied here. Select it and copy it.";
 			}
 			setTimeout(() => {
 				copy.textContent = "Copy";
@@ -1521,7 +1612,7 @@ class Viewer {
 					: null,
 				h(
 					"ol",
-					{ class: "ptv-steps" },
+					{ class: "ptv-steps", role: "list" },
 					h(
 						"li",
 						{},
@@ -1577,6 +1668,7 @@ class Viewer {
 									target: "_blank",
 								},
 								"Content Credentials Verify",
+								newTab(),
 							),
 							". It shows the same ingredients and the creator’s statement, signed into the file.",
 						),

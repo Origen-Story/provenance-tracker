@@ -113,6 +113,8 @@ export interface ProjectSummary {
 		byKindOrigin: Record<string, Record<string, number>>;
 		/** Sources with no source type set yet. */
 		needSourceType: number;
+		/** Sources with a source type that no person has confirmed yet. */
+		notConfirmed: number;
 		/** Each media folder's files now, and when a scan last saw one, by name. */
 		byRoot: Record<string, { files: number; lastSeenAt: string | null }>;
 	};
@@ -277,6 +279,8 @@ export interface AssetFilter {
 	outputs?: boolean;
 	/** Only sources: assets that are not finished edits. */
 	sources?: boolean;
+	/** Only assets with a source type that no person has confirmed yet. */
+	unconfirmed?: boolean;
 	q?: string;
 	removed?: boolean | "only";
 	limit?: number;
@@ -662,6 +666,14 @@ export interface Breakdown {
 	};
 }
 
+/** A clip the film's length left out of its timeline or trimmed (D97), where it sat. */
+export interface CutClip {
+	name: string;
+	track: string;
+	startSeconds: number;
+	endSeconds: number;
+}
+
 export interface Timeline {
 	id: number;
 	outputAssetId: number | null;
@@ -827,6 +839,16 @@ export const outputs = {
 				clips: number;
 				carriedClasses: number;
 				sequence: { index: number; name: string; of: number; by: string };
+				/** What the film's own length did to the timeline (D97); its notes are the timeline's too. */
+				film: {
+					filmSeconds: number | null;
+					timelineSeconds: number | null;
+					cutAtSeconds: number | null;
+					leftOut: CutClip[];
+					trimmed: CutClip[];
+					short: boolean;
+					notes: string[];
+				};
 			};
 			timeline: Timeline;
 		}>("POST", `/projects/${projectId}/assets/${assetId}/timelines`, form);

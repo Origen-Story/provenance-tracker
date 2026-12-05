@@ -1,0 +1,58 @@
+name: Platform parser request
+description: Ask for the tracker to read the generation details of a tool it does not know yet, or to fix one it reads wrongly.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A parser reads what a platform writes into its files (prompt, model, seed, size). Adding one is one module, one fixture and one test: see "The easiest contribution" in CONTRIBUTING.md. You are welcome to write it yourself.
+        First check docs/planned-features.md, which lists the platforms already wanted.
+  - type: input
+    id: platform
+    attributes:
+      label: Platform or tool
+      description: Its name and the version you used, and how you used it (web app, desktop app, API).
+      placeholder: Example Generator 3.2, web app
+    validations:
+      required: true
+  - type: input
+    id: file-type
+    attributes:
+      label: File type
+      placeholder: PNG, JPEG, MP4, WAV, MP3 ...
+    validations:
+      required: true
+  - type: textarea
+    id: what-tracker-does
+    attributes:
+      label: What the tracker does with the file now
+      description: For example "shows Other, with no prompt", or "says it is from another platform".
+    validations:
+      required: true
+  - type: textarea
+    id: metadata
+    attributes:
+      label: What the file carries
+      description: The output of `exiftool -json <file>`, or what the asset's page shows under each file, trimmed to the parts that look like they come from the platform. Remove any device serial number, location or personal detail first.
+      render: json
+  - type: dropdown
+    id: sample
+    attributes:
+      label: Can you share a sample file?
+      description: A sample is committed only if it is your own generation, the platform's terms allow sharing it, and its metadata holds no serial number, location or other person's details.
+      options:
+        - "Yes, it meets those conditions"
+        - "No, but I can answer questions about it"
+        - "Not sure"
+    validations:
+      required: true
+  - type: dropdown
+    id: write-it
+    attributes:
+      label: Would you like to write the parser?
+      options:
+        - "Yes"
+        - "Maybe, with some help"
+        - "No"
+    validations:
+      required: true

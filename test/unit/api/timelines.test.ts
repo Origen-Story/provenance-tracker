@@ -32,6 +32,10 @@ import { expectSoundCatalogs } from "../../../packages/core-node/test/helpers/ve
 const SAMPLE = readFileSync(
 	path.resolve("packages/core/test/fixtures/timeline/sample.xmeml.xml"),
 );
+// A sequence that runs on past its film: clips parked after a 10 s film (D97).
+const FILM_LENGTH = readFileSync(
+	path.resolve("packages/core/test/fixtures/timeline/film-length.xmeml.xml"),
+);
 // A whole-project export: three sequences of 146 s, 631 s and 144 s (Phase 8 step 6).
 const PROJECT_EXPORT = readFileSync(
 	path.resolve("packages/core/test/fixtures/timeline/project-export.xmeml.xml"),
@@ -72,7 +76,8 @@ afterEach(async () => {
 // test left behind is held to its own rules while its folder is still there.
 afterEach(() => expectSoundCatalogs(temps));
 
-async function world() {
+/** A project with a film, a clip and a still, and any other files named, scanned; and a server on it. */
+async function world(extra: string[] = []) {
 	const dir = realpathSync.native(mkdtempSync(path.join(tmpdir(), "pt-tl-")));
 	temps.push(dir);
 	const home = path.join(dir, "home");
@@ -90,6 +95,7 @@ async function world() {
 	writeFileSync(path.join(media, "Still 02.png"), "still two");
 	writeFileSync(path.join(media, "exports", "film.mp4"), "the cut");
 	writeFileSync(path.join(media, "exports", "film-v2.mp4"), "the next cut");
+	for (const name of extra) writeFileSync(path.join(media, name), name);
 	const { projectId } = createProject(folder, { name: "Demo", machine });
 	updateSettings(machine.settingsPath, (s) => {
 		s.person = "Settings Person";
@@ -139,6 +145,7 @@ async function world() {
 		filmV2: idOf("exports/film-v2.mp4"),
 		clip: idOf("Clip 01.mp4"),
 		still: idOf("Still 02.png"),
+		idOf,
 	};
 }
 
@@ -347,6 +354,48 @@ describe("timelines through the API", () => {
 		).toBe(400);
 	});
 
+	it("adds a finished edit as made from an earlier one in one request, or as a new film, each made produced (D99)", async () => {
+		const w = await world();
+		await w.call("POST", `/assets/${w.film}/timelines`, upload(SAMPLE));
+		await w.call("POST", `/assets/${w.film}/statements`, {
+			fields: { text: "Made from two takes and a still.", author: "A. Maker" },
+		});
+		const before = await w.call("GET", `/assets/${w.filmV2}`);
+		expect(before.body.fields).toMatchObject({ is_output: false });
+		expect(before.body.fields.kind).not.toBe("produced");
+
+		// What "Add a finished edit" sends when an earlier edit is chosen: start-from alone.
+		const made = await w.call("POST", `/assets/${w.filmV2}/start-from`, {
+			fields: { from_id: w.film, as: "made_from" },
+		});
+		expect(made.status).toBe(200);
+		expect(made.body.asset.fields).toMatchObject({
+			is_output: true,
+			kind: "produced",
+		});
+		expect(made.body.asset.statements).toMatchObject([
+			{ text: "Made from two takes and a still." },
+		]);
+		expect(made.body.asset.relationships).toContainEqual(
+			expect.objectContaining({
+				type: "made_from",
+				direction: "parent",
+				otherAssetId: w.film,
+			}),
+		);
+
+		// "No, it's a new film": the asset edit, which makes a scanned kind produced.
+		const clip = await w.call("PATCH", `/assets/${w.clip}`, {
+			fields: { is_output: true },
+		});
+		expect(clip.status).toBe(200);
+		expect(clip.body.asset.fields).toMatchObject({
+			is_output: true,
+			kind: "produced",
+		});
+		expect(clip.body.changed.sort()).toEqual(["is_output", "kind"]);
+	});
+
 	it("picks the image an edit is shown by, taking only image_id, and a new export starts with it (D52)", async () => {
 		const w = await world();
 		await w.call("POST", `/assets/${w.film}/timelines`, upload(SAMPLE));
@@ -468,6 +517,62 @@ describe("a timeline file holding several sequences (Phase 8 step 6)", () => {
 		const answer = await w.call("POST", `/assets/${w.film}/timelines`, extra);
 		expect(answer.status).toBe(400);
 		expect(answer.body.error).toMatch(/no field primary_track/);
+	});
+});
+
+describe("a timeline that runs on past its film (D97)", () => {
+	it("leaves out what sits after the film's end, says so, and never links its sources to the edit", async () => {
+		const w = await world(["Shot A.mov", "Parked take.mov"]);
+		giveLength(w.folder, "exports/film.mp4", 10);
+		const r = await w.call(
+			"POST",
+			`/assets/${w.film}/timelines`,
+			upload(FILM_LENGTH, "cut.xml"),
+		);
+		expect(r.status).toBe(200);
+		expect(r.body.import.film).toMatchObject({
+			filmSeconds: 10,
+			cutAtSeconds: 10,
+			trimmed: [{ name: "Shot C.mov", track: "V1" }],
+		});
+		expect(r.body.import.film.leftOut).toHaveLength(4);
+		expect(r.body.import.clips).toBe(5);
+		const t = r.body.timeline;
+		expect(t.durationFrames).toBe(250);
+		expect(t.breakdown.durationSeconds).toBe(10);
+		expect(t.notes).toEqual([
+			expect.stringMatching(/declares 250 frames/),
+			...r.body.import.film.notes,
+		]);
+		expect(t.notes[1]).toMatch(
+			/^2 clips sit after the film ends at 0:10\.0 and are not in it: Parked take\.mov/,
+		);
+		expect(t.sources.map((s: { name: string }) => s.name)).toEqual([
+			"Shot A.mov",
+			"Shot B.mov",
+			"Shot C.mov",
+		]);
+		const film = (await w.call("GET", `/assets/${w.film}`)).body;
+		expect(
+			film.relationships.map((x: { otherAssetId: number }) => x.otherAssetId),
+		).toEqual([w.idOf("Shot A.mov")]);
+	});
+
+	it("imports the whole timeline, as before, while the film's length is unknown", async () => {
+		const w = await world();
+		const r = await w.call(
+			"POST",
+			`/assets/${w.film}/timelines`,
+			upload(FILM_LENGTH, "cut.xml"),
+		);
+		expect(r.status).toBe(200);
+		expect(r.body.import.clips).toBe(9);
+		expect(r.body.import.film).toMatchObject({
+			filmSeconds: null,
+			leftOut: [],
+			notes: [],
+		});
+		expect(r.body.timeline.durationFrames).toBe(500);
 	});
 });
 

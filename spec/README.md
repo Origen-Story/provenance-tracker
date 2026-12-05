@@ -7,7 +7,7 @@ The formats that other people's software relies on. Each has a version number, e
 | Creator statement: the data of the C2PA assertion `org.provenancetracker.creator_statement`, signed into a finished film | 3       | [`creator-statement.v3.schema.json`](creator-statement.v3.schema.json) | `buildCreatorStatement` in [`packages/core/src/manifest/build.js`](../packages/core/src/manifest/build.js)             |
 | Public export: `<name>.provenance.json`, what the public viewer reads                                                    | 3       | [`public-export.v3.schema.json`](public-export.v3.schema.json)         | `buildPublicExport` in [`packages/core/src/manifest/public-export.js`](../packages/core/src/manifest/public-export.js) |
 | Public export, format 2 (until D72): no fingerprint of the signing certificate. The viewer still reads it                | 2       | [`public-export.v2.schema.json`](public-export.v2.schema.json)         | read by `public-viewer/src/model.js`; no longer written                                                                |
-| Public export, format 1 (until D57): one `signature` block, no identity, no addresses. The viewer still reads it         | 1       | [`public-export.v1.schema.json`](public-export.v1.schema.json)         | `buildPublicExportV1`, kept for the Postgres migration's byte-for-byte check                                           |
+| Public export, format 1 (until D57): one `signature` block, no identity, no addresses. The viewer still reads it         | 1       | [`public-export.v1.schema.json`](public-export.v1.schema.json)         | `buildPublicExportV1`, kept exactly as it was; the later formats start from it                                         |
 
 The catalog, one SQLite file per project, is also a format with a version, with its opening and upgrade rules in docs/decisions.md D26. Each format's SQL is written from its source by `npm run catalog:write`:
 
@@ -34,3 +34,7 @@ A change that a reader of the current version could misread (a field removed, re
 ## Addresses
 
 The label `org.provenancetracker.creator_statement` is the reverse of `provenancetracker.org`, a domain the project holds (D5, D18). Each schema's `$id` is its GitHub address until that domain serves the schemas at stable addresses.
+
+## License
+
+The text of these specifications (this README and the titles and descriptions in the schemas) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): anyone may implement, quote or adapt it with credit. The schema and SQL files, as files software reads, are under the Apache License 2.0 like the code. [LICENSE](LICENSE) in this folder says exactly what each covers.

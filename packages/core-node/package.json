@@ -1,6 +1,6 @@
 {
 	"name": "@provenancetracker/core-node",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"private": true,
 	"description": "The parts of Provenance Tracker that touch this machine: opening catalogs, this machine's settings, media roots, the cloud-sync check and the command line. The logic stays in @provenancetracker/core.",
 	"license": "Apache-2.0",
@@ -10,7 +10,7 @@
 	},
 	"dependencies": {
 		"@contentauth/c2pa-node": "0.12.1",
-		"@provenancetracker/core": "0.2.0",
+		"@provenancetracker/core": "0.3.0",
 		"exiftool-vendored": "39.1.0"
 	},
 	"engines": {

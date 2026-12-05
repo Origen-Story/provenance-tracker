@@ -6,11 +6,13 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { outputs, type AssetRecord } from "../api.ts";
 import { assetKey } from "../asset/shared.ts";
+import { changedUnderneathWords, useDraft } from "../draft.ts";
 import { bytes, SIGNED_STATUS } from "../labels.ts";
 import {
 	Button,
 	buttonClass,
 	Card,
+	ChangedUnderneath,
 	Fold,
 	Loading,
 	Problem,
@@ -254,9 +256,15 @@ function Published({
 }) {
 	const qc = useQueryClient();
 	const signing = asset.signatures.find((s) => s.id === signatureId);
-	const saved = signing?.publication ?? { fileUrl: "", pageUrl: "" };
-	const [fileUrl, setFileUrl] = useState(saved.fileUrl);
-	const [pageUrl, setPageUrl] = useState(saved.pageUrl);
+	const saved = {
+		fileUrl: signing?.publication?.fileUrl ?? "",
+		pageUrl: signing?.publication?.pageUrl ?? "",
+	};
+	// Follows the saved addresses when another tab changes them (draft.ts).
+	const { draft, setDraft, reset, changedUnderneath } = useDraft(saved);
+	const { fileUrl, pageUrl } = draft;
+	const setFileUrl = (v: string) => setDraft((d) => ({ ...d, fileUrl: v }));
+	const setPageUrl = (v: string) => setDraft((d) => ({ ...d, pageUrl: v }));
 	const save = useMutation({
 		mutationFn: () =>
 			outputs.setPublication(projectId, signatureId, {
@@ -269,8 +277,10 @@ function Published({
 			qc.invalidateQueries({
 				queryKey: [...assetKey(projectId, asset.id), "export", signatureId],
 			});
-			setFileUrl(answer.publication?.fileUrl ?? "");
-			setPageUrl(answer.publication?.pageUrl ?? "");
+			reset({
+				fileUrl: answer.publication?.fileUrl ?? "",
+				pageUrl: answer.publication?.pageUrl ?? "",
+			});
 		},
 	});
 	const changed =
@@ -311,6 +321,13 @@ function Published({
 					<span className="text-xs text-text-secondary">Saved</span>
 				)}
 			</div>
+			<ChangedUnderneath
+				words={
+					changedUnderneath.length
+						? changedUnderneathWords("addresses")
+						: undefined
+				}
+			/>
 			<Problem error={save.error} />
 		</Card>
 	);

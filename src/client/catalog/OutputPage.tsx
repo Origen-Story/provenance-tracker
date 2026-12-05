@@ -11,7 +11,7 @@ import { OriginBadge } from "./badge.tsx";
 import CompositionTab from "./output/CompositionTab.tsx";
 import ExportTab from "./output/ExportTab.tsx";
 import SigningTab from "./output/SigningTab.tsx";
-import StartFrom, { startedFromLink } from "./output/StartFrom.tsx";
+import { startedFromLink } from "./output/StartFrom.tsx";
 import Revisions, { VersionsLine } from "./output/Revisions.tsx";
 import StatementTab from "./output/StatementTab.tsx";
 import { ownCut } from "./output/shared.tsx";
@@ -140,12 +140,9 @@ export default function OutputPage() {
 			{!f.is_output && (
 				<p className="text-sm text-warning">
 					This asset is not marked as a finished edit. Mark it at the foot of
-					its details page, or start it from an earlier edit below, to sign it
-					as one.
+					its details page, or copy the details from an earlier version on the
+					Statement tab, to sign it as one.
 				</p>
-			)}
-			{!started && asset.statements.length === 0 && (
-				<StartFrom projectId={p} asset={asset} />
 			)}
 			<Revisions projectId={p} asset={asset} />
 			<div

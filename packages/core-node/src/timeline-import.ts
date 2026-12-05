@@ -25,6 +25,10 @@ import { openTimeline } from "@provenancetracker/core/timeline/formats/index.js"
 import { mayOpenSourcePath } from "@provenancetracker/core/timeline/source-paths.ts";
 import { chooseSequence } from "@provenancetracker/core/timeline/sequence-choice.ts";
 import {
+	fitToFilm,
+	type FilmFit,
+} from "@provenancetracker/core/timeline/film-length.ts";
+import {
 	buildMatchIndex,
 	matchClips,
 	matchesByClip,
@@ -197,6 +201,8 @@ export interface TimelineImport {
 		of: number;
 		by: "chosen" | "only" | "length";
 	};
+	/** What the film's own length did to the timeline (D97): clips left out or trimmed, in words. */
+	film: FilmFit;
 }
 
 /**
@@ -230,9 +236,10 @@ export async function importTimeline(
 	// and for the sequence chosen from it.
 	const timeline = openTimeline(text);
 	const list = timeline.sequences();
+	const filmSeconds = secondsOf(project, content);
 	const choice = chooseSequence(list, {
 		requested: opts.sequence ?? null,
-		outputSeconds: secondsOf(project, content),
+		outputSeconds: filmSeconds,
 	});
 	if ("refuse" in choice)
 		throw new SequenceChoiceError(
@@ -243,7 +250,13 @@ export async function importTimeline(
 				seconds: c.seconds,
 			})),
 		);
-	const parsed = timeline.parse({ sequence: choice.index });
+	// The film is what its file holds: clips parked after its end, or past
+	// the end of an exported range, are not in it (D97). Cut before matching,
+	// so a source only they use is never linked to the edit.
+	const { timeline: parsed, fit } = fitToFilm(
+		timeline.parse({ sequence: choice.index }),
+		filmSeconds,
+	);
 	const sha256 = createHash("sha256").update(opts.bytes).digest("hex");
 	keepFile(project.folder, opts.bytes, sha256);
 
@@ -296,6 +309,7 @@ export async function importTimeline(
 			of: list.length,
 			by: choice.by,
 		},
+		film: fit,
 	};
 }
 

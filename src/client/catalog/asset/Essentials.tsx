@@ -11,9 +11,11 @@ import { originClassDef } from "@provenancetracker/core/origin-vocabulary.js";
 import { assets, type AssetRecord } from "../api.ts";
 import { CLASS_OPTIONS, KIND_LABEL, KINDS } from "../labels.ts";
 import { OriginBadge } from "../badge.tsx";
+import { changedUnderneathWords, useDraft } from "../draft.ts";
 import {
 	Button,
 	buttonClass,
+	ChangedUnderneath,
 	Checkbox,
 	FoldMark,
 	Problem,
@@ -53,7 +55,9 @@ export default function Essentials({
 	const take = useTakeAnswer(projectId, asset.id);
 	const f = asset.fields;
 	const recorded = recordedOf(asset);
-	const [draft, setDraft] = useState(recorded);
+	// Follows the saved record when it changes underneath: a classify run
+	// after a link, another tab (draft.ts).
+	const { draft, setDraft, reset, changedUnderneath } = useDraft(recorded);
 	const [note, setNote] = useState("");
 	const changed = changedFields(recorded, draft);
 	const count = Object.keys(changed).length;
@@ -65,7 +69,7 @@ export default function Essentials({
 		mutationFn: () => assets.edit(projectId, asset.id, changed, note.trim()),
 		onSuccess: (r) => {
 			take(r);
-			setDraft(recordedOf(r.asset));
+			reset(recordedOf(r.asset));
 			setNote("");
 		},
 	});
@@ -267,10 +271,7 @@ export default function Essentials({
 							className="flex-1 min-w-48 h-9 bg-card-bg border border-border-strong rounded-lg px-2.5 text-[13px] text-text-primary"
 						/>
 						<span className="ml-auto flex gap-2">
-							<Button
-								onClick={() => setDraft(recorded)}
-								disabled={save.isPending}
-							>
+							<Button onClick={() => reset()} disabled={save.isPending}>
 								Discard
 							</Button>
 							<Button
@@ -288,6 +289,13 @@ export default function Essentials({
 					</span>
 				)}
 			</div>
+			<ChangedUnderneath
+				words={
+					changedUnderneath.length
+						? changedUnderneathWords("record of how it was made")
+						: undefined
+				}
+			/>
 			<Problem error={save.error} />
 		</section>
 	);

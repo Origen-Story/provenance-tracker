@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { assets, type AssetRecord } from "../api.ts";
+import { changedUnderneathWords, useDraft } from "../draft.ts";
 import { Card, SaveBar, TextArea, TextField } from "../ui.tsx";
 import { useReportUnsaved } from "./dirty.tsx";
 import { changedFields, str, useTakeAnswer } from "./shared.ts";
@@ -87,7 +88,7 @@ export default function DetailsForm({
 }) {
 	const take = useTakeAnswer(projectId, asset.id);
 	const initial = initialOf(asset);
-	const [draft, setDraft] = useState<Record<string, unknown>>(initial);
+	const { draft, setDraft, reset, changedUnderneath } = useDraft(initial);
 	const [note, setNote] = useState("");
 	const recorded = {
 		...asset.fields,
@@ -102,7 +103,7 @@ export default function DetailsForm({
 		},
 		onSuccess: (r) => {
 			take(r);
-			setDraft(initialOf(r.asset));
+			reset(initialOf(r.asset));
 			setNote("");
 		},
 	});
@@ -119,11 +120,16 @@ export default function DetailsForm({
 				count={count}
 				saving={save.isPending}
 				onSave={() => save.mutate()}
-				onUndo={() => setDraft(initial)}
+				onUndo={() => reset()}
 				error={save.error}
 				note={note}
 				onNote={setNote}
 				saveLabel="Save details"
+				changedUnderneath={
+					changedUnderneath.length
+						? changedUnderneathWords("details")
+						: undefined
+				}
 			/>
 			{GROUPS.map((g) => (
 				<div key={g.title}>

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { projects, type ProjectSummary } from "./api.ts";
+import { changedUnderneathWords, useDraft } from "./draft.ts";
 import { SigningSetUp } from "./output/SigningTab.tsx";
 import {
 	Card,
@@ -79,7 +80,8 @@ function SettingsForm({ summary }: { summary: ProjectSummary }) {
 	const qc = useQueryClient();
 	const p = summary.projectId;
 	const saved = draftOf(summary.settings);
-	const [draft, setDraft] = useState<Draft>(saved);
+	// Follows the saved settings when another tab changes them (draft.ts).
+	const { draft, setDraft, reset, changedUnderneath } = useDraft<Draft>(saved);
 	const [note, setNote] = useState("");
 	const changed = KEYS.filter((k) => draft[k].trim() !== saved[k]);
 	const urlProblem = identityProblem(draft.cawg_identity_url);
@@ -95,7 +97,7 @@ function SettingsForm({ summary }: { summary: ProjectSummary }) {
 				old ? { ...old, name: r.settings.name, settings: r.settings } : old,
 			);
 			qc.invalidateQueries({ queryKey: ["catalog", "projects"] });
-			setDraft(draftOf(r.settings));
+			reset(draftOf(r.settings));
 			setNote("");
 		},
 	});
@@ -106,11 +108,16 @@ function SettingsForm({ summary }: { summary: ProjectSummary }) {
 				count={changed.length}
 				saving={save.isPending}
 				onSave={() => save.mutate()}
-				onUndo={() => setDraft(saved)}
+				onUndo={() => reset()}
 				error={save.error}
 				note={note}
 				onNote={setNote}
 				blocked={!draft.name.trim() || !!urlProblem}
+				changedUnderneath={
+					changedUnderneath.length
+						? changedUnderneathWords("settings")
+						: undefined
+				}
 			/>
 			<TextField label="Name" value={draft.name} onChange={set("name")} />
 			{!draft.name.trim() && (

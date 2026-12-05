@@ -4,7 +4,15 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { IDENTIFIER_SCHEMES } from "@provenancetracker/core/catalog/identifiers.ts";
 import { assets, type AssetRecord, type Credit } from "../api.ts";
-import { Button, Card, Problem, Select, TextField } from "../ui.tsx";
+import { changedUnderneathWords, useDraft } from "../draft.ts";
+import {
+	Button,
+	Card,
+	ChangedUnderneath,
+	Problem,
+	Select,
+	TextField,
+} from "../ui.tsx";
 import { useTakeAnswer } from "./shared.ts";
 
 /**
@@ -98,13 +106,10 @@ function CreditRow({
 	credit: Credit;
 }) {
 	const take = useTakeAnswer(projectId, assetId);
-	const [draft, setDraft] = useState({
-		role: credit.role,
-		name: credit.name,
-		on_behalf_of: credit.on_behalf_of,
-		identifier_scheme: credit.identifier_scheme,
-		identifier: credit.identifier,
-	});
+	// Follows the saved credit when another tab changes it (draft.ts).
+	const { draft, setDraft, reset, changedUnderneath } = useDraft(
+		creditValues(credit),
+	);
 	const changed = Object.fromEntries(
 		Object.entries(draft).filter(
 			([k, v]) => v !== credit[k as keyof typeof draft],
@@ -112,7 +117,12 @@ function CreditRow({
 	);
 	const save = useMutation({
 		mutationFn: () => assets.editCredit(projectId, assetId, credit.id, changed),
-		onSuccess: take,
+		onSuccess: (r) => {
+			take(r);
+			// As saved: a scheme is kept in lower case, each value trimmed.
+			const now = r.asset.credits.find((c) => c.id === credit.id);
+			if (now) reset(creditValues(now));
+		},
 	});
 	const remove = useMutation({
 		mutationFn: () => assets.removeCredit(projectId, assetId, credit.id),
@@ -157,9 +167,26 @@ function CreditRow({
 					Remove this credit
 				</Button>
 			</div>
+			<ChangedUnderneath
+				words={
+					changedUnderneath.length
+						? changedUnderneathWords("credit")
+						: undefined
+				}
+			/>
 			<Problem error={save.error ?? remove.error} />
 		</div>
 	);
+}
+
+function creditValues(credit: Credit) {
+	return {
+		role: credit.role,
+		name: credit.name,
+		on_behalf_of: credit.on_behalf_of,
+		identifier_scheme: credit.identifier_scheme,
+		identifier: credit.identifier,
+	};
 }
 
 function AddCredit({

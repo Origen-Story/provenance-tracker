@@ -128,32 +128,69 @@ export function recentWork(db: DatabaseSync, limit = 6): WorkItem[] {
 	return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }
 
-/** How many signed copies the project has, and the newest. */
+/**
+ * How many signed copies the project has, and the newest. Revisions of one
+ * film share its public title (start-from copies it, D50), so the newest is
+ * also named by its own file: the signed copy's name where a scan still sees
+ * it, else the name of the edit it was signed from.
+ */
 export function signedCopies(db: DatabaseSync): {
 	count: number;
-	newest: { assetId: number; title: string; version: number } | null;
+	newest: {
+		assetId: number;
+		title: string;
+		version: number;
+		/** The signed copy's own file name, or null when no scan sees it now. */
+		fileName: string | null;
+		/** The edit's own file name (never a signed copy), or null. */
+		editFileName: string | null;
+	} | null;
 } {
 	const { n } = db.prepare("SELECT count(*) AS n FROM signatures").get() as {
 		n: number;
 	};
 	const newest = db
 		.prepare(
-			`SELECT s.asset_id AS assetId, s.version, a.public_title, a.title
+			`SELECT s.asset_id AS assetId, s.version, s.signed_sha256, a.public_title, a.title
 			 FROM signatures s JOIN assets a ON a.id = s.asset_id
 			 ORDER BY s.id DESC LIMIT 1`,
 		)
 		.get() as
-		| { assetId: number; version: number; public_title: string; title: string }
+		| {
+				assetId: number;
+				version: number;
+				signed_sha256: string;
+				public_title: string;
+				title: string;
+		  }
 		| undefined;
+	if (!newest) return { count: n, newest: null };
+	const base = (path: string | undefined) =>
+		path ? path.split("/").pop()! : null;
+	const signedPath = db
+		.prepare(
+			`SELECT path FROM locations
+			 WHERE content_sha256 = ? AND gone_run_id IS NULL
+			 ORDER BY last_seen_run_id DESC, path LIMIT 1`,
+		)
+		.get(newest.signed_sha256) as { path: string } | undefined;
+	const editPath = db
+		.prepare(
+			`SELECT l.path FROM contents c
+			 JOIN locations l ON l.content_sha256 = c.sha256 AND l.gone_run_id IS NULL
+			 WHERE c.asset_id = ?
+			   AND NOT EXISTS (SELECT 1 FROM signatures s WHERE s.signed_sha256 = c.sha256)
+			 ORDER BY c.created_at DESC, c.rowid DESC, l.path LIMIT 1`,
+		)
+		.get(newest.assetId) as { path: string } | undefined;
 	return {
 		count: n,
-		newest: newest
-			? {
-					assetId: newest.assetId,
-					title:
-						newest.public_title || newest.title || `Asset ${newest.assetId}`,
-					version: newest.version,
-				}
-			: null,
+		newest: {
+			assetId: newest.assetId,
+			title: newest.public_title || newest.title || `Asset ${newest.assetId}`,
+			version: newest.version,
+			fileName: base(signedPath?.path),
+			editFileName: base(editPath?.path),
+		},
 	};
 }

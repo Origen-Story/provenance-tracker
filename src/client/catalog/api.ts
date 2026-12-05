@@ -121,7 +121,15 @@ export interface ProjectSummary {
 	/** Signed copies: how many, and the newest. */
 	signed: {
 		count: number;
-		newest: { assetId: number; title: string; version: number } | null;
+		newest: {
+			assetId: number;
+			title: string;
+			version: number;
+			/** The signed copy's own file name, or null when no scan sees it now. */
+			fileName: string | null;
+			/** The edit's own file name, or null. */
+			editFileName: string | null;
+		} | null;
 	};
 	/** What happened lately, newest first. */
 	recent: WorkItem[];

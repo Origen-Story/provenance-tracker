@@ -2,7 +2,7 @@
 // for each run or group of edits, and a shorter line under it. Pure, so it is
 // tested without a page.
 
-import type { WorkItem } from "./api.ts";
+import type { ProjectSummary, WorkItem } from "./api.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) =>
 	`${n} ${n === 1 ? one : many}`;
@@ -112,4 +112,17 @@ export function whenShort(iso: string, now = new Date()): string {
 		return `today ${t.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
 	if (days === 1) return "yesterday";
 	return t.toLocaleDateString(undefined, { dateStyle: "medium" });
+}
+
+/**
+ * The newest signed copy, named so one revision is told from another: its
+ * own file name where a scan sees it, else the edit's file and the version,
+ * else the title (revisions share their public title, D50).
+ */
+export function newestSignedLine(
+	newest: ProjectSummary["signed"]["newest"],
+): string {
+	if (!newest) return "None signed yet";
+	if (newest.fileName) return `Newest: ${newest.fileName}`;
+	return `Newest: ${newest.editFileName ?? newest.title}, v${newest.version}`;
 }

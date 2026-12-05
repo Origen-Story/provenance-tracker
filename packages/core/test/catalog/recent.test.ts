@@ -92,10 +92,30 @@ describe("recentWork", () => {
 });
 
 describe("signedCopies", () => {
-	it("counts the signed copies and names the newest", () => {
+	it("counts the signed copies and names the newest, by its own file too", () => {
 		expect(signedCopies(sample())).toEqual({
 			count: 1,
-			newest: { assetId: 4, title: "Finished film", version: 1 },
+			newest: {
+				assetId: 4,
+				title: "Finished film",
+				version: 1,
+				fileName: "film.signed.v1.mp4",
+				editFileName: "film.mp4",
+			},
+		});
+	});
+
+	it("leaves the copy's file name out when no scan sees it now", () => {
+		const db = sample();
+		const { signed_sha256 } = db
+			.prepare("SELECT signed_sha256 FROM signatures")
+			.get() as { signed_sha256: string };
+		db.prepare(
+			"UPDATE locations SET gone_run_id = last_seen_run_id WHERE content_sha256 = ?",
+		).run(signed_sha256);
+		expect(signedCopies(db).newest).toMatchObject({
+			fileName: null,
+			editFileName: "film.mp4",
 		});
 	});
 });

@@ -1025,18 +1025,22 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 	font-weight: 600;
 	color: var(--ptv-heading);
 }
-.ptv a.ptv-button {
+.ptv a.ptv-button,
+.ptv button.ptv-button {
 	justify-self: start;
 	display: inline-flex;
 	align-items: baseline;
 	gap: 0.2rem;
 	margin-top: 0.45rem;
 	padding: 0.6rem 1.1rem;
+	border: 0;
 	border-radius: 999px;
+	font: inherit;
 	text-decoration: none;
 	font-weight: 600;
 	color: var(--ptv-bg);
 	background: var(--ptv-heading);
+	cursor: pointer;
 }
 .ptv-button-sub {
 	font-weight: 400;
@@ -1153,34 +1157,44 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 	}
 }
 
-/* Check a copy you have (D58): a file picker, its progress, and the result. */
+/* Check a copy you have (D58): a button that opens the file picker (D100),
+   what it does, its progress, and the result. The file input itself stays
+   hidden: the button is what a visitor sees, reaches and hears. */
 .ptv-copy-check {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 0.5rem;
+	margin-top: 0.5rem;
+}
+.ptv-copy-check .ptv-button {
+	margin-top: 0;
+}
+.ptv-copy-check p {
+	margin: 0;
+}
+.ptv-file-input[hidden] {
+	display: none;
+}
+.ptv-verdict-card .ptv-file-name {
+	margin: 0.15rem 0 0.35rem;
+	color: var(--ptv-muted);
+}
+/* The fingerprint and the terminal commands, folded under the check. */
+.ptv-terminal {
 	margin-top: 0.75rem;
 }
-/* A file picker is wider than a 320px screen: let it shrink (WCAG 1.4.10). */
-.ptv-file-input {
-	min-width: 0;
-	max-width: 100%;
-	font: inherit;
-	font-size: 0.9rem;
-	color: var(--ptv-text);
+.ptv-terminal > p,
+.ptv-terminal > .ptv-hash {
+	margin-top: 0.5rem;
 }
-.ptv-file-input::file-selector-button {
-	font: inherit;
-	margin-right: 0.75rem;
-	padding: 0.35rem 0.95rem;
-	border: 1px solid var(--ptv-text);
-	border-radius: 999px;
-	background: transparent;
-	color: var(--ptv-text);
-	cursor: pointer;
-}
-.ptv-file-input:focus-visible {
-	outline: 2px solid currentColor;
-	outline-offset: 2px;
+/* The independent viewers, one link each (D100). */
+.ptv-viewer-links {
+	list-style: none;
+	margin: 0.4rem 0 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 1.5rem;
 }
 .ptv-progress {
 	width: 100%;

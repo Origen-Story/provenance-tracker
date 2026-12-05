@@ -9,6 +9,12 @@
 //     theme: 'dark',                                    // or 'light'
 //     appName: 'Provenance Tracker',                    // the small line above the title
 //     themeToggle: true,                                // light/dark switch, top right
+//     verifyLinks: [{ name: 'C2PA Viewer', url: 'https://c2paviewer.com/' }],
+//                                                       // optional (D100): the independent viewers
+//                                                       // "Check it yourself" links, in order; by
+//                                                       // default Content Credentials Verify and
+//                                                       // C2PA Viewer
+//     verifyUrl: 'https://...',                         // optional, older: the first viewer's address
 //     readCredentials: async (file) => report           // optional (D61): a C2PA reader the
 //                                                       // page builds, e.g. with c2pa-web
 //   });
@@ -61,7 +67,38 @@ import { signingCertificate, NotSure } from "./certificate.js";
 
 let checks = 0;
 
-const VERIFY_URL = "https://contentcredentials.org/verify";
+// The independent viewers "Check it yourself" links by default (D100): plain
+// links, each opening the viewer's own page, where the visitor picks the file.
+const VERIFY_LINKS = [
+	{
+		name: "Content Credentials Verify",
+		url: "https://verify.contentauthenticity.org/",
+	},
+	{ name: "C2PA Viewer", url: "https://c2paviewer.com/" },
+];
+
+/**
+ * The viewers to link: the page's own list (verifyLinks) or the default one,
+ * each address checked by pageLink and each name a plain string. The older
+ * verifyUrl option, when it is a usable address, replaces the first viewer's
+ * address. A list left empty falls back to the default, so the step always
+ * names at least one viewer.
+ */
+function viewerLinks(opts, base) {
+	const given = Array.isArray(opts.verifyLinks) ? opts.verifyLinks : [];
+	const usable = (list) =>
+		list
+			.map((l) => ({
+				name: typeof l?.name === "string" ? l.name.trim() : "",
+				url: pageLink(l?.url, base),
+			}))
+			.filter((l) => l.name && l.url);
+	const list = usable(given).length ? usable(given) : usable(VERIFY_LINKS);
+	const first = pageLink(opts.verifyUrl, base);
+	if (first) list[0] = { ...list[0], url: first };
+	return list;
+}
+
 const LANES = [
 	{ key: "picture", label: "Picture", kind: "picture" },
 	{ key: "audio", label: "Sound", kind: "audio" },
@@ -1407,11 +1444,32 @@ class Viewer {
 
 	// Check a copy the visitor has, here in the browser (D58): its SHA-256, a
 	// slice at a time, compared with the record's. Nothing is uploaded; a copy
-	// of another size is answered at once, without reading it.
+	// of another size is answered at once, without reading it. A real button
+	// opens the file picker (D100): the browser's own file input cannot be
+	// relabelled, and "Choose File" says nothing of what it is for.
 	copyCheck() {
 		const f = this.exp.signedFile;
 		const id = `ptv-copy-file-${++checks}`;
-		const input = h("input", { type: "file", id, class: "ptv-file-input" });
+		const input = h("input", {
+			type: "file",
+			id,
+			class: "ptv-file-input",
+			hidden: true,
+		});
+		const pick = h(
+			"button",
+			{
+				type: "button",
+				class: "ptv-button",
+				"aria-describedby": `${id}-what`,
+				onclick: () => {
+					// So the same file, picked again, is checked again.
+					input.value = "";
+					input.click();
+				},
+			},
+			"Check the file you downloaded",
+		);
 		const progress = h("progress", {
 			class: "ptv-progress",
 			max: "100",
@@ -1431,7 +1489,7 @@ class Viewer {
 			role: "status",
 			"aria-live": "polite",
 		});
-		const card = (label, verdict, hex) =>
+		const card = (label, verdict, hex, name) =>
 			h(
 				"div",
 				{ class: `ptv-verdict-card ptv-tone-${verdict.tone}` },
@@ -1441,12 +1499,15 @@ class Viewer {
 					h("span", { class: "ptv-result-label" }, label),
 					h("span", { class: "ptv-tone-word" }, TONE_WORDS[verdict.tone]),
 				),
+				name
+					? h("p", { class: "ptv-mono ptv-small ptv-file-name" }, name)
+					: null,
 				h("strong", {}, verdict.headline),
 				h("p", {}, verdict.detail),
 				hex ? h("p", { class: "ptv-mono ptv-small" }, groupHash(hex)) : null,
 			);
-		const show = (verdict, hex) =>
-			status.replaceChildren(card("Your copy", verdict, hex));
+		const show = (verdict, hex, name) =>
+			status.replaceChildren(card("Your copy", verdict, hex, name));
 		let reading = 0;
 		const readInside = async (file) => {
 			if (typeof read !== "function") return;
@@ -1485,7 +1546,7 @@ class Viewer {
 			} catch (err) {
 				if (mine === reading)
 					inside.replaceChildren(
-						`Its Content Credentials could not be read here (${err?.message || err}). Content Credentials Verify, below, reads them too.`,
+						`Its Content Credentials could not be read here (${err?.message || err}). The viewers in the next step read them too.`,
 					);
 			}
 		};
@@ -1497,7 +1558,7 @@ class Viewer {
 			readInside(file);
 			if (f.bytes && file.size !== f.bytes) {
 				progress.hidden = true;
-				show(copyVerdict("", this.exp), "");
+				show(copyVerdict("", this.exp), "", file.name);
 				return;
 			}
 			const ctrl = new AbortController();
@@ -1512,7 +1573,7 @@ class Viewer {
 						progress.value = Math.round((done / total) * 100);
 					},
 				});
-				show(copyVerdict(hex, this.exp), hex);
+				show(copyVerdict(hex, this.exp), hex, file.name);
 			} catch (err) {
 				if (err?.name !== "AbortError")
 					status.replaceChildren(
@@ -1528,10 +1589,11 @@ class Viewer {
 		return h(
 			"div",
 			{ class: "ptv-copy-check" },
+			pick,
 			h(
-				"label",
-				{ for: id, class: "ptv-small" },
-				"Or check a copy you have, here in your browser. The file is read on your device and not uploaded:",
+				"p",
+				{ class: "ptv-small ptv-muted", id: `${id}-what` },
+				"Your browser compares its fingerprint with the one recorded when the film was signed. The file stays on your device.",
 			),
 			input,
 			progress,
@@ -1597,7 +1659,7 @@ class Viewer {
 			h(
 				"p",
 				{ class: "ptv-muted ptv-small ptv-verify-sub" },
-				"Download the signed film and confirm its Content Credentials.",
+				"Download the signed film, confirm it is the same file, and see what’s signed into it.",
 			),
 			h(
 				"details",
@@ -1623,54 +1685,68 @@ class Viewer {
 						"li",
 						{},
 						h("span", { class: "ptv-step-h" }, "Confirm it is the same file"),
-						h(
-							"p",
-							{ class: "ptv-small" },
-							"Its SHA-256 fingerprint should be:",
-						),
-						h(
-							"div",
-							{ class: "ptv-hash" },
-							h(
-								"code",
-								{ class: "ptv-mono", title: f.sha256 },
-								groupHash(f.sha256),
-							),
-							copy,
-						),
-						h(
-							"p",
-							{ class: "ptv-muted ptv-small" },
-							"Windows: ",
-							h("code", {}, commands.windows),
-							". macOS or Linux: ",
-							h("code", {}, commands.unix),
-							commands.named
-								? "."
-								: ". Put the name of the file you downloaded where the command says.",
-						),
+						// The check in the browser first; the terminal route folded (D100).
 						this.copyCheck(),
+						h(
+							"details",
+							{ class: "ptv-fold ptv-terminal" },
+							foldSummary("Check it in a terminal instead"),
+							h(
+								"p",
+								{ class: "ptv-small" },
+								"Its SHA-256 fingerprint should be:",
+							),
+							h(
+								"div",
+								{ class: "ptv-hash" },
+								h(
+									"code",
+									{ class: "ptv-mono", title: f.sha256 },
+									groupHash(f.sha256),
+								),
+								copy,
+							),
+							h(
+								"p",
+								{ class: "ptv-muted ptv-small" },
+								"Windows: ",
+								h("code", {}, commands.windows),
+								". macOS or Linux: ",
+								h("code", {}, commands.unix),
+								commands.named
+									? "."
+									: ". Put the name of the file you downloaded where the command says.",
+							),
+						),
 					),
 					h(
 						"li",
 						{},
-						h("span", { class: "ptv-step-h" }, "Read its Content Credentials"),
+						h("span", { class: "ptv-step-h" }, "See what’s signed into it"),
 						h(
 							"p",
 							{ class: "ptv-small" },
-							"Open the file in an independent viewer, such as ",
-							h(
-								"a",
-								{
-									href:
-										pageLink(opts.verifyUrl, document.baseURI) || VERIFY_URL,
-									rel: "noopener noreferrer",
-									target: "_blank",
-								},
-								"Content Credentials Verify",
-								newTab(),
+							"Open the file in an independent viewer. It shows the ingredients and the creator’s statement signed into the file.",
+						),
+						h(
+							"ul",
+							{ class: "ptv-viewer-links", role: "list" },
+							viewerLinks(opts, document.baseURI).map((v) =>
+								h(
+									"li",
+									{},
+									h(
+										"a",
+										{
+											href: v.url,
+											rel: "noopener noreferrer",
+											target: "_blank",
+										},
+										v.name,
+										newTab(),
+									),
+								),
 							),
-							". It shows the same ingredients and the creator’s statement, signed into the file.",
 						),
 					),
 				),

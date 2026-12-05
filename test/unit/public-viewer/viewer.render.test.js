@@ -46,7 +46,10 @@ describe("the viewer, drawn", () => {
 		expect(links).toContain(
 			"https://media.example.org/films/morning-market.signed.v1.mp4",
 		);
-		expect(links).toContain("https://contentcredentials.org/verify");
+		// The two independent viewers, by default (D100).
+		expect(links).toContain("https://verify.contentauthenticity.org/");
+		expect(links).toContain("https://c2paviewer.com/");
+		expect(links).not.toContain("https://contentcredentials.org/verify");
 		// The example's own source types are linked.
 		expect(
 			links.filter((l) =>
@@ -73,8 +76,8 @@ describe("the viewer, drawn", () => {
 		});
 		expect(links.length).toBeGreaterThan(0);
 		for (const link of links) expect(link).toMatch(/^https:\/\//);
-		// The independent viewer falls back to the usual one.
-		expect(links).toContain("https://contentcredentials.org/verify");
+		// The first independent viewer falls back to the usual one.
+		expect(links).toContain("https://verify.contentauthenticity.org/");
 		// With no download address left, the page says so instead of linking.
 		expect(
 			dom.root.querySelectorAll(".ptv-button").filter((b) => b.tagName === "A"),
@@ -90,6 +93,119 @@ describe("the viewer, drawn", () => {
 			download: { url: "/files/film.signed.mp4" },
 		});
 		expect(links).toContain("https://example.org/files/film.signed.mp4");
+	});
+
+	describe("Check it yourself (D100)", () => {
+		const viewers = (root) =>
+			root
+				.querySelector(".ptv-viewer-links")
+				.querySelectorAll("a")
+				.map((a) => [
+					a.textContent.replace(" (opens in a new tab)", ""),
+					a.href,
+				]);
+
+		it("links the two independent viewers, in order, as plain links", async () => {
+			const { root } = await draw(example());
+			expect(viewers(root)).toEqual([
+				[
+					"Content Credentials Verify",
+					"https://verify.contentauthenticity.org/",
+				],
+				["C2PA Viewer", "https://c2paviewer.com/"],
+			]);
+			for (const a of root
+				.querySelector(".ptv-viewer-links")
+				.querySelectorAll("a"))
+				expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+			// Its own heading, apart from step 2's check.
+			expect(root.textContent).toContain("See what’s signed into it");
+			expect(root.textContent).not.toContain("Read its Content Credentials");
+			// The line under the section's heading names the three steps.
+			expect(root.textContent).toContain(
+				"Download the signed film, confirm it is the same file, and see what’s signed into it.",
+			);
+			expect(root.textContent).not.toContain("confirm its Content Credentials");
+		});
+
+		it("takes the page's own viewers, keeps only usable ones, and lets verifyUrl set the first address", async () => {
+			const { root } = await draw(example(), {
+				verifyLinks: [
+					{ name: "C2PA Viewer", url: "https://c2paviewer.com/" },
+					{ name: "Bad", url: "javascript:alert(1)" },
+					{ name: "", url: "https://example.net/" },
+					{ name: "Ours", url: "/verify" },
+				],
+				verifyUrl: "https://verify.example.net/",
+			});
+			expect(viewers(root)).toEqual([
+				["C2PA Viewer", "https://verify.example.net/"],
+				["Ours", "https://example.org/verify"],
+			]);
+		});
+
+		it("falls back to the usual viewers when the page's list has none it can use", async () => {
+			const { root } = await draw(example(), {
+				verifyLinks: [{ name: "Bad", url: "data:text/html,x" }],
+			});
+			expect(viewers(root).map(([name]) => name)).toEqual([
+				"Content Credentials Verify",
+				"C2PA Viewer",
+			]);
+		});
+
+		it("checks a copy from a real button, says what the check does, and folds the terminal route", async () => {
+			const { root } = await draw(example());
+			const button = root
+				.querySelectorAll("button")
+				.find((b) => b.textContent === "Check the file you downloaded");
+			expect(button).toBeDefined();
+			expect(button.getAttribute("type")).toBe("button");
+			// The browser's own file input is hidden; the button opens it.
+			const input = root.querySelector(".ptv-file-input");
+			expect(input.hidden).toBe(true);
+			let opened = 0;
+			input.click = () => opened++;
+			button.listeners.find((l) => l.type === "click").fn();
+			expect(opened).toBe(1);
+			// What the check does, read with the button.
+			const what = root.all.find(
+				(el) => el.id === button.getAttribute("aria-describedby"),
+			);
+			expect(what.textContent).toBe(
+				"Your browser compares its fingerprint with the one recorded when the film was signed. The file stays on your device.",
+			);
+			// The fingerprint and the commands sit in a fold after the check.
+			const fold = root.querySelector(".ptv-terminal");
+			expect(fold.tagName).toBe("DETAILS");
+			expect(fold.querySelector("summary").textContent).toBe(
+				"Check it in a terminal instead",
+			);
+			expect(fold.textContent.replaceAll(" ", "")).toContain(
+				example().signedFile.sha256,
+			);
+			expect(fold.querySelector(".ptv-copy")).not.toBeNull();
+		});
+
+		it("answers a file of another size at once, naming it", async () => {
+			const { root } = await draw(example());
+			const input = root.querySelector(".ptv-file-input");
+			input.files = [{ name: "holiday.mp4", size: 1234 }];
+			await input.listeners.find((l) => l.type === "change").fn();
+			const card = root
+				.querySelector(".ptv-copy-status")
+				.querySelector(".ptv-verdict-card");
+			expect(card.querySelector(".ptv-file-name").textContent).toBe(
+				"holiday.mp4",
+			);
+			expect(card.classList.contains("ptv-tone-bad")).toBe(true);
+		});
+
+		it("says nothing of reading Content Credentials when the page has no reader", async () => {
+			const { root } = await draw(example());
+			const check = root.querySelector(".ptv-copy-check");
+			expect(check.textContent).not.toMatch(/Content Credentials/);
+		});
 	});
 
 	it("does not put an odd file name into the commands a visitor is told to paste", async () => {

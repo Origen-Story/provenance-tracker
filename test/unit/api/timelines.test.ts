@@ -540,11 +540,8 @@ describe("a timeline that runs on past its film (D97)", () => {
 		const t = r.body.timeline;
 		expect(t.durationFrames).toBe(250);
 		expect(t.breakdown.durationSeconds).toBe(10);
-		expect(t.notes).toEqual([
-			expect.stringMatching(/declares 250 frames/),
-			...r.body.import.film.notes,
-		]);
-		expect(t.notes[1]).toMatch(
+		expect(t.notes).toEqual(r.body.import.film.notes);
+		expect(t.notes[0]).toMatch(
 			/^2 clips sit after the film ends at 0:10\.0 and are not in it: Parked take\.mov/,
 		);
 		expect(t.sources.map((s: { name: string }) => s.name)).toEqual([
@@ -570,9 +567,14 @@ describe("a timeline that runs on past its film (D97)", () => {
 		expect(r.body.import.film).toMatchObject({
 			filmSeconds: null,
 			leftOut: [],
-			notes: [],
+			notes: [
+				expect.stringMatching(
+					/^The sequence is marked to end at 0:10.0, but its clips run to 0:20.0./,
+				),
+			],
 		});
 		expect(r.body.timeline.durationFrames).toBe(500);
+		expect(r.body.timeline.notes).toEqual(r.body.import.film.notes);
 	});
 });
 

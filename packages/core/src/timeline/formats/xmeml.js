@@ -303,10 +303,9 @@ function readSequence(seq, fileDefs, notes) {
 			t.clips.filter((c) => c.enabled).map((c) => c.endFrame),
 		),
 	);
-	if (lastEnd > declared)
-		notes.push(
-			`the sequence declares ${declared} frames but its clips run to frame ${lastEnd}; using ${lastEnd}`,
-		);
+	// The timeline runs to its last clip. What the sequence declares is kept
+	// beside it: fitToFilm (film-length.ts) says, in times, when the two
+	// differ and the film's own length cannot settle it.
 	return {
 		sequence: {
 			name: text(seq.name),
@@ -314,6 +313,7 @@ function readSequence(seq, fileDefs, notes) {
 			ntsc: rate.ntsc,
 			fps: rate.fps,
 			durationFrames: Math.max(declared, lastEnd),
+			declaredFrames: declared,
 			width: num(vformat?.width, 0),
 			height: num(vformat?.height, 0),
 			startTimecode: text(tc?.string) || "",

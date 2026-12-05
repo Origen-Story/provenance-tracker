@@ -73,6 +73,8 @@ describe("interpretReport", () => {
 			),
 		).toMatchObject({
 			status: "valid",
+			// Says where the trust comes from, in the public record's words.
+			label: "Valid, on the C2PA trust list",
 			claim: "trusted",
 			timestamped: true,
 			untrusted: false,

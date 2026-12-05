@@ -83,7 +83,7 @@ export function bytes(n: number): string {
 
 /** How a signed copy read back (manifest/verify.js STATUS_LABELS). */
 export const SIGNED_STATUS: Record<string, string> = {
-	valid: "Valid",
+	valid: "Valid, on the C2PA trust list",
 	unrecognised_issuer: "Valid, unrecognised issuer",
 	hash_mismatch: "Content does not match the signature",
 	invalid: "Invalid",
@@ -107,3 +107,11 @@ export const IDENTITY_STATUS: Record<string, string> = {
 	unrecognised_issuer: "valid, unrecognised issuer",
 	invalid: "invalid",
 };
+
+/**
+ * A status label set inside a sentence: only its first letter lowered, so a
+ * name in it keeps its capitals ("valid, on the C2PA trust list").
+ */
+export function midSentence(label: string): string {
+	return label.charAt(0).toLowerCase() + label.slice(1);
+}

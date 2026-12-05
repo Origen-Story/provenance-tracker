@@ -12,11 +12,11 @@ The [tracker demo film](https://www.origenstory.com/tracker-demo) was made with 
 
 **One source.** A Pixel camera clip. The tracker read the clip's own Content Credentials (signed by Pixel Camera, Google LLC), proposed its origin from them, and the origin was confirmed.
 
-![The asset page of a Pixel clip: the video, its kind and source type, the origin Captured proposed from what the file says and confirmed, and a side panel with its own Content Credentials, signed by Pixel Camera (Google LLC), and its file details.](docs/images/readme/camera-clip.webp)
+![The asset page of a Pixel clip: its kind and source type, the origin Captured proposed from what the file says and confirmed, and a side panel with its own Content Credentials, signed by Pixel Camera (Google LLC) and valid on the C2PA trust list, and its file details.](docs/images/readme/camera-clip.webp)
 
 **The finished edit, read from its timeline.** What plays when in the picture and the audio, coloured by origin, with each origin's share of the film.
 
-![The What plays when card: the film's player above two lanes, Picture and Audio, striped by the origins playing at each moment, then tables of each origin's share of the picture and the audio, and a colour legend.](docs/images/readme/what-plays-when.webp)
+![The What plays when card: the film's player, paused at 1:16 on a Signed at capture card, above two lanes, Picture and Audio, striped by the origins playing at each moment, then tables of each origin's share of the picture and the audio, and a colour legend.](docs/images/readme/what-plays-when.webp)
 
 **Before signing.** Which sources' own Content Credentials the signed film carries, and what each would reveal.
 
@@ -100,12 +100,12 @@ Never expose port 3001 directly to the internet.
 
 ## What gets extracted automatically
 
-| Platform       | What's extracted                                                                             | What you'll need to add        |
-| -------------- | -------------------------------------------------------------------------------------------- | ------------------------------ |
-| **ComfyUI**    | Full prompt, negative prompt, model, seed, steps, CFG, sampler, scheduler, dimensions, LoRAs | Description, generation date   |
-| **MidJourney** | Full prompt, model version, seed, stylize, aspect ratio, C2PA timestamp                      | Description                    |
-| **Freepik**    | C2PA manifest, digital source type (XMP)                                                     | Prompt, model, generation date |
-| **Other**      | EXIF data, file hash, dimensions                                                             | Most fields                    |
+| Platform                        | What's extracted                                                                             | What you'll need to add        |
+| ------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------ |
+| **ComfyUI**                     | Full prompt, negative prompt, model, seed, steps, CFG, sampler, scheduler, dimensions, LoRAs | Description, generation date   |
+| **MidJourney**                  | Full prompt, model version, seed, stylize, aspect ratio, C2PA timestamp                      | Description                    |
+| **Magnific** (formerly Freepik) | C2PA manifest, digital source type (XMP)                                                     | Prompt, model, generation date |
+| **Other**                       | EXIF data, file hash, dimensions                                                             | Most fields                    |
 
 Adobe Firefly, ElevenLabs, Topaz Video AI and Topaz Gigapixel files are recognised too; each parser is one module under `packages/core/src/extraction/parsers/`. There is no Meta.ai parser: those files fall under "Other", and a digital source type in their XMP is still read by the classifier.
 

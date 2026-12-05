@@ -7,7 +7,7 @@ import { Link, useParams } from "react-router";
 import { projects, type ProjectSummary } from "./api.ts";
 import { KIND_LABEL } from "./labels.ts";
 import { ScanIcon } from "./media/Jobs.tsx";
-import { whenShort, workLine } from "./recent-words.ts";
+import { newestSignedName, whenShort, workLine } from "./recent-words.ts";
 import OriginMix from "../components/origin/OriginMix.tsx";
 import { POSITIONS, dotStyle } from "../components/origin/originClasses.js";
 import {
@@ -106,10 +106,21 @@ export default function ProjectHome() {
 					<span className={`${COUNT} text-text-primary`}>
 						{data.signed.count}
 					</span>
-					<span className="text-sm text-text-secondary">
-						{data.signed.newest
-							? `Newest: ${data.signed.newest.title}, v${data.signed.newest.version}`
-							: "None signed yet"}
+					<span className="text-sm text-text-secondary break-words">
+						{data.signed.newest ? (
+							<>
+								Newest:{" "}
+								<Link
+									to={`outputs/${data.signed.newest.assetId}`}
+									className="link"
+									title={data.signed.newest.title}
+								>
+									{newestSignedName(data.signed.newest)}
+								</Link>
+							</>
+						) : (
+							"None signed yet"
+						)}
 					</span>
 				</InfoPanel>
 			</section>

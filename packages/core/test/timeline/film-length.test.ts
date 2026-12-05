@@ -35,12 +35,11 @@ const placed = (t: FitTimeline) =>
 	);
 
 describe("the fixture as the parser reads it", () => {
-	it("runs past its declared length to its last clip", () => {
+	it("runs past its declared length to its last clip, and keeps what it declares", () => {
 		const t = parsed();
 		expect(t.sequence.durationFrames).toBe(500);
-		expect(t.notes).toEqual([
-			"the sequence declares 250 frames but its clips run to frame 500; using 500",
-		]);
+		expect(t.sequence.declaredFrames).toBe(250);
+		expect(t.notes).toEqual([]);
 	});
 });
 
@@ -82,11 +81,8 @@ describe("fitToFilm (D97)", () => {
 				/takes the film to start where the timeline starts.*In and Out points.*export the XML of a sequence that holds just that piece/,
 			),
 		]);
-		// Kept with the timeline, after what the parser said.
-		expect(timeline.notes).toEqual([
-			"the sequence declares 250 frames but its clips run to frame 500; using 500",
-			...fit.notes,
-		]);
+		// Kept with the timeline; the declared length goes unsaid, since the film's settles it.
+		expect(timeline.notes).toEqual(fit.notes);
 	});
 
 	it("keeps the parked clips out of the composition", () => {
@@ -130,11 +126,15 @@ describe("fitToFilm (D97)", () => {
 		expect(fitToFilm(t, 19.4).fit.trimmed).toHaveLength(1);
 	});
 
-	it("behaves as before when the film's length is unknown", () => {
+	it("keeps every clip when the film's length is unknown, and says in times where the sequence was marked to end", () => {
 		const t = parsed();
+		const note =
+			"The sequence is marked to end at 0:10.0, but its clips run to 0:20.0. The film's own length is not known, so the composition runs to the end of the last clip.";
 		for (const seconds of [null, undefined, 0]) {
 			const { timeline, fit } = fitToFilm(t, seconds);
-			expect(timeline).toBe(t);
+			expect(placed(timeline)).toEqual(placed(t));
+			expect(timeline.sequence).toBe(t.sequence);
+			expect(timeline.notes).toEqual([note]);
 			expect(fit).toEqual({
 				filmSeconds: null,
 				timelineSeconds: 20,
@@ -142,9 +142,17 @@ describe("fitToFilm (D97)", () => {
 				leftOut: [],
 				trimmed: [],
 				short: false,
-				notes: [],
+				notes: [note],
 			});
 		}
+	});
+
+	it("says nothing of the declared length when the film's own length agrees with the clips", () => {
+		// The film ends within the tolerance of the last clip's end: an Out point
+		// just before the last clip ends, as on a real cut.
+		const { timeline, fit } = fitToFilm(parsed(), 19.6);
+		expect(fit.notes).toEqual([]);
+		expect(timeline.notes).toEqual([]);
 	});
 });
 
@@ -177,6 +185,18 @@ describe("fitToFilm on made-up timelines", () => {
 			endFrame: 50,
 			outFrame: 100,
 		});
+	});
+
+	it("names a clip cut at the film's end without advice on middle pieces, when nothing sits after it", () => {
+		// An Out point a second before the last clip ends: common at a film's tail.
+		const { fit } = fitToFilm(
+			one([clip("a", 0, 200), clip("tail", 200, 275)], 275),
+			10,
+		);
+		expect(fit.trimmed.map((c) => c.name)).toEqual(["tail"]);
+		expect(fit.notes).toEqual([
+			"1 clip runs past the film's end at 0:10.0 and is cut there: tail (V1, 0:08.0–0:11.0).",
+		]);
 	});
 
 	it("says the composition stops at the film's end when only the declared length runs past it", () => {

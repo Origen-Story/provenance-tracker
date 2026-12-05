@@ -83,9 +83,11 @@ describe("xmeml clip edges inside transitions", () => {
 	it("falls back to the clip length when the track has no transition", () => {
 		expect(byId["no-transition"]).toEqual([200, 300]);
 	});
-	it("extends the sequence to its last clip and says so", () => {
+	it("extends the sequence to its last clip and keeps what it declares", () => {
 		expect(t.sequence.durationFrames).toBe(4375);
-		expect(t.notes.join(" ")).toMatch(/declares 4166 frames .* frame 4375/);
+		expect(t.sequence.declaredFrames).toBe(4166);
+		// Said in times, by fitToFilm, and only when the film's length cannot settle it.
+		expect(t.notes.join(" ")).not.toMatch(/declares/);
 	});
 	it("leaves an edge it cannot place out of screen time, with a note", () => {
 		const notes = [];
@@ -159,9 +161,11 @@ describe("xmeml parse", () => {
 		});
 		const renamed = v1.clips.find((c) => c.id === "clipitem-25");
 		expect(renamed.file.path).toBe("P:/Demo Project/assets/Renamed 04.mp4");
-		expect(t.notes).toEqual([
-			"the sequence declares 400 frames but its clips run to frame 420; using 420",
-		]);
+		expect(t.sequence).toMatchObject({
+			durationFrames: 420,
+			declaredFrames: 400,
+		});
+		expect(t.notes).toEqual([]);
 	});
 
 	it("keeps still-image in/out offsets but sequence start/end are what matter", () => {

@@ -14,8 +14,9 @@
 // record a sequence's In and Out marks, so a film exported from the middle of
 // a sequence cannot be placed in it, and the note says how to export one.
 // A timeline shorter than the film gets a note and nothing else. A timeline
-// within the tolerance of the film's length, or a film of unknown length, is
-// left exactly as it was.
+// within the tolerance of the film's length is left exactly as it was. With
+// the film's length unknown the clips stay as they are, with a note in times
+// when the sequence declares less than its clips run to.
 
 import { lengthTolerance } from "./sequence-choice.ts";
 
@@ -40,7 +41,12 @@ export interface FitTrack<C extends FitClip = FitClip> {
 
 /** A parsed timeline, in the shape every timeline format gives. */
 export interface FitTimeline<C extends FitClip = FitClip> {
-	sequence: { fps?: number | null; durationFrames?: number | null };
+	sequence: {
+		fps?: number | null;
+		durationFrames?: number | null;
+		/** The length the sequence itself declares, when the format records one. */
+		declaredFrames?: number | null;
+	};
 	tracks: FitTrack<C>[];
 	notes?: string[];
 }
@@ -138,7 +144,21 @@ export function fitToFilm<C extends FitClip, T extends FitTimeline<C>>(
 		short: false,
 		notes: [],
 	};
-	if (film === null || !fps) return { timeline, fit: unchanged };
+	if (!fps) return { timeline, fit: unchanged };
+	if (film === null) {
+		// Without the film's length, the timeline runs to its last clip. Say so
+		// when the sequence declares less: an editor's Out point before the
+		// last clip's end is common, and only the film's length would settle it.
+		const marked = timeline.sequence.declaredFrames ?? 0;
+		if (!(marked > 0 && lastEnd > marked)) return { timeline, fit: unchanged };
+		const notes = [
+			`The sequence is marked to end at ${clockText(marked / fps)}, but its clips run to ${clockText(lastEnd / fps)}. The film's own length is not known, so the composition runs to the end of the last clip.`,
+		];
+		return {
+			timeline: { ...timeline, notes: [...(timeline.notes ?? []), ...notes] },
+			fit: { ...unchanged, notes },
+		};
+	}
 	const tolerance = lengthTolerance(fps) * fps;
 	const end = Math.round(film * fps);
 
@@ -198,7 +218,10 @@ export function fitToFilm<C extends FitClip, T extends FitTimeline<C>>(
 		notes.push(
 			`The timeline runs ${clockText(runs / fps)} but the film ends at ${clockText(film)}: the composition stops where the film ends.`,
 		);
-	notes.push(MIDDLE_PIECE);
+	// Whole clips after the end can mean the film is a piece from the middle
+	// of the sequence. A clip that only runs past the end is the common Out
+	// point before a last clip ends, and needs no advice.
+	if (leftOut.length) notes.push(MIDDLE_PIECE);
 
 	return {
 		timeline: {

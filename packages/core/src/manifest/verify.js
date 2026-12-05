@@ -34,7 +34,7 @@ const HASH_MISMATCH =
 	/^assertion\.(dataHash|bmffHash|boxesHash|collectionHash)\.mismatch$/;
 
 export const STATUS_LABELS = {
-	valid: "Valid",
+	valid: "Valid, on the C2PA trust list",
 	unrecognised_issuer: "Valid, unrecognised issuer",
 	hash_mismatch: "Content does not match the signature",
 	invalid: "Invalid",

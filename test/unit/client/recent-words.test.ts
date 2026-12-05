@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	newestSignedName,
 	whenShort,
 	workLine,
 } from "../../../src/client/catalog/recent-words.ts";
@@ -110,5 +111,26 @@ describe("whenShort", () => {
 		expect(
 			whenShort(new Date(2026, 10, 20, 9, 0).toISOString(), now),
 		).not.toMatch(/today|yesterday/);
+	});
+});
+
+describe("newestSignedName", () => {
+	const newest = {
+		assetId: 108,
+		title: "Provenance Tracker Audience Facing Visualization",
+		version: 1,
+		fileName: "tracker-demo-v3.signed.v1.mp4",
+		editFileName: "tracker-demo-v3.mp4",
+	};
+	it("names the signed copy by its own file, since revisions share a public title", () => {
+		expect(newestSignedName(newest)).toBe("tracker-demo-v3.signed.v1.mp4");
+	});
+	it("falls back to the edit's file and the version, then the title", () => {
+		expect(newestSignedName({ ...newest, fileName: null })).toBe(
+			"tracker-demo-v3.mp4, v1",
+		);
+		expect(
+			newestSignedName({ ...newest, fileName: null, editFileName: null }),
+		).toBe("Provenance Tracker Audience Facing Visualization, v1");
 	});
 });

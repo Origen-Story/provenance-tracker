@@ -119,10 +119,9 @@ export function whenShort(iso: string, now = new Date()): string {
  * own file name where a scan sees it, else the edit's file and the version,
  * else the title (revisions share their public title, D50).
  */
-export function newestSignedLine(
-	newest: ProjectSummary["signed"]["newest"],
+export function newestSignedName(
+	newest: NonNullable<ProjectSummary["signed"]["newest"]>,
 ): string {
-	if (!newest) return "None signed yet";
-	if (newest.fileName) return `Newest: ${newest.fileName}`;
-	return `Newest: ${newest.editFileName ?? newest.title}, v${newest.version}`;
+	if (newest.fileName) return newest.fileName;
+	return `${newest.editFileName ?? newest.title}, v${newest.version}`;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	newestSignedLine,
+	newestSignedName,
 	whenShort,
 	workLine,
 } from "../../../src/client/catalog/recent-words.ts";
@@ -114,7 +114,7 @@ describe("whenShort", () => {
 	});
 });
 
-describe("newestSignedLine", () => {
+describe("newestSignedName", () => {
 	const newest = {
 		assetId: 108,
 		title: "Provenance Tracker Audience Facing Visualization",
@@ -123,19 +123,14 @@ describe("newestSignedLine", () => {
 		editFileName: "tracker-demo-v3.mp4",
 	};
 	it("names the signed copy by its own file, since revisions share a public title", () => {
-		expect(newestSignedLine(newest)).toBe(
-			"Newest: tracker-demo-v3.signed.v1.mp4",
-		);
+		expect(newestSignedName(newest)).toBe("tracker-demo-v3.signed.v1.mp4");
 	});
 	it("falls back to the edit's file and the version, then the title", () => {
-		expect(newestSignedLine({ ...newest, fileName: null })).toBe(
-			"Newest: tracker-demo-v3.mp4, v1",
+		expect(newestSignedName({ ...newest, fileName: null })).toBe(
+			"tracker-demo-v3.mp4, v1",
 		);
 		expect(
-			newestSignedLine({ ...newest, fileName: null, editFileName: null }),
-		).toBe("Newest: Provenance Tracker Audience Facing Visualization, v1");
-	});
-	it("says when nothing is signed", () => {
-		expect(newestSignedLine(null)).toBe("None signed yet");
+			newestSignedName({ ...newest, fileName: null, editFileName: null }),
+		).toBe("Provenance Tracker Audience Facing Visualization, v1");
 	});
 });

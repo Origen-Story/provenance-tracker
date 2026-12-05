@@ -19,6 +19,9 @@
 //   - Premiere stamps an export `compositeWithTrainedAlgorithmicMedia` (one
 //     asset edited with generative AI) while listing placed ingredients; an
 //     asset with component ingredients is a composite.
+//   - Photoshop places a plug-in's generative upscale back into the photo
+//     and declares nothing itself; the placed piece's own credentials say it
+//     is a generative edit, so the file is too (D98).
 //   - Firefly declares an `empty` canvas and then an edit with generative AI;
 //     nothing but the model made it, so it is AI-generated.
 //   - A Pixel portrait declares a capture and then an algorithmic
@@ -26,7 +29,8 @@
 //     further along the spectrum, is what the file is (D91).
 //
 // Signal order, strongest first:
-//   1. A C2PA manifest: component ingredients, then the declared source type.
+//   1. A C2PA manifest: component ingredients (and what their own
+//      credentials declare), then the declared source type.
 //   2. A modifier tool (an upscaler): AI-enhanced, or its parent's class when
 //      the parent is itself generated.
 //   3. XMP/IPTC digital source type or an AI credit line, from tools that do
@@ -109,6 +113,11 @@ function furtherStep(createdType, sourceTypes) {
 	return best;
 }
 
+// Ingredients whose content is in what the file shows: the parts placed into
+// it and the earlier version it was opened from. An inputTo ingredient (a
+// model's reference image) went into a process, not into the picture.
+const IN_THE_FILE = ["componentOf", "parentOf"];
+
 // Flatten the parts of a stored C2PA summary that classification cares about.
 export function c2paSignals(summary) {
 	if (!summary || typeof summary !== "object" || summary._readError) {
@@ -120,6 +129,7 @@ export function c2paSignals(summary) {
 			createdType: null,
 			ingredients: 0,
 			components: 0,
+			pieces: [],
 			placed: false,
 			issuer: "",
 			commonName: "",
@@ -155,6 +165,16 @@ export function c2paSignals(summary) {
 		components: ingredients.filter(
 			(i) => (i.relationship || "componentOf") === "componentOf",
 		).length,
+		// The own credentials of what is in the file, where the store holds
+		// them (extraction/c2pa-summary.ts nests them, D98).
+		pieces: ingredients
+			.filter(
+				(i) =>
+					IN_THE_FILE.includes(i.relationship || "componentOf") &&
+					i.manifest &&
+					typeof i.manifest === "object",
+			)
+			.map((i) => i.manifest),
 		placed: actions.some((a) => a.action === "c2pa.placed"),
 		issuer: summary.signatureInfo?.issuer || "",
 		commonName: summary.signatureInfo?.commonName || "",
@@ -217,6 +237,44 @@ function isModifier(platform, platformData) {
 	return /topaz/i.test(String(platform || ""));
 }
 
+// What a piece's own credentials say it is, by the same rules as a file's;
+// null when they declare nothing. Cached per summary: a store may name one
+// manifest from several ingredients.
+const pieceClassCache = new WeakMap();
+function pieceClass(summary) {
+	if (pieceClassCache.has(summary)) return pieceClassCache.get(summary);
+	const m = fromManifest(c2paSignals(summary));
+	const code = m ? m.originClass : null;
+	pieceClassCache.set(summary, code);
+	return code;
+}
+
+/**
+ * The composite's class from what its pieces' own credentials declare
+ * (D98), null when none declares generative AI. A piece made by generative
+ * AI (or itself a composite with one) makes it a composite with AI. A piece
+ * that is a generative edit makes it edited with generative AI: the model
+ * altered something real, and nothing in it is said to be made from
+ * nothing, so "Composite with AI" would claim more than the files do. Both
+ * are Hybrid. Pieces that declare only how they were captured or made
+ * without generative AI leave it `composite`: the file's other pieces may
+ * say nothing, and IPTC's term holds either way.
+ */
+function fromPieces(sig) {
+	const classes = sig.pieces.map(pieceClass).filter(Boolean);
+	if (
+		classes.some(
+			(c) =>
+				c === "compositeSynthetic" ||
+				originClassDef(c).position === "synthetic",
+		)
+	)
+		return "compositeSynthetic";
+	if (classes.some((c) => originClassDef(c).position === "hybrid"))
+		return "compositeWithTrainedAlgorithmicMedia";
+	return null;
+}
+
 function fromManifest(sig) {
 	// Parts placed into it: a composite, whatever single-asset term the tool wrote.
 	if (sig.components > 0 || sig.placed) {
@@ -231,6 +289,11 @@ function fromManifest(sig) {
 			return { originClass: declaredComposite, source: "c2pa_ingredients" };
 		if (sig.sourceTypes.some((s) => GENERATIVE_CODES.includes(s)))
 			return { originClass: "compositeSynthetic", source: "c2pa_ingredients" };
+		// The file itself says nothing of generative AI: what its pieces'
+		// own credentials declare can (D98).
+		const fromParts = fromPieces(sig);
+		if (fromParts)
+			return { originClass: fromParts, source: "c2pa_ingredient_declared" };
 		return { originClass: "composite", source: "c2pa_ingredients" };
 	}
 	// A blank canvas that only a generative model filled.

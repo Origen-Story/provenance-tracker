@@ -354,6 +354,48 @@ describe("timelines through the API", () => {
 		).toBe(400);
 	});
 
+	it("adds a finished edit as made from an earlier one in one request, or as a new film, each made produced (D99)", async () => {
+		const w = await world();
+		await w.call("POST", `/assets/${w.film}/timelines`, upload(SAMPLE));
+		await w.call("POST", `/assets/${w.film}/statements`, {
+			fields: { text: "Made from two takes and a still.", author: "A. Maker" },
+		});
+		const before = await w.call("GET", `/assets/${w.filmV2}`);
+		expect(before.body.fields).toMatchObject({ is_output: false });
+		expect(before.body.fields.kind).not.toBe("produced");
+
+		// What "Add a finished edit" sends when an earlier edit is chosen: start-from alone.
+		const made = await w.call("POST", `/assets/${w.filmV2}/start-from`, {
+			fields: { from_id: w.film, as: "made_from" },
+		});
+		expect(made.status).toBe(200);
+		expect(made.body.asset.fields).toMatchObject({
+			is_output: true,
+			kind: "produced",
+		});
+		expect(made.body.asset.statements).toMatchObject([
+			{ text: "Made from two takes and a still." },
+		]);
+		expect(made.body.asset.relationships).toContainEqual(
+			expect.objectContaining({
+				type: "made_from",
+				direction: "parent",
+				otherAssetId: w.film,
+			}),
+		);
+
+		// "No, it's a new film": the asset edit, which makes a scanned kind produced.
+		const clip = await w.call("PATCH", `/assets/${w.clip}`, {
+			fields: { is_output: true },
+		});
+		expect(clip.status).toBe(200);
+		expect(clip.body.asset.fields).toMatchObject({
+			is_output: true,
+			kind: "produced",
+		});
+		expect(clip.body.changed.sort()).toEqual(["is_output", "kind"]);
+	});
+
 	it("picks the image an edit is shown by, taking only image_id, and a new export starts with it (D52)", async () => {
 		const w = await world();
 		await w.call("POST", `/assets/${w.film}/timelines`, upload(SAMPLE));

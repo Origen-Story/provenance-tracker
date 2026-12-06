@@ -154,7 +154,7 @@ jobs:
             -o "$out/provenance-tracker-$VERSION-source.tar.gz" HEAD
           git archive --format=zip --prefix="provenance-tracker-viewer-$VERSION/" \
             -o "$out/provenance-tracker-viewer-$VERSION.zip" HEAD \
-            public-viewer/src public-viewer/viewer.css public-viewer/README.md LICENSE
+            public-viewer/src public-viewer/viewer.css public-viewer/README.md LICENSE NOTICE
           npm sbom --sbom-format cyclonedx --sbom-type application > "$out/provenance-tracker-$VERSION.cdx.json"
           cd "$out"
           sha256sum -- *.tar.gz *.zip *.cdx.json > SHA256SUMS

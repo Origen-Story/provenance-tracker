@@ -7,7 +7,7 @@ A release is a version tag signed with the maintainer's SSH key. Pushing it runs
 | File                                         | What it is                                                                                                 |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `provenance-tracker-<version>-source.tar.gz` | The source at the tag (`git archive`). GitHub's own "Source code" downloads are not attested; this one is. |
-| `provenance-tracker-viewer-<version>.zip`    | The public viewer a site hosts: `public-viewer/src/`, `viewer.css`, its README and the licence.            |
+| `provenance-tracker-viewer-<version>.zip`    | The public viewer a site hosts: `public-viewer/src/`, `viewer.css`, its README, the licence and `NOTICE`.  |
 | `provenance-tracker-<version>.cdx.json`      | A CycloneDX SBOM: every package the lockfile installs, with its version (`npm sbom`).                      |
 | `SHA256SUMS`                                 | The SHA-256 of each file above.                                                                            |
 

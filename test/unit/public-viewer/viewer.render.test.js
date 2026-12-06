@@ -323,6 +323,73 @@ describe("the viewer, drawn", () => {
 		});
 	});
 
+	describe("the tracker's logo (D104)", () => {
+		const head = (root) => root.querySelector(".ptv-head");
+
+		it("reads as the tool's name, drawn from outlines, above the film's title", async () => {
+			const { root } = await draw(example());
+			const mark = head(root).querySelector(".ptv-wordmark");
+			expect(mark.textContent).toBe("Provenance Tracker");
+			const drawn = mark.querySelector("svg");
+			expect(drawn.getAttribute("aria-hidden")).toBe("true");
+			expect(drawn.getAttribute("viewBox")).toBe("0 0 952 73");
+			expect(
+				drawn
+					.querySelectorAll("path")
+					.map((p) => [
+						p.getAttribute("class"),
+						p.getAttribute("d").length > 500,
+					]),
+			).toEqual([
+				["ptv-wordmark-strong", true],
+				["ptv-wordmark-light", true],
+			]);
+			// The film's title stays the first heading, straight after the logo.
+			const tags = head(root)
+				.children.slice(0, 2)
+				.map((c) => c.tagName);
+			expect(tags).toEqual(["DIV", "H2"]);
+			expect(root.all.findIndex((e) => /^H[1-6]$/.test(e.tagName))).toBe(
+				root.all.indexOf(head(root).querySelector("h2")),
+			);
+		});
+
+		it("draws the spectrum's five steps under it, with no step for Unknown", async () => {
+			const { root } = await draw(example());
+			const strip = head(root).querySelector(".ptv-logo-strip");
+			expect(strip.getAttribute("aria-hidden")).toBe("true");
+			expect(strip.children.map((s) => s.className)).toEqual(
+				["captured", "digital", "assisted", "hybrid", "synthetic"].map(
+					(id) => `ptv-logo-step ptv-logo-step-${id}`,
+				),
+			);
+		});
+
+		it("shows the page's byline as plain text, and nothing when it gives none", async () => {
+			const given = await draw(example(), { byline: "  by Example Studio " });
+			const line = head(given.root).querySelector(".ptv-byline");
+			expect(line.tagName).toBe("P");
+			expect(line.textContent).toBe("by Example Studio");
+			dom.restore();
+
+			for (const byline of [undefined, "", "   ", 42, { text: "x" }]) {
+				const { root } = await draw(example(), { byline });
+				expect(head(root).querySelector(".ptv-byline")).toBeNull();
+				dom.restore();
+			}
+		});
+
+		it("accepts the older appName and no longer shows it", async () => {
+			const { root, text } = await draw(example(), {
+				appName: "Some Studio Tracker",
+			});
+			expect(text).not.toContain("Some Studio Tracker");
+			expect(head(root).querySelector(".ptv-wordmark").textContent).toBe(
+				"Provenance Tracker",
+			);
+		});
+	});
+
 	it("shows an error in words, and draws nothing, for an export it cannot show", async () => {
 		const endless = example();
 		endless.film.durationSeconds = Infinity;

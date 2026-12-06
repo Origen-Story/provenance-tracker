@@ -43,3 +43,34 @@ describe("viewer.css links", () => {
 		expect(rule(".ptv a.ptv-button")).toMatch(/text-decoration:\s*none/);
 	});
 });
+
+// The logo's strip (D104): each of the five steps takes its origin colour,
+// and forced colours (Windows high contrast) keeps them, as it keeps the
+// timeline's own colours, while the wordmark takes the system's text colour.
+describe("viewer.css logo", () => {
+	const steps = ["captured", "digital", "assisted", "hybrid", "synthetic"];
+
+	it("colours each step of the strip with its origin token, and none for Unknown", () => {
+		for (const id of steps)
+			expect(rule(`.ptv-logo-step-${id}`)).toMatch(
+				new RegExp(String.raw`background:\s*var\(--pt-origin-${id}\)`),
+			);
+		expect(css).not.toMatch(/\.ptv-logo-step-unknown/);
+	});
+
+	it("keeps the strip's colours and shows the wordmark in forced colours", () => {
+		const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
+		const block = forced.slice(0, forced.indexOf("\n}") + 2);
+		expect(block.length).toBeGreaterThan(30);
+		const keeps = [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+			([, sel, body]) =>
+				sel
+					.split(",")
+					.map((s) => s.trim())
+					.includes(".ptv-logo-step") &&
+				/forced-color-adjust:\s*none/.test(body),
+		);
+		expect(keeps, "forced-color-adjust: none on .ptv-logo-step").toBeTruthy();
+		expect(block).toMatch(/\.ptv-wordmark path\s*\{\s*fill:\s*CanvasText;/);
+	});
+});

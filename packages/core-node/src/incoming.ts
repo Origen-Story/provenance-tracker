@@ -22,7 +22,7 @@ import {
 } from "@provenancetracker/core/catalog/paths.ts";
 import { freeName, safeFileName } from "@provenancetracker/core/files/names.ts";
 import type { Machine } from "./machine.ts";
-import { PROJECT_DIR, type OpenProject } from "./project.ts";
+import { PROJECT_DIR, realFolder, type OpenProject } from "./project.ts";
 import { listRoots } from "./roots.ts";
 
 export const INCOMING_DIR = "incoming";
@@ -67,21 +67,28 @@ export function targetFolder(
 		sub === ""
 			? root.folder
 			: fromCatalogPath(root.folder, sub, machine.platform);
-	if (!isWithin(root.folder, folder, machine.platform))
+	const realRoot = realFolder(root.folder);
+	const realTarget = realFolder(folder);
+	if (!isWithin(realRoot, realTarget, machine.platform))
 		throw new Error(`"${subfolder}" is not inside the root "${rootName}"`);
 	// A media folder may be the project folder, or hold it. The catalog's own
 	// folder is still never a place for a file that arrives: a file named as
 	// the catalog's journal, put beside it, would be replayed into the catalog
 	// the next time it opened, with no history of any of it.
-	const own = path.join(project.folder, PROJECT_DIR);
-	if (isWithin(own, folder, machine.platform))
+	const own = realFolder(path.join(project.folder, PROJECT_DIR));
+	if (isWithin(own, realTarget, machine.platform))
 		throw new Error(
 			`Files are not added inside the project's own ${PROJECT_DIR} folder, which holds its catalog`,
 		);
-	if (existsSync(folder) && !statSync(folder).isDirectory())
+	if (existsSync(realTarget) && !statSync(realTarget).isDirectory())
 		throw new Error(`${folder} is a file, not a folder`);
-	mkdirSync(folder, { recursive: true });
-	return { root: root.name, rootFolder: root.folder, subfolder: sub, folder };
+	mkdirSync(realTarget, { recursive: true });
+	return {
+		root: root.name,
+		rootFolder: realRoot,
+		subfolder: sub,
+		folder: realTarget,
+	};
 }
 
 export interface Placed {

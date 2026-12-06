@@ -36,6 +36,8 @@ The [tracker demo film](https://www.origenstory.com/tracker-demo) was made with 
 
 You need Node.js 24 and Git.
 
+It runs on Windows, macOS and Linux. The tests run on all three in CI for every change, and `npm run tools:fetch` has pinned builds for Windows (x64), macOS (Intel and Apple silicon) and Linux (x64). Day-to-day use so far has been on Windows, which is why the examples below use Windows paths; on macOS or Linux, use your own.
+
 ```bash
 git clone https://github.com/Origen-Story/provenance-tracker.git
 cd provenance-tracker

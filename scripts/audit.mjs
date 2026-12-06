@@ -8,25 +8,9 @@ import { spawnSync } from "node:child_process";
 
 // Each entry: why the advisory does not reach the tracker, and the date it goes.
 // (The sharp advisories once allowed here came in only through c2pa-node
-// 0.5.26, removed with the old app, D49.)
-const ALLOW = {
-	// cross-spawn 7.0.6, through ESLint only (development). On Windows, a crafted
-	// argument to a batch file could run other commands. ESLint spawns only
-	// `npm`, `npx` or `node`, and only for `--env-info` or `--inspect-config`,
-	// which our scripts never pass; nothing a stranger supplies reaches it, and
-	// it is never part of the app. Fixed in 7.1.0 (28 Nov 2026).
-	// Two more advisories of the same kind followed on 4 Dec 2026, with the
-	// same reach: backslashes before a double quote (fixed in 7.1.0), and a
-	// command that is not a plain program name or path (fixed in 7.1.1).
-	// 7.1.2 (29 Nov 2026, 03:57 UTC) fixes all three and is 7 days old on
-	// 6 Dec 2026 at 03:57 UTC: take it then and remove these entries (D86).
-	"GHSA-ghv9-86vm-4v8m":
-		"cross-spawn via ESLint only, our own arguments; take 7.1.2 on 6 Dec 2026 (D86)",
-	"GHSA-m6qr-m48x-3xhh":
-		"cross-spawn via ESLint only, our own arguments; take 7.1.2 on 6 Dec 2026 (D86)",
-	"GHSA-w3gc-668g-rf8f":
-		"cross-spawn via ESLint only, our own arguments; take 7.1.2 on 6 Dec 2026 (D86)",
-};
+// 0.5.26, removed with the old app, D49. Three cross-spawn advisories,
+// through ESLint only, went on 6 Dec 2026 with 7.1.2, D86.)
+const ALLOW = {};
 const FAIL_LEVELS = new Set(["high", "critical"]);
 
 // One command string through the shell: npm is npm.cmd on Windows, and Node

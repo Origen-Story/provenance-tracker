@@ -9,5 +9,5 @@
 # Anyone can check a tag with it:
 #   git -c gpg.ssh.allowedSignersFile=.github/allowed_signers verify-tag v0.3.0
 #
-# PLACEHOLDER: no key yet. The maintainer adds his public signing key below,
-# by pull request, before the first release is tagged (docs/releasing.md).
+# Matt Ford, maintainer (key added 6 Dec 2026).
+matt@origenstory.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAJZy7lKt/oAnPMFXukl8755WE01Qrpa6SJWA4CX9P+3

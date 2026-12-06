@@ -458,9 +458,11 @@ function Sources({
 								`${s.name || "unnamed"} (${METHOD_LABEL[s.kind] ?? s.kind}, ${s.clips} clip${s.clips === 1 ? "" : "s"})`,
 						)
 						.join("; ")}
-					. Titles and generators made in the editor count as human-made; a
-					nested sequence counts as unknown unless its clips are given a source
-					type.
+					. Titles and generators made in the editor count as human-made. A
+					nested sequence listed here is one the tracker could not read inside
+					(the notes above say why), so it counts as unknown unless its clips
+					are given a source type. A timeline imported before the tracker read
+					nested sequences reads them after Import again.
 				</p>
 			)}
 		</Card>

@@ -14,8 +14,10 @@
 //
 // Layer rules:
 // - Disabled clips are not layers.
-// - Unmatched clips and nested sequences are `unknown` unless a class was
-//   set; a title or other generator made in the editor is `digitalCreation`.
+// - Unmatched clips and nested sequences the reader could not read into are
+//   `unknown` unless a class was set (a nest it can read is its own clips,
+//   each a layer, D103); a title or other generator made in the editor is
+//   `digitalCreation`.
 // - Audio that an NLE exploded into a stereo pair (same source, same
 //   position on two tracks) is one layer, not two.
 // - Within an interval, layers are listed top track first.

@@ -38,7 +38,7 @@
 	--pt-origin-unknown: #7d838c;
 }
 
-/* The dark palette, kept for a theme switch (docs/planned-features.md). The
+/* The dark palette, kept for a theme switch (https://github.com/Origen-Story/provenance-tracker/issues/156). The
    app is light by default whatever the system's setting: the light look is
    the one reviewed; dark is chosen, not inherited. */
 :root[data-theme="dark"] {

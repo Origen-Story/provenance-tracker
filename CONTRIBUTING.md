@@ -33,7 +33,7 @@ npm run format:check
 
 When the tracker reads a file, it asks each platform parser in turn whether the file is one of its own: a ComfyUI image, an ElevenLabs voice, a Topaz upscale. The first that says yes reads the generation details (prompt, model, seed, size) out of the file's metadata. A parser for a new platform, or a fix to an existing one, is **one module, one fixture and one test**, and touches nothing else.
 
-[docs/planned-features.md](docs/planned-features.md) lists the platforms wanted and the sample files still to gather; any of them is a good first contribution.
+The platforms wanted and the sample files still to gather are issues, labelled [`platform-parser`](https://github.com/Origen-Story/provenance-tracker/labels/platform-parser) and [`sample-files`](https://github.com/Origen-Story/provenance-tracker/labels/sample-files); the ones marked [`good first issue`](https://github.com/Origen-Story/provenance-tracker/labels/good%20first%20issue) are a good first contribution.
 
 ### A worked example: Topaz Gigapixel
 
@@ -165,4 +165,6 @@ A bug fix, a new parser, a page change or a test does not, unless it does one of
 
 ## Issues
 
-Use the templates: one for a bug, one to ask for a platform parser. Before asking for a feature, see whether [docs/planned-features.md](docs/planned-features.md) already has it.
+Use the templates: one for a bug, one to ask for a platform parser. Before asking for a feature, search the [open issues](https://github.com/Origen-Story/provenance-tracker/issues) and [docs/planned-features.md](docs/planned-features.md), which holds what waits on a decision, a new format or real use.
+
+To find something to work on, start with the [`good first issue`](https://github.com/Origen-Story/provenance-tracker/labels/good%20first%20issue) and [`help wanted`](https://github.com/Origen-Story/provenance-tracker/labels/help%20wanted) labels.

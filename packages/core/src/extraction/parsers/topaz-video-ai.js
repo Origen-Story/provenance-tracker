@@ -14,8 +14,9 @@
  * this in `otherParams.assetClass` so future schema work (provenance chaining
  * between an original and its enhanced output) has a flag to key off.
  *
- * Only Topaz Video AI is wired up here; Topaz Photo AI and Gigapixel (image
- * upscaling) are deferred — see docs/planned-features.md.
+ * Only Topaz Video AI is wired up here. Gigapixel has its own parser
+ * (topaz-gigapixel.js); Topaz Photo AI waits for a real sample
+ * (https://github.com/Origen-Story/provenance-tracker/issues/129).
  */
 
 export const id = "topaz-video-ai";

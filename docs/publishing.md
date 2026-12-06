@@ -15,6 +15,18 @@ How a signed film and its public record reach an audience, and stay checkable. P
 
 When a copy is taken down, empty its address on the Export tab. The history keeps where it was.
 
+## Checking the signing certificate's fingerprint
+
+A format 3 public export records the signing certificate's SHA-256 fingerprint (`signer.certificateSha256`, D72), and the public viewer shows it under **Technical details**. To read the same fingerprint directly from a signed file with `c2patool` (installed at `tools/c2patool/c2patool` by `npm run tools:fetch`):
+
+```sh
+./tools/c2patool/c2patool <signed-file> --certs | openssl x509 -fingerprint -sha256 -noout
+```
+
+`c2patool --certs` writes the active manifest's certificate chain in PEM order, starting with the leaf signing certificate, and `openssl x509` hashes that first certificate. `openssl` prints `sha256 Fingerprint=XX:XX:...` in uppercase pairs separated by colons; removing the colons and lowercasing gives the 64-character hex fingerprint in the export and viewer.
+
+A certificate is public and can be copied into another file, so compare the fingerprint only after checking that the signature itself is valid (`./tools/c2patool/c2patool <signed-file>`).
+
 ## What platforms do with the credentials
 
 California's AI Transparency Act, as amended by AB 853, requires large online platforms (over 2 million monthly users) to detect C2PA-style provenance in what is uploaded, show whether it was AI-generated or captured, let users inspect it, and not knowingly strip it where that's technically feasible, from 1 January 2027. What platforms actually keep and show is worth testing rather than assuming, once before that date and again after it.

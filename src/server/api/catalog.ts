@@ -6,7 +6,7 @@
 // folder holds it. Each request opens the catalog and closes it again.
 
 import { lookup as dnsLookup } from "node:dns/promises";
-import { rmSync } from "node:fs";
+import { realpathSync, rmSync } from "node:fs";
 import {
 	Router,
 	type NextFunction,
@@ -14,6 +14,8 @@ import {
 	type Response,
 } from "express";
 import multer from "multer";
+import { realFolder } from "@provenancetracker/core-node/project.ts";
+import { isWithin } from "@provenancetracker/core/catalog/paths.ts";
 import { classifyCatalog } from "@provenancetracker/core/catalog/classify.ts";
 import { editRow } from "@provenancetracker/core/catalog/edit.ts";
 import { unfinishedRuns } from "@provenancetracker/core/catalog/runs.ts";
@@ -1834,7 +1836,15 @@ export function catalogApi(opts: CatalogApiOptions): Router {
 						const folder = folders.get(p.root_id);
 						if (!folder) continue;
 						const abs = fromCatalogPath(folder, p.path, machine.platform);
-						if (existsSync(abs)) return abs;
+						if (!existsSync(abs)) continue;
+						try {
+							const realRoot = realFolder(folder);
+							const realFile = realpathSync.native(abs);
+							if (isWithin(realRoot, realFile, machine.platform))
+								return realFile;
+						} catch {
+							continue;
+						}
 					}
 					return null;
 				},

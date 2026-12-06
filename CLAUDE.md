@@ -33,4 +33,4 @@ Local web app that records where multimedia assets came from (camera, archive, A
 - What the tool defends against, and what leaves the machine: docs/threat-model.md, docs/network.md
 - Decisions, numbered: docs/decisions.md
 - Session handoffs: handoffs/NN_session_handoff_YYYY-MM-DD.md at the repo root. Gitignored and never committed; nothing goes in docs/handoffs/.
-- Planned work: docs/planned-features.md
+- Planned work: GitHub issues; what waits on a decision: docs/planned-features.md

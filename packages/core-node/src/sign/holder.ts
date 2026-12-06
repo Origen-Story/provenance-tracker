@@ -2,7 +2,7 @@
 // over the certificate chain and signs the bytes it is given. The holders are
 // in holders/: today one, key files on this machine. A system keychain, a
 // hardware token or a remote signing service would each be another module
-// with this shape (docs/planned-features.md), and signing would not change.
+// with this shape (https://github.com/Origen-Story/provenance-tracker/issues/168), and signing would not change.
 
 import { constants, sign as cryptoSign, type KeyObject } from "node:crypto";
 import type { SigningAlg } from "./certificates.ts";

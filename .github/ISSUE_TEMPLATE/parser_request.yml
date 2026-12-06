@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         A parser reads what a platform writes into its files (prompt, model, seed, size). Adding one is one module, one fixture and one test: see "The easiest contribution" in CONTRIBUTING.md. You are welcome to write it yourself.
-        First check docs/planned-features.md, which lists the platforms already wanted.
+        First check the open issues labelled platform-parser and sample-files, which list the platforms already wanted.
   - type: input
     id: platform
     attributes:

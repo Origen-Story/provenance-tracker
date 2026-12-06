@@ -5,6 +5,9 @@ contact_links:
   - name: Report a security vulnerability
     url: https://github.com/Origen-Story/provenance-tracker/security/advisories/new
     about: Privately, through GitHub's security advisories, as SECURITY.md describes. Please do not open a public issue.
+  - name: Platform parsers and sample files already wanted
+    url: https://github.com/Origen-Story/provenance-tracker/issues?q=is%3Aissue+is%3Aopen+label%3Aplatform-parser%2Csample-files
+    about: Open issues for the platforms and sample files already wanted. Add to one of them rather than asking again.
   - name: Planned features
     url: https://github.com/Origen-Story/provenance-tracker/blob/main/docs/planned-features.md
-    about: What is already planned, including the platform parsers and sample files wanted.
+    about: What is planned but waits on a decision, an expert conversation, a new format or real use.

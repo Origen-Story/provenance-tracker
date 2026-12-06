@@ -1,7 +1,7 @@
 // The credential holders (D54), picked by name like the signing engines:
 // today only key files on this machine. A keychain, a hardware token or a
 // remote signing service would be added here as another module
-// (docs/planned-features.md).
+// (https://github.com/Origen-Story/provenance-tracker/issues/168).
 
 import type { Machine } from "../../machine.ts";
 import type { CredentialHolder } from "../holder.ts";

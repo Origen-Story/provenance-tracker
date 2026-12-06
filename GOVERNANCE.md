@@ -12,7 +12,7 @@ With one person reviewing, replies are best effort. A pull request that is small
 
 Decisions that shape the code are written down in [docs/decisions.md](docs/decisions.md), numbered and dated, each with its reasons. Anyone can propose one: in a pull request, by adding the entry with the change, or in an issue. An entry is never rewritten afterwards. A later decision that changes it is a new entry that says which one it supersedes or amends, so the log shows what was decided, when, and why, including the decisions that were later reversed.
 
-What is planned but not scheduled is in [docs/planned-features.md](docs/planned-features.md).
+Planned work that anyone can pick up is in the [issues](https://github.com/Origen-Story/provenance-tracker/issues). What is planned but waits on a decision, an expert conversation, a new format or real use is in [docs/planned-features.md](docs/planned-features.md).
 
 ## Disagreements
 

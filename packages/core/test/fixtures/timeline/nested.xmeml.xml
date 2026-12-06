@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xmeml>
+<!--
+  Synthetic: nested sequences in the shape Premiere Pro writes them (D103).
+  - "Nest A" (seq-a, 30 fps) is defined in full in the clip on V2 that first
+    uses it, and used again by id alone (<sequence id="seq-a"/>) on A1 and A2,
+    a stereo pair. The V2 clip starts inside a transition (start -1) and is
+    trimmed by its in and out (in 30, out 340 of the nest's 400 frames).
+  - Inside Nest A: a still on V1 ending in a transition, a generated clip
+    starting in it; the camera file (defined outside, in the main sequence)
+    and "Nest B" on V2; Nest B again by id on V3 and A1; the generated clip's
+    sound on A2, ending in a transition.
+  - "Nest B" (seq-b) runs at 24 fps inside the 30 fps Nest A: two levels deep.
+    It defines voice.wav, used by id in Nest A.
+  - generated_clip.mp4 is defined inside Nest A and used by id in the main
+    sequence (V1 at 400).
+  - "Lost nest" refers to seq-missing, which the file never defines.
+  - "Loop" (seq-c) holds itself.
+  Made-up names and paths throughout.
+-->
+<xmeml version="4">
+	<sequence id="seq-main">
+		<name>Main Edit</name>
+		<duration>600</duration>
+		<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+		<media>
+			<video>
+				<track>
+					<clipitem id="p1">
+						<name>camera.mp4</name>
+						<enabled>TRUE</enabled>
+						<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+						<start>0</start>
+						<end>300</end>
+						<in>0</in>
+						<out>300</out>
+						<file id="file-cam">
+							<name>camera.mp4</name>
+							<pathurl>file://localhost/D%3a/media/camera.mp4</pathurl>
+							<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+							<duration>9000</duration>
+						</file>
+					</clipitem>
+					<clipitem id="p2">
+						<name>generated_clip.mp4</name>
+						<enabled>TRUE</enabled>
+						<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+						<start>400</start>
+						<end>450</end>
+						<in>0</in>
+						<out>50</out>
+						<file id="file-gen"/>
+					</clipitem>
+				</track>
+				<track>
+					<transitionitem>
+						<start>90</start>
+						<end>100</end>
+						<alignment>start-black</alignment>
+						<effect><name>Cross Dissolve</name></effect>
+					</transitionitem>
+					<clipitem id="p3">
+						<name>Nest A</name>
+						<enabled>TRUE</enabled>
+						<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+						<start>-1</start>
+						<end>400</end>
+						<in>30</in>
+						<out>340</out>
+						<sequence id="seq-a">
+							<name>Nest A</name>
+							<duration>400</duration>
+							<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+							<media>
+								<video>
+									<track>
+										<clipitem id="a1">
+											<name>still_wide.png</name>
+											<enabled>TRUE</enabled>
+											<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+											<start>0</start>
+											<end>-1</end>
+											<in>107900</in>
+											<out>108060</out>
+											<file id="file-still">
+												<name>still_wide.png</name>
+												<pathurl>file://localhost/D%3a/media/still_wide.png</pathurl>
+											</file>
+										</clipitem>
+										<transitionitem>
+											<start>150</start>
+											<end>160</end>
+											<alignment>center</alignment>
+										</transitionitem>
+										<clipitem id="a2">
+											<name>generated_clip.mp4</name>
+											<enabled>TRUE</enabled>
+											<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+											<start>-1</start>
+											<end>400</end>
+											<in>0</in>
+											<out>250</out>
+											<file id="file-gen">
+												<name>generated_clip.mp4</name>
+												<pathurl>file://localhost/D%3a/media/generated_clip.mp4</pathurl>
+												<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+												<duration>300</duration>
+											</file>
+										</clipitem>
+									</track>
+									<track>
+										<clipitem id="a3">
+											<name>camera.mp4</name>
+											<enabled>TRUE</enabled>
+											<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+											<start>0</start>
+											<end>120</end>
+											<in>500</in>
+											<out>620</out>
+											<file id="file-cam"/>
+										</clipitem>
+										<clipitem id="a4">
+											<name>Nest B</name>
+											<enabled>TRUE</enabled>
+											<rate><timebase>24</timebase><ntsc>FALSE</ntsc></rate>
+											<start>120</start>
+											<end>300</end>
+											<in>0</in>
+											<out>144</out>
+											<sequence id="seq-b">
+												<name>Nest B</name>
+												<duration>144</duration>
+												<rate><timebase>24</timebase><ntsc>FALSE</ntsc></rate>
+												<media>
+													<video>
+														<track>
+															<clipitem id="b1">
+																<name>camera.mp4</name>
+																<enabled>TRUE</enabled>
+																<start>0</start>
+																<end>144</end>
+																<in>0</in>
+																<out>144</out>
+																<file id="file-cam"/>
+															</clipitem>
+														</track>
+													</video>
+													<audio>
+														<track>
+															<clipitem id="b2">
+																<name>voice.wav</name>
+																<enabled>TRUE</enabled>
+																<start>0</start>
+																<end>144</end>
+																<in>240</in>
+																<out>384</out>
+																<file id="file-voice">
+																	<name>voice.wav</name>
+																	<pathurl>file://localhost/D%3a/media/voice.wav</pathurl>
+																</file>
+															</clipitem>
+														</track>
+													</audio>
+												</media>
+											</sequence>
+										</clipitem>
+									</track>
+									<track>
+										<clipitem id="a5">
+											<name>Nest B</name>
+											<enabled>TRUE</enabled>
+											<rate><timebase>24</timebase><ntsc>FALSE</ntsc></rate>
+											<start>120</start>
+											<end>300</end>
+											<in>0</in>
+											<out>144</out>
+											<sequence id="seq-b"/>
+										</clipitem>
+									</track>
+								</video>
+								<audio>
+									<track>
+										<clipitem id="a6">
+											<name>voice.wav</name>
+											<enabled>TRUE</enabled>
+											<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+											<start>0</start>
+											<end>120</end>
+											<in>0</in>
+											<out>120</out>
+											<file id="file-voice"/>
+										</clipitem>
+										<clipitem id="a7">
+											<name>Nest B</name>
+											<enabled>TRUE</enabled>
+											<rate><timebase>24</timebase><ntsc>FALSE</ntsc></rate>
+											<start>120</start>
+											<end>300</end>
+											<in>0</in>
+											<out>144</out>
+											<sequence id="seq-b"/>
+										</clipitem>
+									</track>
+									<track>
+										<clipitem id="a8">
+											<name>generated_clip.mp4</name>
+											<enabled>TRUE</enabled>
+											<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+											<start>200</start>
+											<end>-1</end>
+											<in>0</in>
+											<out>100</out>
+											<file id="file-gen"/>
+										</clipitem>
+										<transitionitem>
+											<start>280</start>
+											<end>300</end>
+											<alignment>end-black</alignment>
+										</transitionitem>
+									</track>
+								</audio>
+							</media>
+						</sequence>
+					</clipitem>
+				</track>
+				<track>
+					<clipitem id="p4">
+						<name>Lost nest</name>
+						<enabled>TRUE</enabled>
+						<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+						<start>450</start>
+						<end>500</end>
+						<in>0</in>
+						<out>50</out>
+						<sequence id="seq-missing"/>
+					</clipitem>
+					<clipitem id="p5">
+						<name>Loop</name>
+						<enabled>TRUE</enabled>
+						<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+						<start>500</start>
+						<end>560</end>
+						<in>0</in>
+						<out>60</out>
+						<sequence id="seq-c">
+							<name>Loop</name>
+							<duration>60</duration>
+							<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+							<media>
+								<video>
+									<track>
+										<clipitem id="c1">
+											<name>camera.mp4</name>
+											<enabled>TRUE</enabled>
+											<start>0</start>
+											<end>30</end>
+											<in>900</in>
+											<out>930</out>
+											<file id="file-cam"/>
+										</clipitem>
+										<clipitem id="c2">
+											<name>Loop</name>
+											<enabled>TRUE</enabled>
+											<start>30</start>
+											<end>60</end>
+											<in>0</in>
+											<out>30</out>
+											<sequence id="seq-c"/>
+										</clipitem>
+									</track>
+								</video>
+							</media>
+						</sequence>
+					</clipitem>
+				</track>
+			</video>
+			<audio>
+				<track>
+					<clipitem id="p6">
+						<name>Nest A</name>
+						<enabled>TRUE</enabled>
+						<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+						<start>90</start>
+						<end>400</end>
+						<in>30</in>
+						<out>340</out>
+						<sequence id="seq-a"/>
+						<sourcetrack><mediatype>audio</mediatype><trackindex>0</trackindex></sourcetrack>
+					</clipitem>
+				</track>
+				<track>
+					<clipitem id="p7">
+						<name>Nest A</name>
+						<enabled>TRUE</enabled>
+						<rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+						<start>90</start>
+						<end>400</end>
+						<in>30</in>
+						<out>340</out>
+						<sequence id="seq-a"/>
+						<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>
+					</clipitem>
+				</track>
+			</audio>
+		</media>
+	</sequence>
+</xmeml>

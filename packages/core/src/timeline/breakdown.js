@@ -11,8 +11,9 @@
 //   Frames per class are summed from enabled clips, clipped to the sequence
 //   duration; frames no clip covers are reported as `gap`. Percentages are of
 //   the sequence duration, so classes + gap = 100.
-// - Unmatched clips and nested sequences count as `unknown` unless a class
-//   was set by hand. Generators (titles, mattes) count as `digitalCreation`.
+// - Unmatched clips and nested sequences the reader could not read into
+//   count as `unknown` unless a class was set by hand (a nest it can read is
+//   its own clips, D103). Generators (titles, mattes) count as `digitalCreation`.
 // - Overlay mode sweeps every enabled video track and lets the top-most
 //   clip win per interval; reported separately, never mixed into primary.
 // - Audio is reported per class with stereo-exploded pairs collapsed (same
@@ -210,6 +211,8 @@ export function segmentsFromTimeline(timeline, matchesByClipId = new Map()) {
 				matchedAssetRef: m?.asset?.ref || null,
 				originClass: m?.asset?.originClass || null,
 				aiAssisted: !!m?.asset?.aiAssisted,
+				// Read out of a nested sequence (D103): which, outermost first.
+				...(c.nestedIn ? { nestedIn: c.nestedIn } : {}),
 			});
 		}
 	}

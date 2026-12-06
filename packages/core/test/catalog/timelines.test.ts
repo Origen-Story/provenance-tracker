@@ -425,6 +425,82 @@ describe("what changes what is on screen", () => {
 		).toEqual([null, "compositeSynthetic", null, null]);
 	});
 
+	it("says so when a nested sequence's class is not carried to the clips now read inside it (D103)", () => {
+		const w = world();
+		const nest = (ids: string[]) => [
+			seg({
+				clipId: ids[0],
+				name: "plate-subclip",
+				trackIndex: 4,
+				sourceKind: "sequence",
+				sourceName: "plate-subclip",
+			}),
+			seg({
+				clipId: ids[1],
+				name: "plate-subclip",
+				trackKind: "audio",
+				sourceKind: "sequence",
+				sourceName: "plate-subclip",
+			}),
+		];
+		const first = writeTimeline(w.db, timeline(w, nest(["a", "b"])), {
+			tool: TEST_TOOL,
+			now: () => AT,
+		});
+		for (const c of timelineRecord(w.db, first.timelineId)!.clips)
+			setClipClass(w.db, first.timelineId, c.id, "compositeSynthetic", ME);
+
+		// Imported again with the nest read through: its clips, each with its source.
+		const inside = [
+			seg({
+				clipId: "x/1",
+				name: "gen.mp4",
+				trackIndex: 4,
+				sourceKey: "file-2",
+				sourceName: "gen.mp4",
+				matchedAssetRef: String(w.gen),
+				matchMethod: "path",
+				matchConfidence: 1,
+				nestedIn: ["plate-subclip"],
+			}),
+			seg({
+				clipId: "y/2",
+				name: "rec.wav",
+				trackKind: "audio",
+				sourceKey: "file-1",
+				sourceName: "rec.wav",
+				matchedAssetRef: String(w.rec),
+				matchMethod: "path",
+				matchConfidence: 1,
+				nestedIn: ["plate-subclip"],
+			}),
+		];
+		const second = writeTimeline(w.db, timeline(w, inside), {
+			tool: TEST_TOOL,
+			now: () => AT,
+		});
+		expect(second.carriedClasses).toBe(0);
+		const now = timelineRecord(w.db, second.timelineId)!;
+		expect(now.clips.map((c) => c.originClass)).toEqual([null, null]);
+		expect(now.notes).toEqual([
+			'The previous import of this edit gave the nested sequence "plate-subclip" the source type Composite with AI. The tracker now reads the clips inside it, each with the source type of its own file, so that one is not carried to them: check them in the composition.',
+		]);
+
+		// An edit that no longer uses the nest at all: nothing to say.
+		const w2 = world();
+		const before = writeTimeline(w2.db, timeline(w2, nest(["a", "b"])), {
+			tool: TEST_TOOL,
+			now: () => AT,
+		});
+		for (const c of timelineRecord(w2.db, before.timelineId)!.clips)
+			setClipClass(w2.db, before.timelineId, c.id, "compositeSynthetic", ME);
+		const cut = writeTimeline(w2.db, timeline(w2), {
+			tool: TEST_TOOL,
+			now: () => AT,
+		});
+		expect(timelineRecord(w2.db, cut.timelineId)!.notes).toEqual([]);
+	});
+
 	it("removes a timeline with its sources and clips, keeping their last values in history", () => {
 		const w = world();
 		const { timelineId } = writeTimeline(w.db, timeline(w), {

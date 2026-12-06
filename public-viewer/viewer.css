@@ -189,30 +189,63 @@
 	margin: 0 auto 1.25rem;
 	width: min(100%, var(--ptv-stage-max, 100%));
 }
-.ptv-kicker {
-	margin: 0;
-	font-size: 0.75rem;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
-	color: var(--ptv-muted);
+/* The tracker's logo, as in the app (D104): the wordmark at 19px, the five
+   steps of the spectrum under it, and the page's byline. Its font size sets
+   the wordmark's and the strip's width (9.52em, the words' ink). */
+.ptv-logo {
 	display: flex;
-	align-items: center;
-	gap: 0.6rem;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.375rem;
+	margin-bottom: 0.25rem;
 	padding-right: 2.75rem; /* room for the theme switch on narrow screens */
+	font-size: 1.1875rem;
 }
-.ptv-kicker::before {
-	content: "";
-	width: 2.5rem;
+.ptv-wordmark {
+	margin: 0 0 0.1875rem;
+	line-height: 0;
+}
+.ptv-wordmark svg {
+	display: block;
+	width: 9.52em;
+	height: 0.73em;
+}
+.ptv-wordmark-strong {
+	fill: var(--ptv-heading);
+}
+.ptv-wordmark-light {
+	fill: var(--ptv-muted);
+	fill: color-mix(in srgb, var(--ptv-text) 55%, var(--ptv-muted));
+}
+.ptv-logo-strip {
+	display: flex;
+	gap: 3px;
+	width: 9.52em;
 	height: 4px;
-	border-radius: 2px;
-	background: linear-gradient(
-		90deg,
-		var(--pt-origin-captured) 0 20%,
-		var(--pt-origin-digital) 20% 40%,
-		var(--pt-origin-assisted) 40% 60%,
-		var(--pt-origin-hybrid) 60% 80%,
-		var(--pt-origin-synthetic) 80%
-	);
+}
+.ptv-logo-step {
+	flex: 1;
+}
+.ptv-logo-step-captured {
+	background: var(--pt-origin-captured);
+}
+.ptv-logo-step-digital {
+	background: var(--pt-origin-digital);
+}
+.ptv-logo-step-assisted {
+	background: var(--pt-origin-assisted);
+}
+.ptv-logo-step-hybrid {
+	background: var(--pt-origin-hybrid);
+}
+.ptv-logo-step-synthetic {
+	background: var(--pt-origin-synthetic);
+}
+.ptv-byline {
+	margin: 0;
+	font-size: 0.6875rem;
+	line-height: 1;
+	color: var(--ptv-muted);
 }
 .ptv-title {
 	margin: 0;
@@ -1078,8 +1111,9 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 
 /* Forced colours (Windows high contrast): the browser drops background
    colours, which would empty the strip, the source bar and every swatch.
-   The origin colours are content here, so they are kept; the tracks and the
-   playhead take the system's colours so they still show on its background. */
+   The origin colours are content here, so they are kept; the tracks, the
+   playhead and the wordmark take the system's colours so they still show on
+   its background. */
 @media (forced-colors: active) {
 	.ptv-sec,
 	.ptv-swatch,
@@ -1087,8 +1121,11 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 	.ptv-play-icon,
 	.ptv-theme-icon,
 	.ptv-layers-icon,
-	.ptv-kicker::before {
+	.ptv-logo-step {
 		forced-color-adjust: none;
+	}
+	.ptv-wordmark path {
+		fill: CanvasText;
 	}
 	.ptv-play-icon,
 	.ptv-theme-icon,
@@ -1120,14 +1157,6 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 }
 
 @media (max-width: 40rem) {
-	.ptv-kicker {
-		font-size: 0.68rem;
-		letter-spacing: 0.06em;
-		gap: 0.45rem;
-	}
-	.ptv-kicker::before {
-		width: 1.75rem;
-	}
 	.ptv-lane,
 	.ptv-ruler {
 		grid-template-columns: 3.25rem minmax(0, 1fr);

@@ -2,7 +2,7 @@
 
 A page section that shows a signed film with how it was made: a strip of the timeline coloured by how much generative AI is in each moment, what is playing now, the creator's statement, every tracked source with its credentials, and how to check the signed file yourself.
 
-It reads one file, the **public export** the tracker writes on an output's **Export** tab (`<name>.provenance.json`, format 3 in [`spec/public-export.v3.schema.json`](../spec/public-export.v3.schema.json); formats 1 and 2, which it also reads, beside it). It needs no build step and no dependencies: five ES modules and one stylesheet, served by any static server.
+It reads one file, the **public export** the tracker writes on an output's **Export** tab (`<name>.provenance.json`, format 3 in [`spec/public-export.v3.schema.json`](../spec/public-export.v3.schema.json); formats 1 and 2, which it also reads, beside it). It needs no build step and no dependencies: six ES modules and one stylesheet, served by any static server.
 
 ## Try it
 
@@ -35,11 +35,13 @@ Copy `src/` and `viewer.css` into the site, from a release's `provenance-tracker
 		video: { youtubeId: "xxxxxxxxxxx" }, // or { src: 'film.mp4', poster: 'still.jpg', captions: [...] }, or leave out
 		download: { url: "https://example.com/my-film.signed.v1.mp4" }, // or leave out to use the address the export records
 		theme: "dark", // or 'light'
+		byline: "by Example Studio", // or leave out
 	});
 </script>
 ```
 
 - **Fonts** come from the page: the viewer uses `--font-heading` and `--font-body` when the page defines them (a Tailwind v4 theme does), and falls back to Fraunces and Instrument Sans, which the page has to load itself.
+- **The logo** above the title is the tracker's, as in the app: the "Provenance Tracker" wordmark, drawn from outlines of the Chivo font (SIL Open Font License) so it needs no font from the page, over the five steps of the origin spectrum. `byline: "by Example Studio"` puts a line of the page's own under it; without one there is none. The older `appName` option is accepted and no longer shown (D104).
 - **Colours** are CSS custom properties on `.ptv`: `--ptv-bg`, `--ptv-text`, `--ptv-heading` and so on, and the six spectrum colours `--pt-origin-captured`, `-digital`, `-assisted`, `-hybrid`, `-synthetic` and `-unknown` (decision D11). Override them on `.ptv` or a parent.
 - **Captions** for a video file the page plays: `captions: [{ src: "film.en.vtt", srclang: "en", label: "English" }]`, WebVTT files served from the page's own address; the first is on by default. YouTube carries its own.
 - **Accessibility**: the viewer is checked against WCAG 2.2 AA ([docs/accessibility.md](../docs/accessibility.md)). A site that changes its colours checks the contrast of its own values. Links take the text colour and are marked by their underline, which the viewer sets itself, so a host's CSS reset (Tailwind's preflight, for one) does not remove it.

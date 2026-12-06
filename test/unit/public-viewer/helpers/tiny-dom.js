@@ -177,6 +177,7 @@ export function installTinyDom(pageAddress) {
 		baseURI: pageAddress,
 		head,
 		createElement: (tag) => new TinyElement(tag),
+		createElementNS: (_namespace, tag) => new TinyElement(tag),
 		createTextNode: (text) => new TinyText(text),
 		querySelector: () => null,
 	});

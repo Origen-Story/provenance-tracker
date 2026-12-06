@@ -7,7 +7,8 @@
 //                                                       // captions: [{ src: 'film.en.vtt', srclang: 'en', label: 'English' }]
 //     download: { url: 'https://.../film.signed.v1.mp4' },
 //     theme: 'dark',                                    // or 'light'
-//     appName: 'Provenance Tracker',                    // the small line above the title
+//     byline: 'by Origen Story',                        // optional (D104): a line under the
+//                                                       // tracker's logo, above the title
 //     themeToggle: true,                                // light/dark switch, top right
 //     verifyLinks: [{ name: 'C2PA Viewer', url: 'https://c2paviewer.com/' }],
 //                                                       // optional (D100): the independent viewers
@@ -18,6 +19,10 @@
 //     readCredentials: async (file) => report           // optional (D61): a C2PA reader the
 //                                                       // page builds, e.g. with c2pa-web
 //   });
+//
+// The older appName option, the line that stood above the title, is accepted
+// and no longer shown: the logo names the tool, and byline names who runs the
+// page (D104).
 //
 // Everything shown comes from the public export, which may come from anyone:
 // text is only ever set as text (no innerHTML), and its numbers and kinds are
@@ -64,6 +69,11 @@ import {
 import { videoPlayer, youtubePlayer, clockPlayer } from "./players.js";
 import { hashBlob } from "./sha256.js";
 import { signingCertificate, NotSure } from "./certificate.js";
+import {
+	WORDMARK_VIEWBOX,
+	WORDMARK_STRONG,
+	WORDMARK_LIGHT,
+} from "./wordmark.js";
 
 let checks = 0;
 
@@ -120,6 +130,55 @@ function h(tag, props, ...children) {
 		el.append(c instanceof Node ? c : document.createTextNode(String(c)));
 	}
 	return el;
+}
+
+// An SVG element: its class is an attribute, not the className property,
+// which SVG elements do not let a script set.
+function svg(tag, attrs, ...children) {
+	const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+	for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+	el.append(...children);
+	return el;
+}
+
+// The tracker's logo, as in the app: the wordmark over the origin
+// spectrum's five steps, Captured to Generative AI. Unknown has no step: it
+// is a gap in knowledge, not a place on the scale. The wordmark is drawn
+// from outlines (wordmark.js) and read as its words; the steps are coloured
+// by the --pt-origin-* tokens, so a page that recolours the spectrum
+// recolours the logo with it. A byline, when the page gives one, sits under
+// it as plain text (D104).
+const LOGO_STEPS = ["captured", "digital", "assisted", "hybrid", "synthetic"];
+
+function logo(byline) {
+	const by = typeof byline === "string" ? byline.trim() : "";
+	return h(
+		"div",
+		{ class: "ptv-logo" },
+		h(
+			"p",
+			{ class: "ptv-wordmark" },
+			h("span", { class: "ptv-sr" }, "Provenance Tracker"),
+			svg(
+				"svg",
+				{
+					viewBox: WORDMARK_VIEWBOX,
+					"aria-hidden": "true",
+					focusable: "false",
+				},
+				svg("path", { class: "ptv-wordmark-strong", d: WORDMARK_STRONG }),
+				svg("path", { class: "ptv-wordmark-light", d: WORDMARK_LIGHT }),
+			),
+		),
+		h(
+			"span",
+			{ class: "ptv-logo-strip", "aria-hidden": "true" },
+			LOGO_STEPS.map((id) =>
+				h("span", { class: `ptv-logo-step ptv-logo-step-${id}` }),
+			),
+		),
+		by ? h("p", { class: "ptv-byline" }, by) : null,
+	);
 }
 
 const chevron = () =>
@@ -287,11 +346,7 @@ class Viewer {
 		this.head = h(
 			"header",
 			{ class: "ptv-head" },
-			h(
-				"p",
-				{ class: "ptv-kicker" },
-				this.opts.appName || "Provenance Tracker",
-			),
+			logo(this.opts.byline),
 			h("h2", { class: "ptv-title" }, exp.film.title),
 			this.renderLede(),
 		);

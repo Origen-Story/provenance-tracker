@@ -9,7 +9,8 @@
 //     tracks: [{ kind: 'video'|'audio', index, enabled, locked,
 //       clips: [{ id, name, enabled, startFrame, endFrame, inFrame, outFrame,
 //         sourceKind: 'file'|'sequence'|'generator', file: { id, name,
-//         pathurl, path, durationFrames } | null, linkedClipIds: [] }] }],
+//         pathurl, path, durationFrames } | null, linkedClipIds: [],
+//         nestedIn?: [nest clip names, outermost first] }] }],
 //     notes: [] }
 //
 // Things learned from a real Premiere 2026 export (test-fixtures/timeline):
@@ -30,6 +31,23 @@
 // - The sequence <duration> can be shorter than the clips on it (seen in a
 //   Premiere 2026 export whose rendered file ran to the last clip); the
 //   duration is the later of the two.
+// - A nested sequence is a clipitem holding a <sequence>: in full, with its
+//   <media>, where it is first used (or in a bin), and as <sequence id="x"/>
+//   wherever it is used again. A video clipitem shows the nest's picture, an
+//   audio one its sound (each channel of a stereo nest is its own clipitem,
+//   on its own track, as for a file). Files first defined inside a nest are
+//   referred to by id outside it. A nest can hold nests of its own.
+//
+// Nested sequences are read through (D103): a nest's clips become clips of
+// the sequence that uses it, on the nest clip's own track, at the times they
+// play there (moved by the nest clip's start less its in point, at each
+// sequence's own rate, and trimmed to the nest clip's in and out), so they
+// take part in the composition and their files are sources like any other.
+// A clip inside keeps its own name, and its id is the nest clip's id and its
+// own ("clipitem-4/clipitem-9"), unique however often the nest is used. A
+// nest whose definition the file does not hold, that contains itself, that
+// sits deeper than MAX_NEST_DEPTH or holds no clips at all stays one clip
+// of sourceKind "sequence", as every nest was before, with a note.
 import { XMLParser } from "fast-xml-parser";
 
 export const id = "xmeml";
@@ -121,6 +139,36 @@ function collectFileDefs(node, defs) {
 		}
 	}
 }
+
+// Walk the whole tree once and remember every <sequence> that carries its
+// <media>, by id: a nest is defined in full once and referred to by id after.
+function collectSequenceDefs(node, defs) {
+	if (!node || typeof node !== "object") return;
+	if (Array.isArray(node)) {
+		for (const n of node) collectSequenceDefs(n, defs);
+		return;
+	}
+	for (const [key, val] of Object.entries(node)) {
+		if (key === "sequence") {
+			for (const s of Array.isArray(val) ? val : [val]) {
+				const sid = s?.["@_id"];
+				if (sid && s.media && !defs.has(sid)) defs.set(sid, s);
+				collectSequenceDefs(s, defs);
+			}
+		} else if (val && typeof val === "object") {
+			collectSequenceDefs(val, defs);
+		}
+	}
+}
+
+/** How deep nests inside nests are read; one deeper stays a single unknown clip. */
+export const MAX_NEST_DEPTH = 8;
+/**
+ * How many clips nests may add to one timeline in all. A file whose nests
+ * would add more (a nest used many times inside a nest used many times) has
+ * the rest left as single unknown clips, with a note, rather than read for ever.
+ */
+export const MAX_NESTED_CLIPS = 50_000;
 
 function rateOf(node, fallback) {
 	const rate = first(node?.rate);
@@ -236,31 +284,148 @@ export function resolveTransitionEdges(clips, transitions, notes = []) {
 	return clips;
 }
 
-function parseTracks(mediaNode, kind, fileDefs, notes) {
+/**
+ * A sequence's tracks of one kind. `ctx` is the document's file and nest
+ * definitions, its notes and how many clips nests may still add; `nest` is
+ * the rate of the sequence these tracks belong to, the ids of the sequences
+ * being read, outermost first, and how deep in nests they are.
+ */
+function parseTracks(mediaNode, kind, ctx, nest) {
 	const tracks = [];
 	const list = mediaNode?.track || [];
 	list.forEach((t, i) => {
 		const clips = [];
-		for (const item of t.clipitem || [])
-			clips.push(parseClip(item, fileDefs, notes));
+		const nests = new Map();
+		for (const item of t.clipitem || []) {
+			const c = parseClip(item, ctx.fileDefs, ctx.notes);
+			if (c.sourceKind === "sequence") nests.set(c, item);
+			clips.push(c);
+		}
 		for (const g of t.generatoritem || []) {
-			clips.push({ ...parseClip(g, fileDefs, notes), sourceKind: "generator" });
+			clips.push({
+				...parseClip(g, ctx.fileDefs, ctx.notes),
+				sourceKind: "generator",
+			});
 		}
 		const transitions = (t.transitionitem || []).map((x) => ({
 			start: num(x.start, -1),
 			end: num(x.end, -1),
 		}));
-		resolveTransitionEdges(clips, transitions, notes);
+		// A nest clip's edges are placed first: its clips are placed from them.
+		resolveTransitionEdges(clips, transitions, ctx.notes);
 		clips.sort((a, b) => a.startFrame - b.startFrame);
 		tracks.push({
 			kind,
 			index: i + 1,
 			enabled: bool(t.enabled, true),
 			locked: bool(t.locked, false),
-			clips,
+			// A nest's clips sit together where the nest does, top track first.
+			clips: clips.flatMap((c) =>
+				nests.has(c) ? readNest(c, nests.get(c), kind, ctx, nest) : [c],
+			),
 		});
 	});
 	return tracks;
+}
+
+/** Whether a sequence holds any clip, picture or sound. */
+function holdsClips(seq) {
+	const media = first(seq.media);
+	return ["video", "audio"].some((k) =>
+		(first(media?.[k])?.track || []).some(
+			(t) => (t.clipitem || []).length || (t.generatoritem || []).length,
+		),
+	);
+}
+
+/**
+ * The clips a nest clip shows, as clips of the sequence it sits in (D103):
+ * the nest's tracks of the clip's own kind, read with their own nests, moved
+ * to where the nest clip plays and trimmed to its in and out. The nest clip
+ * itself, unchanged, when the nest cannot be read through.
+ */
+function readNest(clip, item, kind, ctx, outer) {
+	const ref = first(item.sequence);
+	const sid = ref?.["@_id"] || "";
+	const def = sid ? ctx.seqDefs.get(sid) : null;
+	const name = clip.nestedSequenceName || text(def?.name) || clip.name;
+	clip.nestedSequenceName = name;
+	const leave = (why) => {
+		ctx.notes.push(
+			`clip ${clip.id} (${clip.name}) is the nested sequence "${name}", ${why}, so the tracker cannot read the clips in it; it counts as unknown unless it is given a source type`,
+		);
+		return [clip];
+	};
+	if (!def) return leave("which the file does not describe");
+	if (outer.ids.includes(sid)) return leave("which contains itself");
+	if (outer.depth >= MAX_NEST_DEPTH)
+		return leave(`nested more than ${MAX_NEST_DEPTH} deep`);
+	if (!holdsClips(def)) return leave("which holds no clips");
+	if (ctx.room <= 0)
+		return leave(
+			`beyond the ${MAX_NESTED_CLIPS} clips nests may add to one timeline`,
+		);
+
+	const rate = rateOf(def, outer.rate);
+	// in and out count the nest's frames at the clip's own rate.
+	const clipRate = rateOf(item, rate);
+	const fromSeconds = clip.inFrame / clipRate.fps;
+	const toSeconds =
+		fromSeconds + (clip.endFrame - clip.startFrame) / outer.rate.fps;
+	const tracks = parseTracks(first(first(def.media)?.[kind]), kind, ctx, {
+		rate,
+		ids: [...outer.ids, sid],
+		depth: outer.depth + 1,
+	});
+	// Picture: the nest's top track first, as it is layered. Sound: in order.
+	if (kind === "video") tracks.reverse();
+
+	const out = [];
+	const heard = new Set();
+	for (const track of tracks) {
+		for (const c of track.clips) {
+			const s0 = c.startFrame / rate.fps;
+			const s1 = c.endFrame / rate.fps;
+			const a = Math.max(s0, fromSeconds);
+			const b = Math.min(s1, toSeconds);
+			if (!(b > a)) continue;
+			const startFrame = Math.round(
+				clip.startFrame + (a - fromSeconds) * outer.rate.fps,
+			);
+			const endFrame = Math.round(
+				clip.startFrame + (b - fromSeconds) * outer.rate.fps,
+			);
+			if (endFrame <= startFrame) continue;
+			// The source loses what the nest clip leaves out, at the clip's speed.
+			const span = c.endFrame - c.startFrame;
+			const source = c.outFrame - c.inFrame;
+			const per = span > 0 && source > 0 ? source / span : 0;
+			const inFrame = c.inFrame + Math.round((a - s0) * rate.fps * per);
+			const outFrame = c.outFrame - Math.round((s1 - b) * rate.fps * per);
+			// A nest's stereo pair heard through one channel of the nest is the
+			// same sound twice on this track: kept once.
+			if (kind === "audio") {
+				const key = `${c.file?.id || c.file?.path || c.name}|${startFrame}|${endFrame}|${inFrame}|${outFrame}|${c.enabled && track.enabled}`;
+				if (heard.has(key)) continue;
+				heard.add(key);
+			}
+			out.push({
+				...c,
+				id: `${clip.id}/${c.id}`,
+				enabled: clip.enabled && track.enabled && c.enabled,
+				startFrame,
+				endFrame,
+				inFrame,
+				outFrame,
+				linkedClipIds: c.linkedClipIds.map((l) => `${clip.id}/${l}`),
+				nestedIn: [clip.name, ...(c.nestedIn || [])],
+			});
+		}
+	}
+	// Counted where each clip is first placed, so a nest inside a nest is not
+	// counted twice.
+	ctx.room -= out.filter((c) => c.nestedIn.length === 1).length;
+	return out;
 }
 
 /**
@@ -284,7 +449,7 @@ function ownSequences(root) {
 	return out;
 }
 
-function readSequence(seq, fileDefs, notes) {
+function readSequence(seq, doc, notes) {
 	const rate = rateOf(seq, { timebase: 30, ntsc: false, fps: 30 });
 	const media = first(seq.media);
 	const video = first(media?.video);
@@ -292,10 +457,20 @@ function readSequence(seq, fileDefs, notes) {
 	const vformat = first(first(video?.format)?.samplecharacteristics);
 	const tc = first(seq.timecode);
 
+	const ctx = {
+		fileDefs: doc.fileDefs,
+		seqDefs: doc.seqDefs,
+		notes,
+		room: MAX_NESTED_CLIPS,
+	};
+	const own = { rate, ids: seq["@_id"] ? [seq["@_id"]] : [], depth: 0 };
 	const tracks = [
-		...parseTracks(video, "video", fileDefs, notes),
-		...parseTracks(audio, "audio", fileDefs, notes),
+		...parseTracks(video, "video", ctx, own),
+		...parseTracks(audio, "audio", ctx, own),
 	];
+	// A nest used in several places says the same thing about each.
+	const said = [...new Set(notes)];
+	notes.splice(0, notes.length, ...said);
 	const declared = num(seq.duration, 0);
 	const lastEnd = Math.max(
 		0,
@@ -328,7 +503,9 @@ function documentOf(xmlText) {
 	if (!root) throw new Error("not an xmeml document");
 	const fileDefs = new Map();
 	collectFileDefs(root, fileDefs);
-	return { root, fileDefs, list: ownSequences(root) };
+	const seqDefs = new Map();
+	collectSequenceDefs(root, seqDefs);
+	return { root, fileDefs, seqDefs, list: ownSequences(root) };
 }
 
 /**
@@ -340,9 +517,9 @@ export function sequences(xmlText) {
 	return sequencesOf(documentOf(xmlText));
 }
 
-function sequencesOf({ fileDefs, list }) {
-	return list.map((seq, index) => {
-		const { sequence } = readSequence(seq, fileDefs, []);
+function sequencesOf(doc) {
+	return doc.list.map((seq, index) => {
+		const { sequence } = readSequence(seq, doc, []);
 		return {
 			index,
 			name: sequence.name,
@@ -376,7 +553,8 @@ export function open(xmlText) {
 	};
 }
 
-function parseOf({ root, fileDefs, list }, opts) {
+function parseOf(doc, opts) {
+	const { root, list } = doc;
 	const version = root["@_version"] || "";
 	const notes = [];
 	if (!list.length) throw new Error("xmeml: no <sequence> found");
@@ -386,6 +564,6 @@ function parseOf({ root, fileDefs, list }, opts) {
 		throw new Error(
 			`xmeml: there is no sequence ${index}; the file holds ${list.length}`,
 		);
-	const { sequence, tracks } = readSequence(seq, fileDefs, notes);
+	const { sequence, tracks } = readSequence(seq, doc, notes);
 	return { format: id, version, sequence, tracks, notes };
 }

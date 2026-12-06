@@ -165,7 +165,10 @@ describe("xmeml parse", () => {
 			durationFrames: 420,
 			declaredFrames: 400,
 		});
-		expect(t.notes).toEqual([]);
+		// The only note: the sample's nested sequence holds no clips to read (D103).
+		expect(t.notes).toEqual([
+			'clip clipitem-24 (Nested Sequence) is the nested sequence "Nested Sequence", which holds no clips, so the tracker cannot read the clips in it; it counts as unknown unless it is given a source type',
+		]);
 	});
 
 	it("keeps still-image in/out offsets but sequence start/end are what matter", () => {

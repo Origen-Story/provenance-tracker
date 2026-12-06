@@ -12,6 +12,7 @@
 
 import type { DatabaseSync } from "node:sqlite";
 import { computeBreakdown } from "../timeline/breakdown.js";
+import { originClassDef } from "../origin-vocabulary.js";
 import { classifyCatalog } from "./classify.ts";
 import type { Tool } from "./create.ts";
 import { createRow, editRow, removeRow, type Actor } from "./edit.ts";
@@ -204,6 +205,8 @@ export interface TimelineSegment {
 	matchedAssetRef: string | null;
 	matchMethod: string;
 	matchConfidence: number;
+	/** The nest clips it was read out of, outermost first (D103); not kept in the catalog. */
+	nestedIn?: string[];
 }
 
 export interface NewTimeline {
@@ -344,6 +347,50 @@ export function startedFrom(db: DatabaseSync, assetId: number): number | null {
 }
 
 /**
+ * The classes a person gave nested sequences in the previous import that
+ * this one reads through (D103), as notes. The nest clip is gone and the
+ * clips inside it are there, each taking the class of its own source; the
+ * nest's class spoke for all of them at once, so it is not carried to any,
+ * and the timeline's notes say so. A nest the edit no longer uses at all is
+ * dropped without a word, as any clip cut from the edit is.
+ */
+function nestClassesNotCarried(
+	carry: { classes: Map<string, string> } | null,
+	segments: readonly TimelineSegment[],
+): string[] {
+	if (!carry) return [];
+	const present = new Set(
+		segments.map((s) =>
+			clipIdentity(
+				s.trackKind,
+				s.name ?? "",
+				s.matchedAssetRef === null ? null : Number(s.matchedAssetRef),
+				s.sourceKind,
+				s.sourceName,
+			),
+		),
+	);
+	const readThrough = new Set(
+		segments.flatMap((s) => s.nestedIn?.slice(0, 1) ?? []),
+	);
+	const nests = new Map<string, string>();
+	for (const [id, cls] of carry.classes) {
+		const [, clipName, source] = JSON.parse(id) as [string, string, string];
+		if (
+			source.startsWith("sequence:") &&
+			!present.has(id) &&
+			readThrough.has(clipName) &&
+			!nests.has(clipName)
+		)
+			nests.set(clipName, cls);
+	}
+	return [...nests].map(
+		([name, cls]) =>
+			`The previous import of this edit gave the nested sequence "${name}" the source type ${originClassDef(cls)?.label ?? cls}. The tracker now reads the clips inside it, each with the source type of its own file, so that one is not carried to them: check them in the composition.`,
+	);
+}
+
+/**
  * Give the clips of an edit's newest timeline the classes a person gave the
  * same clips in another edit's newest timeline (D50), for a timeline imported
  * before the edit started from that one. Only a clip nobody has given a class
@@ -443,6 +490,10 @@ export function writeTimeline(
 			const at = now();
 			const change = { actor, now: at, evidence };
 			const carry = classesToCarry(db, input.outputAssetId);
+			const notes = [
+				...(input.notes ?? []),
+				...nestClassesNotCarried(carry, input.segments),
+			];
 			const fps = input.sequence.fps;
 			const timelineId = Number(
 				createRow(
@@ -463,7 +514,7 @@ export function writeTimeline(
 						height: input.sequence.height,
 						primary_track_index: input.primaryTrackIndex ?? 1,
 						include_overlays: input.includeOverlays ?? false,
-						notes: JSON.stringify(input.notes ?? []),
+						notes: JSON.stringify(notes),
 						imported_at: at,
 					},
 					change,

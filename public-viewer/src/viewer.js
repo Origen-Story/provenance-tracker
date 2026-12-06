@@ -1188,7 +1188,7 @@ class Viewer {
 		const where = `${i.tracks.join(", ")}, ${clock(i.startSeconds)}–${clock(i.endSeconds)}`;
 		const why =
 			i.reason === "nested sequence"
-				? "A sequence placed inside the edit. The tracker does not look inside nested sequences, so the clips in it are not listed as sources."
+				? "A sequence placed inside the edit whose clips were not read from its timeline, so they are not listed as sources."
 				: "A clip in the edit that is not tied to a tracked source file.";
 		const said =
 			i.originClass === "unknown"

@@ -322,7 +322,7 @@ const codesAt = (position: string): string[] =>
 	(ORIGIN_CLASS_DEFS as Array<{ code: string; position: string }>)
 		.filter((d) => d.position === position)
 		.map((d) => d.code);
-const list = (codes: string[]) => codes.map(() => "?").join(", ");
+const list = (items: unknown[]) => items.map(() => "?").join(", ");
 
 /** The assets at one spectrum position, by the rule spectrumPosition applies. */
 function positionClause(position: string): { sql: string; params: string[] } {
@@ -354,10 +354,15 @@ function positionClause(position: string): { sql: string; params: string[] } {
 	return { sql: `a.origin_class IN (${list(codes)})`, params: codes };
 }
 
+/** Finished edits whose origin comes from their cut rather than `composite` (D88, D92). */
+const COMPOSITE_OUTPUT =
+	"a.is_output = 1 AND a.origin_class = 'composite' AND a.origin_class_source <> 'user'";
+
 /** The WHERE clause for a filter; without its origin (class and position) when asked. */
 function filterClause(
 	filter: AssetFilter,
 	withOrigin: boolean,
+	compositeIdsForPosition?: number[],
 ): { clause: string; params: SQLInputValue[] } {
 	const where: string[] = [];
 	const params: SQLInputValue[] = [];
@@ -373,8 +378,21 @@ function filterClause(
 	}
 	if (withOrigin && filter.position) {
 		const { sql, params: p } = positionClause(filter.position);
-		where.push(sql);
-		params.push(...p);
+		if (compositeIdsForPosition) {
+			const nonComposite = `(${sql} AND NOT (${COMPOSITE_OUTPUT}))`;
+			if (compositeIdsForPosition.length > 0) {
+				where.push(
+					`(${nonComposite} OR a.id IN (${list(compositeIdsForPosition)}))`,
+				);
+				params.push(...p, ...compositeIdsForPosition);
+			} else {
+				where.push(nonComposite);
+				params.push(...p);
+			}
+		} else {
+			where.push(sql);
+			params.push(...p);
+		}
 	}
 	if (filter.outputs) where.push("a.is_output = 1");
 	else if (filter.sources) where.push("a.is_output = 0");
@@ -411,18 +429,19 @@ export function listAssets(
 	/**
 	 * How many match the filter at each spectrum position, every position
 	 * present, leaving out the filter's own origin: what each origin choice
-	 * would show. By class, as the position filter finds them.
+	 * would show.
 	 */
 	byPosition: Record<string, number>;
 } {
-	const { clause, params } = filterClause(filter, true);
 	const byPosition: Record<string, number> = {};
 	for (const p of POSITIONS as Array<{ id: string }>) byPosition[p.id] = 0;
 	const others = filterClause(filter, false);
+	const whereOthers = (cond: string) =>
+		others.clause ? `${others.clause} AND ${cond}` : `WHERE ${cond}`;
 	for (const r of db
 		.prepare(
 			`SELECT a.origin_class AS originClass, a.ai_assisted AS aiAssisted, count(*) AS n
-			 FROM assets a ${others.clause} GROUP BY a.origin_class, a.ai_assisted`,
+			 FROM assets a ${whereOthers(`NOT (${COMPOSITE_OUTPUT})`)} GROUP BY a.origin_class, a.ai_assisted`,
 		)
 		.all(...others.params) as Array<{
 		originClass: string;
@@ -432,6 +451,44 @@ export function listAssets(
 		byPosition[
 			spectrumPosition(r.originClass, { aiAssisted: r.aiAssisted === 1 })
 		] += r.n;
+	const compositeIdsForPosition: number[] = [];
+	for (const r of db
+		.prepare(
+			`SELECT a.id, a.origin_class AS originClass, a.ai_assisted AS aiAssisted,
+			        a.origin_class_source AS originClassSource,
+			        (SELECT c.sha256
+			         FROM contents c
+			         JOIN locations l ON l.content_sha256 = c.sha256 AND l.gone_run_id IS NULL
+			         JOIN roots r ON r.id = l.root_id
+			         WHERE c.asset_id = a.id
+			         ORDER BY EXISTS (SELECT 1 FROM signatures s WHERE s.signed_sha256 = c.sha256),
+			                  c.created_at DESC, c.rowid DESC, l.path
+			         LIMIT 1) AS sha256
+			 FROM assets a ${whereOthers(COMPOSITE_OUTPUT)}`,
+		)
+		.all(...others.params) as Array<{
+		id: number;
+		originClass: string;
+		aiAssisted: number;
+		originClassSource: string;
+		sha256: string | null;
+	}>) {
+		const pos = originOf(db, {
+			originClass: r.originClass,
+			aiAssisted: r.aiAssisted === 1,
+			isOutput: true,
+			originClassSource: r.originClassSource,
+			sha256: r.sha256,
+		});
+		byPosition[pos] += 1;
+		if (filter.position && pos === filter.position)
+			compositeIdsForPosition.push(r.id);
+	}
+	const { clause, params } = filterClause(
+		filter,
+		true,
+		filter.position ? compositeIdsForPosition : undefined,
+	);
 	const total = (
 		db
 			.prepare(`SELECT count(*) AS n FROM assets a ${clause}`)

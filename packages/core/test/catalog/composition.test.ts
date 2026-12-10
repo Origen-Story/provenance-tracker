@@ -143,4 +143,39 @@ describe("a finished edit's origin (D88)", () => {
 		expect(origin(3)).toBe("hybrid");
 		expect(assetRecord(db, 3)?.origin).toBe("hybrid");
 	});
+
+	it("filters and counts a finished edit in listAssets by the origin its cut gives it", () => {
+		const db = sample();
+		editRow(
+			db,
+			"assets",
+			FILM,
+			{
+				origin_class: "composite",
+				origin_class_source: "timeline_composition",
+			},
+			{
+				actor: { kind: "tool" as const, name: "provenancetracker 0.3.0" },
+				now: AT,
+			},
+		);
+		cutOf(db, ["captured"], ["captured", "digital"]);
+
+		const digital = listAssets(db, { outputs: true, position: "digital" });
+		expect(digital.assets.map((a) => a.id)).toEqual([FILM]);
+		expect(digital.total).toBe(1);
+		expect(digital.byPosition.digital).toBe(1);
+		expect(digital.byPosition.unknown).toBe(0);
+
+		const unknown = listAssets(db, { outputs: true, position: "unknown" });
+		expect(unknown.assets).toEqual([]);
+		expect(unknown.total).toBe(0);
+
+		// Once a person chooses "composite" from the list, it is Unknown again.
+		editAsset(db, FILM, { origin_class: "composite" }, ME);
+		const afterUser = listAssets(db, { outputs: true, position: "unknown" });
+		expect(afterUser.assets.map((a) => a.id)).toEqual([FILM]);
+		expect(afterUser.byPosition.unknown).toBe(1);
+		expect(afterUser.byPosition.digital).toBe(0);
+	});
 });

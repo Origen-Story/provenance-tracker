@@ -10,7 +10,12 @@ import { spawnSync } from "node:child_process";
 // (The sharp advisories once allowed here came in only through c2pa-node
 // 0.5.26, removed with the old app, D49. Three cross-spawn advisories,
 // through ESLint only, went on 6 Dec 2026 with 7.1.2, D86.)
-const ALLOW = {};
+const ALLOW = {
+	// Added 2026-12-10. Recheck by 2027-01-10. Remove once unzipper has a real
+	// fix that c2pa-node takes, or c2pa-node stops using unzipper.
+	"GHSA-2756-j7rr-9464":
+		"unzipper (Zip Slip into a sibling folder): only c2pa-node's install script uses it, and install scripts never run (.npmrc, D69); nothing in the tracker loads it, and tools:fetch unpacks with the system's tar/unzip. No fixed release exists: 0.12.4, which the advisory lists as patched, keeps the same text-prefix check (lib/extract.js line 24, read 2026-12-10)",
+};
 const FAIL_LEVELS = new Set(["high", "critical"]);
 
 // One command string through the shell: npm is npm.cmd on Windows, and Node

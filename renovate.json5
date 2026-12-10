@@ -7,4 +7,16 @@
 	extends: ["github>indieglo/renovate-config"],
 	// Pull requests into main must have every commit signed off (sign-off.yml).
 	commitBody: "Signed-off-by: {{{gitAuthor}}}",
+	packageRules: [
+		{
+			// The C2PA library's native binary is pinned by version and SHA-256 in
+			// scripts/lib/pinned-tools.mjs, which Renovate cannot update, so its
+			// updates never ride in the weekly group (docs/dependencies.md).
+			matchPackageNames: ["@contentauth/c2pa-node"],
+			groupName: "c2pa-node",
+			prBodyNotes: [
+				"This PR cannot pass as it stands: bump `c2pa-node` in `scripts/lib/pinned-tools.mjs` (the version, the release URL, and every archive's and program's SHA-256) in this same PR, then run the real-file check in docs/dependencies.md (The C2PA library).",
+			],
+		},
+	],
 }

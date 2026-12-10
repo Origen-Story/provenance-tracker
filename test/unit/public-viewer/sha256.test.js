@@ -61,6 +61,21 @@ describe("Sha256", () => {
 		expect(() => h.update(new Uint8Array([2]))).toThrow(/already finished/);
 		expect(() => h.hex()).toThrow(/already finished/);
 	});
+
+	it("agrees with Node past 512 MB, where the bit-length counter overflows 32 bits", () => {
+		const chunk = testBytes(4 * 1024 * 1024);
+		const tail = testBytes(13, 0x12345678);
+		const h = new Sha256();
+		const want = createHash("sha256");
+		// 129 * 4 MiB + 13 = 541,065,229 bytes (> 2^32 bits), without a file.
+		for (let i = 0; i < 129; i++) {
+			h.update(chunk);
+			want.update(chunk);
+		}
+		h.update(tail);
+		want.update(tail);
+		expect(h.hex()).toBe(want.digest("hex"));
+	});
 });
 
 describe("hashBlob", () => {

@@ -632,6 +632,8 @@ export interface FileCarries {
 	details: FileDetail[];
 	/** How many more there are than the review lists. */
 	more: number;
+	/** Every remaining tag outside the likely categories (D64). */
+	other?: FileDetail[];
 }
 
 /** What a content says in its own metadata, from its stored ExifTool reading. */
@@ -649,14 +651,17 @@ function carriedBy(
 		)
 		.get(sha256) as { status: string; data: string | null } | undefined;
 	const known = lastKnownPath(project, sha256);
+	const tags = row?.status === "ok" && row.data ? JSON.parse(row.data) : {};
+	const other = fileCarries(tags, { all: true }).details.filter(
+		(d) => d.kind === "other",
+	);
 	return {
 		assetId,
 		title: known ? known.split("/").pop()! : `asset ${assetId}`,
 		role,
 		read: !!row,
-		...fileCarries(
-			row?.status === "ok" && row.data ? JSON.parse(row.data) : {},
-		),
+		...fileCarries(tags),
+		...(other.length > 0 ? { other } : {}),
 	};
 }
 

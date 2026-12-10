@@ -751,9 +751,14 @@ export interface FileCarries {
 	details: Array<{
 		tag: string;
 		value: string;
-		kind: "path" | "location" | "person" | "device" | "text";
+		kind: "path" | "location" | "person" | "device" | "text" | "other";
 	}>;
 	more: number;
+	other?: Array<{
+		tag: string;
+		value: string;
+		kind: "path" | "location" | "person" | "device" | "text" | "other";
+	}>;
 }
 
 /** What the last signing of an edit kept out, as it applies to the sources now (D63). */

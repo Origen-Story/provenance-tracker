@@ -90,4 +90,31 @@ describe("fileCarries (D64)", () => {
 		expect(r.more).toBe(5);
 		expect(fileCarries(null)).toEqual({ details: [], more: 0 });
 	});
+
+	it("includes every remaining tag as 'other' when all is true, without the cap", () => {
+		const r = fileCarries(exported, { all: true });
+		expect(r.more).toBe(0);
+		expect(r.details.find((d) => d.tag === "FileType")).toEqual({
+			tag: "FileType",
+			value: "MP4",
+			kind: "other",
+		});
+		expect(r.details.find((d) => d.tag === "CompressorName")).toEqual({
+			tag: "CompressorName",
+			value: "a codec",
+			kind: "other",
+		});
+		// Likely tags keep their own kind.
+		expect(r.details.find((d) => d.tag === "Artist")?.kind).toBe("person");
+
+		const many = Object.fromEntries(
+			Array.from({ length: MAX_DETAILS + 5 }, (_, i) => [
+				`Custom${i}`,
+				`v${i}`,
+			]),
+		);
+		const allMany = fileCarries(many, { all: true });
+		expect(allMany.details).toHaveLength(MAX_DETAILS + 5);
+		expect(allMany.more).toBe(0);
+	});
 });

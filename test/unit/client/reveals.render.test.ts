@@ -124,6 +124,7 @@ const filesCarry: FileCarries[] = [
 			},
 		],
 		more: 2,
+		other: [{ tag: "CompressorName", value: "H.264", kind: "other" }],
 	},
 	{
 		assetId: 9,
@@ -203,6 +204,8 @@ describe("the review before signing, as shown", () => {
 			"A folder or file path (WindowsAtomUncProjectPath): D:\\Work\\Example Client\\cut.prproj",
 		);
 		expect(text).toContain("and 2 more");
+		expect(text).toContain("Show every other tag (1)");
+		expect(text).toContain("CompressorName : H.264");
 		expect(text).toContain("poster.png (the thumbnail)");
 		expect(text).toContain("Not read yet, so nothing can be shown.");
 	});

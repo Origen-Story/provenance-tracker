@@ -10,7 +10,8 @@
 // changes a file, so these are changed where the file is made: the editor's
 // export settings, or the camera's.
 
-export type FileDetailKind = "path" | "location" | "person" | "device" | "text";
+export type FileDetailKind =
+	"path" | "location" | "person" | "device" | "text" | "other";
 
 export interface FileDetail {
 	/** The tag as ExifTool names it, with a dot for each level inside a structure. */
@@ -49,12 +50,17 @@ function kindOf(leaf: string, value: string): FileDetailKind | null {
 /**
  * The tags of an ExifTool reading that say something about a person, a
  * place, a device or a machine's folders, in the reading's own order.
- * @returns the details (at most MAX_DETAILS) and how many more there are
+ * When `options.all` is true, every remaining tag is included as `"other"`.
+ * @returns the details (at most MAX_DETAILS unless `all` is true) and how many more there are
  */
-export function fileCarries(tags: unknown): {
+export function fileCarries(
+	tags: unknown,
+	options?: { all?: boolean },
+): {
 	details: FileDetail[];
 	more: number;
 } {
+	const all = options?.all ?? false;
 	const details: FileDetail[] = [];
 	const seen = new Set<string>();
 	let more = 0;
@@ -77,12 +83,12 @@ export function fileCarries(tags: unknown): {
 		const leaf = tag.split(".").pop() ?? tag;
 		const kind =
 			kindOf(leaf, text) ??
-			(telling && typeof value === "string" ? "text" : null);
+			(telling && typeof value === "string" ? "text" : all ? "other" : null);
 		if (!kind) return;
 		const key = `${tag}\n${text}`;
 		if (seen.has(key)) return;
 		seen.add(key);
-		if (details.length >= MAX_DETAILS) more++;
+		if (!all && details.length >= MAX_DETAILS) more++;
 		else
 			details.push({
 				tag,

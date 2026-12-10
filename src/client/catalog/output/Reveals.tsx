@@ -425,6 +425,21 @@ export function WhatItCarries({
 									{f.more > 0 && <li>and {f.more} more</li>}
 								</ul>
 							)}
+							{f.read && f.other && f.other.length > 0 && (
+								<details className="mt-1 text-xs text-text-secondary">
+									<summary className="cursor-pointer hover:text-text-primary">
+										Show every other tag ({f.other.length})
+									</summary>
+									<ul className="mt-1 space-y-0.5 list-disc pl-5 break-all">
+										{f.other.map((d) => (
+											<li key={`${d.tag}-${d.value}`}>
+												<span className="text-text-primary">{d.tag}</span>:{" "}
+												{d.value}
+											</li>
+										))}
+									</ul>
+								</details>
+							)}
 						</div>
 					))}
 				</div>

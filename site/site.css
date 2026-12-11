@@ -1,0 +1,387 @@
+/* provenancetracker.org (D107). The tracker's own look (D89): its colours
+   and origin colours from src/client/app.css, Chivo for headings, Inter for
+   text, JetBrains Mono for code, all served from this site. Light unless the
+   visitor's system asks for dark. */
+
+@font-face {
+	font-family: "Chivo Variable";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url("/fonts/chivo-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+	font-family: "Inter Variable";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+	font-family: "JetBrains Mono Variable";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 800;
+	src: url("/fonts/jetbrains-mono-latin-wght-normal.woff2")
+		format("woff2-variations");
+}
+
+:root {
+	color-scheme: light;
+	--bg: #f4f5f7;
+	--band: #ebedf1;
+	--card: #ffffff;
+	--border: #e3e6eb;
+	--text: #14161b;
+	--muted: #555b66;
+	--accent: #2346c8;
+	--accent-hover: #16308f;
+	--on-accent: #ffffff;
+	--placeholder: #8a5a00;
+	--pt-origin-captured: #23845e;
+	--pt-origin-digital: #5b8db8;
+	--pt-origin-assisted: #d49a2a;
+	--pt-origin-hybrid: #e0663e;
+	--pt-origin-synthetic: #7246c9;
+	--pt-origin-unknown: #7d838c;
+	/* Read by the public viewer for its own text. */
+	--font-heading: "Chivo Variable", system-ui, sans-serif;
+	--font-body: "Inter Variable", system-ui, sans-serif;
+	--font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+		--bg: #0f1115;
+		--band: #16191e;
+		--card: #1a1d23;
+		--border: #2a2e36;
+		--text: #e8eaee;
+		--muted: #9aa1ac;
+		--accent: #8fa6ff;
+		--accent-hover: #b3c2ff;
+		--on-accent: #0f1115;
+		--placeholder: #e0b35a;
+		--pt-origin-captured: #4fb38a;
+		--pt-origin-digital: #7faad0;
+		--pt-origin-assisted: #e0b04e;
+		--pt-origin-hybrid: #ef8562;
+		--pt-origin-synthetic: #9b7be6;
+		--pt-origin-unknown: #8b919a;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font: 400 1.0625rem/1.6 var(--font-body);
+	-webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--font-heading);
+	line-height: 1.15;
+	margin: 0 0 0.75rem;
+	letter-spacing: -0.01em;
+}
+h1 {
+	font-size: clamp(2.2rem, 6vw, 3.6rem);
+	font-weight: 800;
+}
+h2 {
+	font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+	font-weight: 800;
+	margin-top: 0;
+}
+h3 {
+	font-size: 1.15rem;
+	font-weight: 700;
+	margin-top: 1.5rem;
+}
+p {
+	margin: 0 0 1rem;
+	max-width: 68ch;
+}
+code {
+	font-family: var(--font-mono);
+}
+
+a {
+	color: var(--accent);
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+a:hover {
+	color: var(--accent-hover);
+}
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.wrap {
+	width: 100%;
+	max-width: 62rem;
+	margin: 0 auto;
+	padding: 0 clamp(1rem, 4vw, 2rem);
+}
+.wrap-wide {
+	max-width: 76rem;
+}
+
+.skip {
+	position: absolute;
+	left: -999px;
+	top: 0.5rem;
+	background: var(--card);
+	padding: 0.5rem 0.75rem;
+	z-index: 10;
+}
+.skip:focus {
+	left: 0.5rem;
+}
+
+/* Header */
+.top {
+	border-bottom: 1px solid var(--border);
+}
+.top-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 2rem;
+	padding-top: 1rem;
+	padding-bottom: 1rem;
+}
+.logo {
+	display: inline-flex;
+	flex-direction: column;
+	gap: 5px;
+	width: 12.5rem;
+	color: var(--text);
+}
+.logo-word {
+	display: block;
+	width: 100%;
+	height: auto;
+	fill: currentColor;
+}
+.logo-light {
+	opacity: 0.85;
+}
+.logo-strip {
+	display: flex;
+	gap: 3px;
+	height: 4px;
+}
+.logo-step {
+	flex: 1;
+	border-radius: 1px;
+}
+.logo-step-captured {
+	background: var(--pt-origin-captured);
+}
+.logo-step-digital {
+	background: var(--pt-origin-digital);
+}
+.logo-step-assisted {
+	background: var(--pt-origin-assisted);
+}
+.logo-step-hybrid {
+	background: var(--pt-origin-hybrid);
+}
+.logo-step-synthetic {
+	background: var(--pt-origin-synthetic);
+}
+nav ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1.25rem;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	font-size: 0.95rem;
+}
+nav a {
+	color: var(--text);
+	text-decoration: none;
+}
+nav a:hover {
+	text-decoration: underline;
+}
+
+/* Sections */
+main > section {
+	padding-top: clamp(2.5rem, 7vw, 4.5rem);
+	padding-bottom: clamp(2.5rem, 7vw, 4.5rem);
+}
+.band {
+	background: var(--band);
+}
+.hero {
+	padding-top: clamp(3rem, 9vw, 6rem);
+}
+.lede {
+	font-size: clamp(1.15rem, 2.2vw, 1.35rem);
+	line-height: 1.5;
+}
+.muted {
+	color: var(--muted);
+}
+.small {
+	font-size: 0.875rem;
+}
+.emphasis {
+	font-family: var(--font-heading);
+	font-size: clamp(1.15rem, 2.4vw, 1.4rem);
+	font-weight: 700;
+	line-height: 1.4;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 1.5rem;
+}
+.button {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	padding: 0 1.25rem;
+	border-radius: 0.5rem;
+	background: var(--accent);
+	color: var(--on-accent);
+	font-weight: 600;
+	text-decoration: none;
+}
+.button:hover {
+	background: var(--accent-hover);
+	color: var(--on-accent);
+}
+.button-quiet {
+	background: transparent;
+	color: var(--text);
+	border: 1px solid var(--border);
+}
+.button-quiet:hover {
+	background: var(--card);
+	color: var(--text);
+}
+
+.points {
+	margin: 0 0 1rem;
+	padding-left: 1.2rem;
+	max-width: 70ch;
+}
+.points li {
+	margin-bottom: 0.6rem;
+}
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	list-style: none;
+	margin: 0 0 0.5rem;
+	padding: 0;
+}
+.facts li {
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 0.5rem;
+	padding: 0.4rem 0.75rem;
+	font-size: 0.95rem;
+}
+
+.columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+	gap: 0 2.5rem;
+}
+.columns-3 {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.columns h3 {
+	margin-top: 0.5rem;
+}
+
+.figures {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+	gap: 2rem;
+	margin-top: 2rem;
+}
+figure {
+	margin: 0;
+}
+figure img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--border);
+	border-radius: 0.5rem;
+	background: var(--card);
+}
+figcaption {
+	margin-top: 0.6rem;
+	font-size: 0.95rem;
+	color: var(--muted);
+}
+figcaption strong {
+	color: var(--text);
+}
+
+/* The viewer: a section of the page. The page's header already carries the
+   logo, so the viewer's own is not repeated. */
+.film {
+	margin-top: 1.5rem;
+	border-radius: 0.75rem;
+	overflow: hidden;
+}
+.film .ptv-logo {
+	display: none;
+}
+/* Without the logo the title is the header's first line, beside the
+   viewer's light and dark switch: keep it clear of the switch. */
+.film .ptv-title {
+	padding-right: 2.75rem;
+}
+
+/* Text still to be written: marked so it cannot be missed. */
+.placeholder {
+	border: 2px dashed var(--placeholder);
+	color: var(--placeholder);
+	border-radius: 0.5rem;
+	padding: 0.75rem 1rem;
+	font-weight: 600;
+}
+
+.foot {
+	border-top: 1px solid var(--border);
+	padding: 2rem 0 3rem;
+	font-size: 0.9rem;
+	color: var(--muted);
+}
+.foot a {
+	color: inherit;
+}

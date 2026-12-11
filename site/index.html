@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Provenance Tracker</title>
+		<meta
+			name="description"
+			content="An open-source tool that records where the material in a film came from (camera, archive, AI generation, AI enhancement) and signs the finished edit with C2PA Content Credentials that say so, clip by clip."
+		/>
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="stylesheet" href="/provenance/viewer.css" />
+		<link rel="stylesheet" href="/site.css" />
+		<script type="module" src="/site.js"></script>
+		<!-- Vercel Web Analytics: served from this site's own address, no cookies. -->
+		<script defer src="/_vercel/insights/script.js"></script>
+	</head>
+	<body>
+		<a class="skip" href="#main">Skip to the content</a>
+		<header class="top">
+			<div class="wrap top-row">
+				<a class="logo" href="/"><!-- logo --></a>
+				<nav aria-label="On this page">
+					<ul>
+						<li><a href="#see-it">See it</a></li>
+						<li><a href="#how">How it works</a></li>
+						<li><a href="#open">Open by design</a></li>
+						<li><a href="#take-part">Take part</a></li>
+						<li>
+							<a href="https://github.com/Origen-Story/provenance-tracker"
+								>Get the code</a
+							>
+						</li>
+					</ul>
+				</nav>
+			</div>
+		</header>
+
+		<main id="main">
+			<!-- 1. The problem -->
+			<section class="hero wrap" aria-labelledby="hero-h">
+				<h1 id="hero-h">“Made with AI” does very little.</h1>
+				<p class="lede">
+					Provenance Tracker records where the material in a film came from
+					(camera, archive, AI generation, AI enhancement) and signs the
+					finished edit with C2PA Content Credentials that say so, clip by clip.
+				</p>
+				<p class="placeholder">
+					[PLACEHOLDER: one or two lines on the problem, from the newsletter
+					post's opening: a platform decides what "Made with AI" means; the
+					maker should say what each shot is.]
+				</p>
+				<p>
+					It began with a need: a producer mixing camera footage, archive and AI
+					tools had no free way to track what went into a piece, or to prove it.
+				</p>
+				<p class="actions">
+					<a class="button" href="#see-it">See the demo film</a>
+					<a
+						class="button button-quiet"
+						href="https://github.com/Origen-Story/provenance-tracker"
+						>Get the code</a
+					>
+				</p>
+			</section>
+
+			<!-- 2. See it -->
+			<section id="see-it" class="band" aria-labelledby="see-it-h">
+				<div class="wrap">
+					<h2 id="see-it-h">See it</h2>
+					<p>
+						The demo film was made with this tool and signed by it. This section
+						is drawn by the public viewer, from the record signed into the film:
+						press play and the colours follow what is on screen and what is
+						heard.
+					</p>
+					<p class="muted">
+						The film plays from YouTube, which re-encodes every upload and
+						removes its Content Credentials. The YouTube copy is for watching;
+						the signed file, linked from the record, is the proof.
+					</p>
+				</div>
+				<div class="wrap wrap-wide">
+					<div id="film" class="film"></div>
+					<noscript
+						><p>
+							The record needs JavaScript to show.
+							<a href="/record/tracker-demo-v3.signed.v2.provenance.json"
+								>Read it as JSON</a
+							>.
+						</p></noscript
+					>
+				</div>
+			</section>
+
+			<!-- 3. How it works -->
+			<section id="how" class="wrap" aria-labelledby="how-h">
+				<h2 id="how-h">How it works</h2>
+				<p>
+					A project is a folder on your own machine. The tracker records every
+					file in it by its SHA-256, reads what each file says (its metadata,
+					its own Content Credentials, the generation details AI platforms
+					write) and proposes how each was made. You confirm or correct it. It
+					reads the edit's timeline, works out the film's composition moment by
+					moment, and signs a new copy of the finished edit.
+				</p>
+				<div class="figures">
+					<figure>
+						<img
+							src="/images/origin-spectrum.png"
+							alt="The Origin spectrum card: a bar split by origin, then counts for each. Captured 23 (22%), Digital, no generative AI 45 (43%), Enhanced 0, Hybrid 21 (20%), Generative AI 7 (7%), Unknown 8 (8%)."
+							loading="lazy"
+						/>
+						<figcaption>
+							<strong>A project at a glance.</strong> Every source file, by how
+							it was made: how much generative AI is in the project's media.
+						</figcaption>
+					</figure>
+					<figure>
+						<img
+							src="/images/camera-clip.webp"
+							alt="The asset page of a Pixel clip: its kind and source type, the origin Captured proposed from what the file says and confirmed, and a side panel with its own Content Credentials, signed by Pixel Camera (Google LLC) and valid on the C2PA trust list, and its file details."
+							loading="lazy"
+						/>
+						<figcaption>
+							<strong>One source.</strong> A Pixel camera clip. The tracker read
+							the clip's own Content Credentials (signed by Pixel Camera, Google
+							LLC), proposed its origin from them, and the origin was confirmed.
+						</figcaption>
+					</figure>
+					<figure>
+						<img
+							src="/images/what-plays-when.webp"
+							alt="The What plays when card: the film's player, paused at 1:16 on a Signed at capture card, above two lanes, Picture and Audio, striped by the origins playing at each moment, then tables of each origin's share of the picture and the audio, and a colour legend."
+							loading="lazy"
+						/>
+						<figcaption>
+							<strong>The finished edit, read from its timeline.</strong> What
+							plays when in the picture and the audio, coloured by origin, with
+							each origin's share of the film.
+						</figcaption>
+					</figure>
+					<figure>
+						<img
+							src="/images/choose-what-becomes-public.png"
+							alt="The Choose what becomes public step: four sources with credentials of their own (the cut itself, a Pixel clip, an ElevenLabs sound and an Adobe Firefly video), what each one's credentials reveal, and a Keep in or Leave out choice for each."
+							loading="lazy"
+						/>
+						<figcaption>
+							<strong>Before signing.</strong> Which sources' own Content
+							Credentials the signed film carries, and what each would reveal.
+						</figcaption>
+					</figure>
+				</div>
+			</section>
+
+			<!-- 4. What this proves, and what it doesn't -->
+			<section id="proves" class="band" aria-labelledby="proves-h">
+				<div class="wrap">
+					<h2 id="proves-h">What this proves, and what it doesn't</h2>
+					<p class="emphasis">
+						A signature shows that the file has not changed since it was signed,
+						and which certificate signed it. It does not show that what the file
+						says is true.
+					</p>
+					<ul class="points">
+						<li>
+							<strong>The record says who said what.</strong> Each source's
+							class is marked as set by the creator or proposed by the tracker,
+							and a source's own Content Credentials, where it had any, are
+							carried inside the signed film unless the maker chose to leave
+							them out.
+						</li>
+						<li>
+							<strong
+								>The demo is signed with a development certificate.</strong
+							>
+							Its signature shows the file is intact, but verifiers report the
+							signer as not verified. That is correct: a self-made certificate
+							proves nothing about identity. Signing as a recognised signer
+							needs a certificate from an authority on the C2PA trust list, and
+							that is planned.
+						</li>
+						<li>
+							<strong>Anyone can check it.</strong> The record carries the
+							signed file's SHA-256, so a download can be checked in the
+							browser, and independent viewers show what is signed into it.
+						</li>
+					</ul>
+					<p>
+						What the tool defends against, and what it does not, is written down
+						in the
+						<a
+							href="https://github.com/Origen-Story/provenance-tracker/blob/main/docs/threat-model.md"
+							>threat model</a
+						>.
+					</p>
+				</div>
+			</section>
+
+			<!-- 5. Who it's for -->
+			<section id="who" class="wrap" aria-labelledby="who-h">
+				<h2 id="who-h">Who it's for</h2>
+				<p class="placeholder">
+					[PLACEHOLDER: who it is for and what each gets from it: independent
+					filmmakers, small newsrooms, NGOs, educators.]
+				</p>
+			</section>
+
+			<!-- 6. Open by design -->
+			<section id="open" class="band" aria-labelledby="open-h">
+				<div class="wrap">
+					<h2 id="open-h">Open by design</h2>
+					<div class="columns">
+						<div>
+							<h3>The maker is in control</h3>
+							<ul class="points">
+								<li>
+									It runs on the maker's own machine, with no account and no
+									login. The server listens on that machine alone.
+								</li>
+								<li>
+									The maker holds the signing certificate and key. They are
+									never uploaded.
+								</li>
+								<li>
+									The maker, not a platform, says what each shot is. The tracker
+									proposes; a person confirms, and every change is kept in the
+									project's history under their name.
+								</li>
+								<li>
+									The maker chooses what becomes public: which sources' own
+									credentials the signed film carries, and what is left out.
+								</li>
+							</ul>
+						</div>
+						<div>
+							<h3>Built as open infrastructure</h3>
+							<ul class="points">
+								<li>
+									Apache-2.0 for the code, CC BY 4.0 for the specifications.
+								</li>
+								<li>
+									Open formats with published schemas: the project catalog, the
+									creator statement and the public record (<a
+										href="https://github.com/Origen-Story/provenance-tracker/tree/main/spec"
+										>spec</a
+									>).
+								</li>
+								<li>
+									Built on the open C2PA and CAWG standards: signed files are
+									written to C2PA 2.5.
+								</li>
+								<li>
+									A
+									<a
+										href="https://github.com/Origen-Story/provenance-tracker/tree/main/public-viewer"
+										>public viewer</a
+									>
+									any site can host: plain JavaScript, no build step, checked
+									against WCAG 2.2 AA.
+								</li>
+								<li>
+									Decisions made in public: a numbered
+									<a
+										href="https://github.com/Origen-Story/provenance-tracker/blob/main/docs/decisions.md"
+										>decisions log</a
+									>
+									with the reasons for each, and a
+									<a
+										href="https://github.com/Origen-Story/provenance-tracker/blob/main/GOVERNANCE.md"
+										>governance page</a
+									>.
+								</li>
+							</ul>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- 7. Where it stands, and what's next -->
+			<section id="status" class="wrap" aria-labelledby="status-h">
+				<h2 id="status-h">Where it stands, and what's next</h2>
+				<p>
+					On 7 November 2026 it became public infrastructure instead of a
+					product, because creators shouldn't have to pay a vendor to prove
+					their own work.
+				</p>
+				<h3>Today</h3>
+				<ul class="facts">
+					<li>
+						<strong>Version 0.3.0</strong>, the first public release, 6 December
+						2026, with a signed tag and attested files
+					</li>
+					<li><strong>2</strong> outside contributors</li>
+					<li><strong>2</strong> forks, <strong>0</strong> stars</li>
+					<li>Reviewed by C2PA specialists</li>
+					<li>Shown at a journalism AI festival, November 2026</li>
+				</ul>
+				<p class="muted small">Numbers as of 11 December 2026.</p>
+				<h3>Next</h3>
+				<ul class="points">
+					<li>
+						<strong>Building for people who aren't the author:</strong> a
+						no-install flow, designed with newsrooms and documentary makers. A
+						no-install version still keeps the maker's files and keys with the
+						maker.
+					</li>
+					<li>
+						<strong>Who stands behind each claim</strong>, in the signed file
+						itself: what the creator confirmed, kept apart from what the tracker
+						proposed.
+					</li>
+					<li>
+						<strong>A verified identity for individual makers</strong>, so a
+						name in the record can be one someone vouched for.
+					</li>
+				</ul>
+				<p class="placeholder">
+					[PLACEHOLDER: what the next year looks like in more detail.]
+				</p>
+			</section>
+
+			<!-- 8. Take part -->
+			<section id="take-part" class="band" aria-labelledby="take-part-h">
+				<div class="wrap">
+					<h2 id="take-part-h">Take part</h2>
+					<div class="columns columns-3">
+						<div>
+							<h3>Try it</h3>
+							<p>
+								It runs on Windows, macOS and Linux with Node.js 24. The
+								<a
+									href="https://github.com/Origen-Story/provenance-tracker#quick-start"
+									>quick start</a
+								>
+								takes a few commands.
+							</p>
+						</div>
+						<div>
+							<h3>Contribute or report a problem</h3>
+							<p>
+								Read
+								<a
+									href="https://github.com/Origen-Story/provenance-tracker/blob/main/CONTRIBUTING.md"
+									>how to contribute</a
+								>, or open an
+								<a
+									href="https://github.com/Origen-Story/provenance-tracker/issues"
+									>issue</a
+								>. Security reports go privately, as
+								<a
+									href="https://github.com/Origen-Story/provenance-tracker/blob/main/SECURITY.md"
+									>the security policy</a
+								>
+								says.
+							</p>
+						</div>
+						<div>
+							<h3>Get in touch</h3>
+							<p>
+								<a href="mailto:hello@provenancetracker.org"
+									>hello@provenancetracker.org</a
+								>
+							</p>
+						</div>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="foot">
+			<div class="wrap">
+				<p>
+					Provenance Tracker is maintained by Origen Story. The code is licensed
+					under Apache-2.0 and the specifications under CC BY 4.0; the name and
+					logo are reserved (<a
+						href="https://github.com/Origen-Story/provenance-tracker/blob/main/NOTICE"
+						>NOTICE</a
+					>).
+				</p>
+			</div>
+		</footer>
+	</body>
+</html>

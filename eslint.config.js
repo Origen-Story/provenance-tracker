@@ -11,6 +11,7 @@ export default tseslint.config(
 		ignores: [
 			".claude/**",
 			"dist/**",
+			"site/dist/**",
 			"coverage/**",
 			"packages/*/test/fixtures/**",
 			"test-fixtures/**",
@@ -52,7 +53,7 @@ export default tseslint.config(
 		languageOptions: { globals: globals.node },
 	},
 	{
-		files: ["src/client/**", "public-viewer/**"],
+		files: ["src/client/**", "public-viewer/**", "site/*.js"],
 		languageOptions: { globals: globals.browser },
 	},
 	{

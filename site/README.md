@@ -1,0 +1,27 @@
+# provenancetracker.org
+
+The project's one-page site (decision D107): what Provenance Tracker is, with the demo film's public record in the [public viewer](../public-viewer/README.md).
+
+| File         | What it is                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| `index.html` | The page. `<!-- logo -->` is replaced at build time by the wordmark and the strip.                |
+| `site.css`   | Its look: the tracker's colours, fonts and origin colours, light unless the system asks for dark. |
+| `site.js`    | Mounts the viewer on the demo record, with the film from YouTube.                                 |
+| `record/`    | The demo film's public record, byte for byte as the tracker exported it. Prettier skips it.       |
+
+## Build and look at it
+
+```bash
+npm run site:build          # writes site/dist (gitignored)
+npx serve site/dist
+```
+
+The build copies the viewer from `public-viewer/` in the same checkout, the fonts from `node_modules/@fontsource-variable/`, the screenshots from `docs/images/readme/` and the tab icon from `src/client/public/`. `test/unit/site/build-site.test.js` builds it into a temp folder and checks its files and links.
+
+## Hosting
+
+On Vercel, from this repository. `vercel.json` at the repository's root sets the install (`npm ci --ignore-scripts`), the build (`npm run site:build`), the output (`site/dist`) and the headers, including the content security policy: scripts from the site and `www.youtube.com`, frames from `www.youtube-nocookie.com`, everything else from the site alone. Vercel Web Analytics is turned on in the project's settings; its script is served from the site's own address.
+
+## Changing the demo record
+
+After the film is signed again and its record exported, copy the new `<name>.provenance.json` into `record/`, change the file name in `site.js` and in the `<noscript>` link of `index.html`, and rebuild. The record must stay byte for byte as exported.

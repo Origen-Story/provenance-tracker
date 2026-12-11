@@ -38,6 +38,17 @@ function identityOf(
 	}
 }
 
+/** Whether a stored reading's reader said the content matched what was signed (D106). */
+function contentMatchedIn(report: string | null): boolean {
+	if (!report) return false;
+	try {
+		return (interpretReport(JSON.parse(report)) as { hashVerified: boolean })
+			.hashVerified;
+	} catch {
+		return false;
+	}
+}
+
 type Row = Record<string, unknown>;
 
 const bool = (v: unknown) => v === 1 || v === true;
@@ -612,6 +623,8 @@ export interface AssetRecord {
 		/** The creator's identity the copy carries, as its reading says (D55); null without one. */
 		identity: { name: string; status: string } | null;
 		status: string;
+		/** Whether the reading said the content matched what was signed; a sound status reads "unchanged" only then (D106). */
+		contentMatches: boolean;
 		timestamped: boolean;
 		signedAt: string;
 		/** Where this signed copy is published (D56); null if never. */
@@ -781,6 +794,7 @@ export function assetRecord(
 			signerName: s.signer_name as string,
 			identity: identityOf(s.report as string | null),
 			status: s.status as string,
+			contentMatches: contentMatchedIn(s.report as string | null),
 			timestamped: bool(s.timestamped),
 			signedAt: s.signed_at as string,
 			publication: publishedAt(db, s.id as number),

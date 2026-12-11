@@ -8,7 +8,13 @@ import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { fileUrl, outputs, projects, type AssetRecord } from "../api.ts";
-import { SIGNED_STATUS, engineLabel, IDENTITY_STATUS } from "../labels.ts";
+import {
+	engineLabel,
+	IDENTITY_STATUS,
+	SIGNATURE_SHOWS,
+	signatureTone,
+	signedStatus,
+} from "../labels.ts";
 import { jobsKey, useJobs } from "../media/Jobs.tsx";
 import { whenShort } from "../recent-words.ts";
 import {
@@ -423,7 +429,8 @@ function SignedCopies({
 			{signed.length > 0 && (
 				<p className="text-[13px] text-text-secondary">
 					Each signing writes a new copy, numbered v1, v2 and on. The number
-					counts signings of this cut, not versions of the film.
+					counts signings of this cut, not versions of the film.{" "}
+					{SIGNATURE_SHOWS}
 				</p>
 			)}
 			{signed.length === 0 ? (
@@ -440,8 +447,6 @@ function SignedCopies({
 							null;
 						const folder = place ? folders.get(place.root) : null;
 						const full = place && folder ? joinPath(folder, place.path) : null;
-						const ok =
-							s.status === "valid" || s.status === "unrecognised_issuer";
 						return (
 							<li key={s.id} className="px-4 py-3 space-y-1.5">
 								<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -454,8 +459,8 @@ function SignedCopies({
 									<span className="font-mono text-[13px] text-text-primary wrap-anywhere">
 										{place ? `${place.root} / ${place.path}` : "file not found"}
 									</span>
-									<Status ok={ok}>
-										{SIGNED_STATUS[s.status] ?? (s.status || "not read back")}
+									<Status tone={signatureTone(s.status)}>
+										{signedStatus(s)}
 									</Status>
 									<span
 										className="ml-auto text-[13px] text-text-secondary"
@@ -465,8 +470,11 @@ function SignedCopies({
 									</span>
 								</div>
 								<p className="text-[13px] text-text-secondary">
-									Signed by {s.signerName || "an unnamed signer"} with{" "}
-									{engineLabel(s.engine, s.engineVersion)}
+									Signed by{" "}
+									{s.signerName
+										? `the certificate ${s.signerName}`
+										: "a certificate with no name"}
+									, with {engineLabel(s.engine, s.engineVersion)}
 									{s.timestamped ? ", time-stamped" : ", no trusted time stamp"}
 									{s.identity &&
 										`, with the identity of ${s.identity.name} (${IDENTITY_STATUS[s.identity.status] ?? s.identity.status})`}

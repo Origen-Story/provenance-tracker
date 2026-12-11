@@ -115,8 +115,7 @@ describe("credentialVerdict", () => {
 		);
 		expect(checked).toMatchObject({
 			tone: "caution",
-			headline:
-				"Signed by Example Studio, and unchanged; signer not on the trust list",
+			headline: "Signed by Example Studio, and unchanged; signer not verified",
 		});
 		// Names are compared, and for a signer no one vouches for, a name shows nothing.
 		expect(checked.detail).toMatch(

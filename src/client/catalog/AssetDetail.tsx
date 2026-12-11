@@ -10,7 +10,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import { assets, fileUrl, type AssetRecord } from "./api.ts";
 import { OriginBadge } from "./badge.tsx";
-import { bytes, KIND_LABEL, mediaKind } from "./labels.ts";
+import { bytes, KIND_LABEL, mediaKind, signedStatus } from "./labels.ts";
 import {
 	Button,
 	Fold,
@@ -519,9 +519,12 @@ function OutputSummary({
 			{asset.signatures.map((s) => (
 				<p key={s.id}>
 					Signed v{s.version} ({s.kind === "asset" ? "sidecar" : "signed copy"})
-					by {s.signerName || "an unnamed signer"}{" "}
+					by{" "}
+					{s.signerName
+						? `the certificate ${s.signerName}`
+						: "a certificate with no name"}{" "}
 					<span className="text-text-secondary">
-						{when(s.signedAt)} · {s.status || "read back"}
+						{when(s.signedAt)} · {signedStatus(s)}
 						{s.timestamped && " · time-stamped"}
 					</span>
 				</p>

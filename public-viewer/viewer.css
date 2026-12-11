@@ -789,9 +789,17 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 	margin: 0.25rem 0 0;
 	font-size: 1.05rem;
 }
-.ptv-signed-by strong {
+.ptv-signed-by strong,
+.ptv-made-by strong {
 	color: var(--ptv-heading);
 	font-weight: 600;
+}
+.ptv-made-by {
+	margin: 0.15rem 0 0;
+}
+.ptv-signature-shows {
+	margin: 0.5rem 0 0;
+	font-size: 0.9rem;
 }
 .ptv-verify-note {
 	margin: 1rem 0 0;
@@ -901,6 +909,11 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 	font-size: 0.8rem;
 	color: var(--ptv-muted);
 	white-space: nowrap;
+}
+/* Who set the class, under it (D106): seen without opening the row. */
+.ptv-src-setby {
+	display: block;
+	font-size: 0.75rem;
 }
 .ptv-src-time {
 	font-size: 0.8rem;

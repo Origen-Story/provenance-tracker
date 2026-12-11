@@ -5,6 +5,13 @@ import {
 	ORIGIN_CLASS_DEFS,
 	POSITIONS,
 } from "@provenancetracker/core/origin-vocabulary.js";
+import {
+	SIGNATURE_SHOWS,
+	statusLabel,
+} from "@provenancetracker/core/manifest/verify.js";
+
+/** How a status reads: sound, sound with something to note, or a problem. */
+export type Tone = "good" | "caution" | "bad";
 
 export const positionLabel = (id: string) =>
 	(POSITIONS as Array<{ id: string; label: string }>).find((p) => p.id === id)
@@ -81,14 +88,29 @@ export function bytes(n: number): string {
 	return `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`;
 }
 
-/** How a signed copy read back (manifest/verify.js STATUS_LABELS). */
-export const SIGNED_STATUS: Record<string, string> = {
-	valid: "Valid, on the C2PA trust list",
-	unrecognised_issuer: "Valid, unrecognised issuer",
-	hash_mismatch: "Content does not match the signature",
-	invalid: "Invalid",
-	absent: "No Content Credentials",
-};
+/**
+ * How a signed copy read back, in the core's own words (manifest/verify.js,
+ * D106): "unchanged since signing" only when its reading said so.
+ */
+export function signedStatus(s: {
+	status: string;
+	contentMatches: boolean;
+}): string {
+	return s.status ? statusLabel(s.status, s.contentMatches) : "not read back";
+}
+
+/**
+ * The tone a signature's status is shown in (D106): good only when a list
+ * vouches for the signer; caution when the signature holds but nobody vouched
+ * for who made it; bad when it does not hold.
+ */
+export function signatureTone(status: string): Tone {
+	if (status === "valid" || status === "trusted") return "good";
+	if (status === "unrecognised_issuer") return "caution";
+	return "bad";
+}
+
+export { SIGNATURE_SHOWS };
 
 /** What signed a copy, in words: the engine recorded on its signature (D53). */
 export function engineLabel(engine: string, version: string): string {
@@ -101,11 +123,14 @@ export function engineLabel(engine: string, version: string): string {
 	return version ? `${name} ${version}` : name;
 }
 
-/** How a creator's identity reads (D55), apart from the claim's verdict. */
+/**
+ * How a creator's identity reads (D55), apart from the claim's verdict: one
+ * wording everywhere, the public page's included (D106).
+ */
 export const IDENTITY_STATUS: Record<string, string> = {
-	trusted: "trusted",
-	unrecognised_issuer: "valid, unrecognised issuer",
-	invalid: "invalid",
+	trusted: "verified",
+	unrecognised_issuer: "self-declared, not verified",
+	invalid: "did not validate",
 };
 
 /**

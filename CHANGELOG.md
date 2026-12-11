@@ -4,6 +4,12 @@ Notable changes to Provenance Tracker, newest first. The format follows [Keep a 
 
 This file starts at 0.3.0, the first public release. The history before it is in the numbered decisions of [docs/decisions.md](docs/decisions.md) and in the git log. How a release is made and checked: [docs/releasing.md](docs/releasing.md).
 
+## [Unreleased]
+
+### Changed
+
+- **A signature is described as what it shows, and no more** (D106). The public page's header names the certificate that signed ("Signed on … by the certificate …") and, on a line of its own, the maker as the creator's statement gives them ("The creator's statement says it was made by …"), verified only when a trusted identity names them. A certificate on no trust list reads "Unchanged since signing, signer not verified", where it read "Valid, unrecognised issuer", with a look of its own in the app; one on the C2PA trust list reads "Unchanged since signing, signer on the C2PA trust list". One sentence wherever a signature is described says it shows the file is unchanged and which certificate signed it, not that what the file says is true. Each source on the public page says under its class whether the creator set it or the tracker proposed it. An identity nobody vouched for reads "self-declared, not verified" everywhere. Records already published read in the new words with no new export; the record format does not change.
+
 ## [0.3.0] - 2026-12-07
 
 The first public release: a local web app, run from a clone, that records where the material in a film came from and signs the finished edit with C2PA Content Credentials that say so, clip by clip.

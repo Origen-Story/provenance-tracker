@@ -76,7 +76,9 @@ Signing needs a certificate and its private key, as PEM files. `npm run cert:gen
 
 **About the dev certificate.**
 
-The generator produces a two-step chain (a self-issued root CA + an end-entity signing cert) because c2pa-rs rejects fully self-signed leaves. Signatures from this cert verify cryptographically but won't appear as "trusted publisher" on contentcredentials.org — so the tracker reports them as "Valid, unrecognised issuer". For production use a CA-issued cert.
+The generator produces a two-step chain (a self-issued root CA + an end-entity signing cert) because c2pa-rs rejects fully self-signed leaves. Signatures from this cert verify cryptographically but won't appear as "trusted publisher" on contentcredentials.org — so the tracker reports them as "Unchanged since signing, signer not verified". For production use a CA-issued cert.
+
+A signature, from any certificate, shows that the file has not changed since it was signed and which certificate signed it. It does not show that what the file says is true (D106).
 
 ## Deployment notes
 

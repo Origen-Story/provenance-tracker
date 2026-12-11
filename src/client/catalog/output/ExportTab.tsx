@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { outputs, type AssetRecord } from "../api.ts";
 import { assetKey } from "../asset/shared.ts";
 import { changedUnderneathWords, useDraft } from "../draft.ts";
-import { bytes, SIGNED_STATUS } from "../labels.ts";
+import { bytes, IDENTITY_STATUS, signedStatus } from "../labels.ts";
 import {
 	Button,
 	buttonClass,
@@ -79,7 +79,7 @@ export default function ExportTab({
 							onChange={(v) => setChosen(Number(v))}
 							options={signed.map((s, i) => ({
 								value: String(s.id),
-								label: `v${s.version}${i === 0 ? " (newest)" : ""} · ${SIGNED_STATUS[s.status] ?? s.status}`,
+								label: `v${s.version}${i === 0 ? " (newest)" : ""} · ${signedStatus(s)}`,
 							}))}
 						/>
 					</div>
@@ -183,7 +183,7 @@ export default function ExportTab({
 							<dt className="text-text-secondary">The creator</dt>
 							<dd className="text-text-primary">
 								{d.identity ? (
-									`${d.identity.name || "unnamed"}, ${IDENTITY_WORDS[d.identity.status] ?? d.identity.status}`
+									`${d.identity.name || "unnamed"}, ${IDENTITY_STATUS[d.identity.status] ?? d.identity.status}`
 								) : (
 									<span className="text-text-secondary">
 										no identity in the file (the page says nothing about one)
@@ -232,12 +232,6 @@ const FILE_WORDS: Record<string, string> = {
 	matches: "matched its signature when signed",
 	changed: "does not match its signature",
 	unchecked: "content not checked",
-};
-
-const IDENTITY_WORDS: Record<string, string> = {
-	trusted: "verified",
-	unrecognised_issuer: "self-declared (no recognised issuer)",
-	invalid: "did not validate",
 };
 
 /**

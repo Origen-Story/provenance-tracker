@@ -465,7 +465,7 @@ export function ingredientProvenance(i) {
 		return "Carries Content Credentials that could not be read.";
 	return i.classSetBy === "creator"
 		? "No Content Credentials of its own: the creator states how it was made."
-		: "No Content Credentials of its own: classified from its metadata.";
+		: "No Content Credentials of its own: the tracker proposed how it was made, and the creator has not confirmed it.";
 }
 
 /**
@@ -665,6 +665,59 @@ export const RECORD_NOTE =
 	"This is what the record says: what the creator's tool read from the film when it was signed. This page shows the record and has not checked the film. To check a copy you have, see the end of this section.";
 
 /**
+ * What a signature shows and what it does not, said wherever one is
+ * described (D106). The tracker's app says the same words
+ * (packages/core/src/manifest/verify.js); a test holds the two together.
+ */
+export const SIGNATURE_SHOWS =
+	"A signature shows that the file has not changed since it was signed, and which certificate signed it. It does not show that what the file says is true.";
+
+/**
+ * The two lines above the signature's results (D106), kept apart so neither
+ * borrows the other's weight: who signed, by the certificate alone, and who
+ * made the film, as the creator's own statement says it unless an identity
+ * that verification tools trusted names them.
+ *   signed: { at, certificate } or null when the record has no signature;
+ *     certificate is the certificate's name, "" when it gives none.
+ *   maker: { name, verifiedBy, editedWith } or null; verifiedBy is null when
+ *     the name is the statement's, the identity's issuer ("" if unnamed) when
+ *     a trusted identity gives it.
+ */
+export function signatureHeader(exp, results) {
+	const s = exp?.statement || {};
+	const signer = results?.signer || {};
+	const signed =
+		signer.status && signer.status !== "absent"
+			? {
+					at: exp?.signedFile?.signedAt || s.statedAt || null,
+					certificate: signer.commonName || "",
+				}
+			: null;
+	const id = results?.identity;
+	const stated = [s.author, s.organization].filter(Boolean).join(", ");
+	const editedWith = s.editedWith || "";
+	const maker =
+		id?.status === "trusted" && id.name
+			? { name: id.name, verifiedBy: id.issuer || "", editedWith }
+			: stated || editedWith
+				? { name: stated, verifiedBy: null, editedWith }
+				: null;
+	return { signed, maker };
+}
+
+/**
+ * Who set a source's class, in a few words for its row (D106): the creator,
+ * or the tracker's proposal that nobody confirmed. Null for an unknown class
+ * and for an untracked clip, which say so in their own words.
+ */
+export function classSetByWords(i) {
+	if (i.untracked || i.originClass === "unknown") return null;
+	return i.classSetBy === "creator"
+		? "set by the creator"
+		: "proposed by the tracker";
+}
+
+/**
  * The file's result in plain words: { tone, headline, detail }. Like the
  * signer's and the identity's, it is the record's account, in the past
  * tense; nothing here was checked by the page.
@@ -697,22 +750,26 @@ export function fileVerdict(file) {
 
 /** The signer's result in plain words: { tone, headline, detail }. */
 export function signerVerdict(signer) {
-	const who = signer?.commonName || "an unnamed certificate";
+	// The certificate, never the person: a certificate's name is its own
+	// claim, and the creator is a result of its own (D106).
+	const who = signer?.commonName
+		? `the certificate ${signer.commonName}`
+		: "a certificate with no name";
 	const failures = Array.isArray(signer?.failures) ? signer.failures : [];
 	switch (signer?.status) {
 		case "trusted":
 			return {
 				tone: "good",
-				headline: `The record names ${who}, a recognised signer`,
+				headline: `Signed by ${who}, a recognised signer`,
 				detail:
 					"The record says the signature validated, and that the signing certificate was on the Content Credentials trust list.",
 			};
 		case "unrecognised_issuer":
 			return {
 				tone: "caution",
-				headline: `The record names ${who}; not on the trust list`,
+				headline: `Signed by ${who}; signer not verified`,
 				detail:
-					"The record says the signature validated. The certificate was not on the public Content Credentials trust list, so verification tools call the signer unrecognised, and the name is the certificate's own claim.",
+					"The record says the signature validated. The certificate was not on the public Content Credentials trust list, so nobody has vouched for who holds it: the name is the certificate's own claim.",
 			};
 		case "invalid":
 			return {
@@ -793,7 +850,7 @@ export function identityVerdict(identity) {
 		case "unrecognised_issuer":
 			return {
 				tone: "caution",
-				headline: `${role}: ${name}, self-declared`,
+				headline: `${role}: ${name}, self-declared, not verified`,
 				detail:
 					"The record says their identity was signed into the file, apart from the signature, and validated, but no issuer that verification tools recognise vouched for it. Read the name as the creator's own statement.",
 			};
@@ -1007,7 +1064,7 @@ export function credentialVerdict(reading, exp, certificate) {
 		default:
 			return {
 				tone: "caution",
-				headline: `Signed by ${who}${unchanged}; signer not on the trust list`,
+				headline: `Signed by ${who}${unchanged}; signer not verified`,
 				detail: `${content} The certificate is not on the public Content Credentials trust list.${same}`,
 			};
 	}

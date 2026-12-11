@@ -4,8 +4,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { assets, type AssetRecord, type Reading } from "../api.ts";
-import { bytes, midSentence } from "../labels.ts";
-import { Card, Problem, when } from "../ui.tsx";
+import {
+	bytes,
+	midSentence,
+	SIGNATURE_SHOWS,
+	signatureTone,
+} from "../labels.ts";
+import { Card, Problem, Status, when } from "../ui.tsx";
 
 const TECHNICAL: Record<string, string> = {
 	mime_type: "Type",
@@ -108,8 +113,7 @@ export function Credentials({
 }: {
 	read: NonNullable<Reading["credentials"]>;
 }) {
-	const sound =
-		read.verdict === "valid" || read.verdict === "unrecognised_issuer";
+	const sound = signatureTone(read.verdict) !== "bad";
 	const who = [
 		read.signer,
 		read.issuer && read.issuer !== read.signer ? `(${read.issuer})` : "",
@@ -206,9 +210,7 @@ export function CredentialsSummary({ asset }: { asset: AssetRecord }) {
 		b.observedAt.localeCompare(a.observedAt),
 	)[0];
 	const read = newest?.credentials;
-	const sound =
-		read &&
-		(read.verdict === "valid" || read.verdict === "unrecognised_issuer");
+	const tone = read ? signatureTone(read.verdict) : null;
 	return (
 		<div className="space-y-2 text-sm">
 			{!newest && (
@@ -225,12 +227,17 @@ export function CredentialsSummary({ asset }: { asset: AssetRecord }) {
 			)}
 			{read && (
 				<>
-					<span
-						className={`inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1 ${sound ? "bg-success/12 text-success" : "bg-warning/12 text-warning"}`}
-					>
-						{sound ? "Signed" : "Named, not verified"}
-					</span>
+					<Status tone={tone ?? "bad"}>
+						{tone === "good"
+							? "Signed, signer on the C2PA trust list"
+							: tone === "caution"
+								? "Signed, signer not verified"
+								: "Signature did not verify"}
+					</Status>
 					<Credentials read={read} />
+					{tone !== "bad" && (
+						<p className="text-xs text-text-secondary">{SIGNATURE_SHOWS}</p>
+					)}
 				</>
 			)}
 		</div>

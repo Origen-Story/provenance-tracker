@@ -5,6 +5,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import type { Tone } from "./labels.ts";
 
 export function PageTitle({
 	title,
@@ -127,11 +128,30 @@ export function Loading() {
 	return <p className="text-text-secondary text-sm">Loading…</p>;
 }
 
-/** A small label: ok in green, anything else in the warning colour. */
-export function Status({ ok, children }: { ok: boolean; children: ReactNode }) {
+const TONE_CLASS: Record<Tone, string> = {
+	good: "bg-success/12 text-success",
+	// Its own look, apart from a problem: a ring rather than a fill (D106).
+	caution: "text-warning ring-1 ring-inset ring-warning",
+	bad: "bg-warning/12 text-warning",
+};
+
+/**
+ * A small label: ok in green, anything else in the warning colour; or a
+ * tone, where "caution" (sound, but something to note) has a look of its own.
+ */
+export function Status({
+	ok,
+	tone,
+	children,
+}: {
+	ok?: boolean;
+	tone?: Tone;
+	children: ReactNode;
+}) {
+	const t: Tone = tone ?? (ok ? "good" : "bad");
 	return (
 		<span
-			className={`text-xs font-semibold px-2 py-0.5 rounded-full ${ok ? "bg-success/12 text-success" : "bg-warning/12 text-warning"}`}
+			className={`text-xs font-semibold px-2 py-0.5 rounded-full ${TONE_CLASS[t]}`}
 		>
 			{children}
 		</span>

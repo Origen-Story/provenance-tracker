@@ -38,6 +38,8 @@ import {
 	shareWord,
 	filmSummary,
 	untrackedItems,
+	signatureHeader,
+	classSetByWords,
 } from "../../../public-viewer/src/model.js";
 import { validate } from "../../../packages/core/test/helpers/json-schema-lite.js";
 
@@ -248,7 +250,7 @@ describe("ingredientProvenance", () => {
 				fileCredentials: "none",
 				classSetBy: "proposal",
 			}),
-		).toMatch(/metadata/);
+		).toMatch(/the tracker proposed .* the creator has not confirmed it/);
 	});
 
 	it("never says 'signed by' of credentials whose signature did not verify (D67)", () => {
@@ -354,7 +356,10 @@ describe("the file, the signer and the identity, read apart (D57)", () => {
 			commonName: "Dev",
 		});
 		expect(s.tone).toBe("caution");
-		expect(s.headline).toBe("The record names Dev; not on the trust list");
+		// The certificate, never the creator, and not verified (D106).
+		expect(s.headline).toBe(
+			"Signed by the certificate Dev; signer not verified",
+		);
 		expect(s.detail).toMatch(
 			/not on the public Content Credentials trust list/,
 		);
@@ -402,7 +407,7 @@ describe("the file, the signer and the identity, read apart (D57)", () => {
 	it("says who the creator is, and whether anyone vouches for it", () => {
 		expect(identityVerdict(example.identity)).toEqual({
 			tone: "caution",
-			headline: "Creator: A. Example, self-declared",
+			headline: "Creator: A. Example, self-declared, not verified",
 			detail:
 				"The record says their identity was signed into the file, apart from the signature, and validated, but no issuer that verification tools recognise vouched for it. Read the name as the creator's own statement.",
 		});
@@ -1017,5 +1022,106 @@ describe("export format 3: the signing certificate's fingerprint (D72)", () => {
 					}),
 				String(certificateSha256),
 			).toThrow(/fingerprint is not one/);
+	});
+});
+
+describe("who signed and who made it, apart (D106)", () => {
+	const results = (signer, identity) => ({ signer, identity });
+	const exp = {
+		statement: {
+			author: "A. Example",
+			organization: "Example Studio",
+			editedWith: "Premiere Pro",
+			statedAt: "2026-11-14T09:30:00Z",
+		},
+		signedFile: { signedAt: "2026-11-14T09:30:04Z" },
+	};
+
+	it("names the certificate as the signer, and the statement's maker apart", () => {
+		const h = signatureHeader(
+			exp,
+			results({ status: "unrecognised_issuer", commonName: "Dev cert" }, null),
+		);
+		expect(h.signed).toEqual({
+			at: "2026-11-14T09:30:04Z",
+			certificate: "Dev cert",
+		});
+		expect(h.maker).toEqual({
+			name: "A. Example, Example Studio",
+			verifiedBy: null,
+			editedWith: "Premiere Pro",
+		});
+	});
+
+	it("never takes the maker's name for the signer's, nor the other way round", () => {
+		const h = signatureHeader(
+			{ ...exp, statement: {} },
+			results({ status: "trusted", commonName: "" }, undefined),
+		);
+		expect(h.signed.certificate).toBe("");
+		expect(h.maker).toBeNull();
+	});
+
+	it("names the maker as verified only from an identity tools trusted", () => {
+		const trusted = {
+			status: "trusted",
+			name: "A. Person",
+			issuer: "An Issuer",
+		};
+		expect(
+			signatureHeader(exp, results({ status: "trusted" }, trusted)).maker,
+		).toEqual({
+			name: "A. Person",
+			verifiedBy: "An Issuer",
+			editedWith: "Premiere Pro",
+		});
+		const self = { ...trusted, status: "unrecognised_issuer" };
+		expect(
+			signatureHeader(exp, results({ status: "trusted" }, self)).maker
+				.verifiedBy,
+		).toBeNull();
+	});
+
+	it("says nothing was signed when the record has no signature", () => {
+		expect(
+			signatureHeader(exp, results({ status: "absent" }, null)).signed,
+		).toBeNull();
+	});
+
+	it("says who set each class, for its row", () => {
+		expect(
+			classSetByWords({
+				originClass: "trainedAlgorithmicMedia",
+				classSetBy: "creator",
+			}),
+		).toBe("set by the creator");
+		expect(
+			classSetByWords({
+				originClass: "trainedAlgorithmicMedia",
+				classSetBy: "proposal",
+			}),
+		).toBe("proposed by the tracker");
+		expect(
+			classSetByWords({ originClass: "unknown", classSetBy: "proposal" }),
+		).toBeNull();
+		expect(
+			classSetByWords({ originClass: "digitalCapture", untracked: true }),
+		).toBeNull();
+	});
+
+	it("words the signer from its status, never from the words stored in the record", () => {
+		// A record published before D106 keeps its old statusLabel; the
+		// sentence is the same.
+		const old = {
+			status: "unrecognised_issuer",
+			statusLabel: "Valid, unrecognised issuer",
+			commonName: "Dev",
+		};
+		expect(signerVerdict(old)).toEqual(
+			signerVerdict({ ...old, statusLabel: "anything" }),
+		);
+		expect(signerVerdict(old).headline).not.toMatch(
+			/Valid, unrecognised issuer/,
+		);
 	});
 });

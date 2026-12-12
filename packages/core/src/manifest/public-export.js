@@ -240,9 +240,12 @@ function httpsOrNull(value) {
 		: null;
 }
 
+// The claim signature alone, apart from the file's content (D57). Written
+// into the record as `statusLabel`; the viewer words its own sentence from
+// `status`, so a record published with earlier words reads the same (D106).
 const SIGNER_LABELS = {
-	trusted: "Valid, on the C2PA trust list",
-	unrecognised_issuer: "Valid, unrecognised issuer",
+	trusted: "Signature valid, signer on the C2PA trust list",
+	unrecognised_issuer: "Signature valid, signer not verified",
 	invalid: "Invalid",
 	absent: "No Content Credentials",
 };

@@ -6,7 +6,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { installTinyDom } from "./helpers/tiny-dom.js";
 import { mountViewer } from "../../../public-viewer/src/viewer.js";
-import { RECORD_NOTE } from "../../../public-viewer/src/model.js";
+import {
+	RECORD_NOTE,
+	SIGNATURE_SHOWS,
+} from "../../../public-viewer/src/model.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
 const example = () =>
@@ -37,7 +40,16 @@ describe("the viewer, drawn", () => {
 		expect(text).toContain("Recorded as sound");
 		// "Checks out" is kept for a check the page makes on a visitor's copy.
 		expect(text).not.toContain("Checks out");
-		expect(text).toContain("The record names Example Studio");
+		// The signer is the certificate; the maker is the statement's word,
+		// on a line of its own (D106).
+		expect(text).toContain("by the certificate Example Studio.");
+		expect(text).toContain(
+			"The creator's statement says it was made by A. Example, Example Studio, edited in Premiere Pro.",
+		);
+		expect(text).toContain(SIGNATURE_SHOWS);
+		// Who set each class, without opening the row.
+		expect(text).toContain("set by the creator");
+		expect(text).toContain("proposed by the tracker");
 		// The certificate the record names, by its fingerprint (D72).
 		expect(text).toContain("Signing certificate");
 		expect(text.replaceAll(" ", "")).toContain(

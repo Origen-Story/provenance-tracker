@@ -387,6 +387,8 @@ export interface AssetRecord {
 		signerName: string;
 		identity: { name: string; status: string } | null;
 		status: string;
+		/** Whether its reading said the content matched what was signed (D106). */
+		contentMatches: boolean;
 		timestamped: boolean;
 		signedAt: string;
 		/** Where this signed copy is published (D56); null if never. */

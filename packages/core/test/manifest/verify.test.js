@@ -48,7 +48,7 @@ describe("interpretReport", () => {
 		const v = interpretReport(report());
 		expect(v).toMatchObject({
 			status: "unrecognised_issuer",
-			label: "Valid, unrecognised issuer",
+			label: "Unchanged since signing, signer not verified",
 			untrusted: true,
 			hashVerified: true,
 			timestamped: false,
@@ -73,8 +73,9 @@ describe("interpretReport", () => {
 			),
 		).toMatchObject({
 			status: "valid",
-			// Says where the trust comes from, in the public record's words.
-			label: "Valid, on the C2PA trust list",
+			// Says where the trust comes from (D102), and that the content is
+			// unchanged (D106).
+			label: "Unchanged since signing, signer on the C2PA trust list",
 			claim: "trusted",
 			timestamped: true,
 			untrusted: false,
@@ -106,6 +107,16 @@ describe("interpretReport", () => {
 			interpretReport(report({ failure: [UNTRUSTED], success: [TRUSTED] }))
 				.status,
 		).toBe("unrecognised_issuer");
+	});
+
+	it("says unchanged only when the reader said the content matched (D106)", () => {
+		// Sound, but no content-hash match among the reader's results.
+		const v = interpretReport(report({ failure: [UNTRUSTED], success: [] }));
+		expect(v).toMatchObject({
+			status: "unrecognised_issuer",
+			hashVerified: false,
+			label: "Signature valid, content not checked, signer not verified",
+		});
 	});
 
 	it("separates a content-hash mismatch from other failures", () => {

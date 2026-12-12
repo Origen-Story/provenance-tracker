@@ -317,7 +317,7 @@ describe("buildPublicExport", () => {
 		expect(e.file).toEqual({ status: "matches", hashVerified: true });
 		expect(e.signer).toEqual({
 			status: "unrecognised_issuer",
-			statusLabel: "Valid, unrecognised issuer",
+			statusLabel: "Signature valid, signer not verified",
 			commonName: "Dev Signer",
 			issuer: "Dev CA",
 			// This signing was recorded without a fingerprint.

@@ -33,13 +33,43 @@ const HASH_MATCH =
 const HASH_MISMATCH =
 	/^assertion\.(dataHash|bmffHash|boxesHash|collectionHash)\.mismatch$/;
 
+// A sound signature says the file is unchanged and which certificate signed
+// it; "signer not verified" when no list vouches for that certificate (D106).
 export const STATUS_LABELS = {
-	valid: "Valid, on the C2PA trust list",
-	unrecognised_issuer: "Valid, unrecognised issuer",
+	valid: "Unchanged since signing, signer on the C2PA trust list",
+	unrecognised_issuer: "Unchanged since signing, signer not verified",
 	hash_mismatch: "Content does not match the signature",
 	invalid: "Invalid",
 	absent: "No Content Credentials",
 };
+
+// The same, when the reader did not say the content matched: "unchanged" is
+// something a reader says, never the absence of a complaint.
+const CONTENT_UNCHECKED_LABELS = {
+	valid: "Signature valid, content not checked, signer on the C2PA trust list",
+	unrecognised_issuer:
+		"Signature valid, content not checked, signer not verified",
+};
+
+/**
+ * A status in words. A sound status reads "unchanged since signing" only
+ * when the reader said the content matched what was signed.
+ * @param {string} status          valid, unrecognised_issuer, hash_mismatch, invalid or absent
+ * @param {boolean} contentMatches whether the reader reported a content hash match
+ */
+export function statusLabel(status, contentMatches) {
+	if (!contentMatches && Object.hasOwn(CONTENT_UNCHECKED_LABELS, status))
+		return CONTENT_UNCHECKED_LABELS[status];
+	return Object.hasOwn(STATUS_LABELS, status) ? STATUS_LABELS[status] : status;
+}
+
+/**
+ * What a signature shows and what it does not, said wherever one is
+ * described (D106). The public viewer keeps its own copy (it imports
+ * nothing); a test holds the two to the same words.
+ */
+export const SIGNATURE_SHOWS =
+	"A signature shows that the file has not changed since it was signed, and which certificate signed it. It does not show that what the file says is true.";
 
 const codes = (list) =>
 	(list || []).map((f) => ({ code: f.code, explanation: f.explanation || "" }));
@@ -130,11 +160,12 @@ export function interpretReport(report) {
 	});
 
 	const si = active.signature_info || null;
+	const hashVerified = successes.some((s) => HASH_MATCH.test(s.code));
 	return {
 		status,
-		label: STATUS_LABELS[status],
+		label: statusLabel(status, hashVerified),
 		failures,
-		hashVerified: successes.some((s) => HASH_MATCH.test(s.code)),
+		hashVerified,
 		untrusted,
 		signer: si
 			? {

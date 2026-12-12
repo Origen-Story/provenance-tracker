@@ -55,6 +55,9 @@ import {
 	TONE_WORDS,
 	RECORD_TONE_WORDS,
 	RECORD_NOTE,
+	SIGNATURE_SHOWS,
+	signatureHeader,
+	classSetByWords,
 	pageLink,
 	sourceTypeLink,
 	youtubeIdOf,
@@ -1229,6 +1232,9 @@ class Viewer {
 						{ class: "ptv-src-class" },
 						label,
 						i.aiAssisted ? ", AI-assisted" : "",
+						classSetByWords(i)
+							? h("span", { class: "ptv-src-setby" }, classSetByWords(i))
+							: null,
 					),
 					h("span", { class: "ptv-src-time" }, time),
 				),
@@ -1297,7 +1303,7 @@ class Viewer {
 					{},
 					i.classSetBy === "creator"
 						? "the creator"
-						: "the tracker, from the file’s metadata",
+						: "the tracker’s proposal, not confirmed by the creator",
 				),
 				i.classClaimedByFile && i.classClaimedByFile !== i.originClass
 					? [
@@ -1315,30 +1321,61 @@ class Viewer {
 		);
 	}
 
-	// Who signed, and when, from the creator statement and the signed file.
+	// Who signed, by the certificate alone, and who made the film, as the
+	// creator's statement says unless a trusted identity names them (D106):
+	// two lines, so a certificate's name never reads as the maker's.
 	signedBy() {
-		const s = this.exp.statement;
-		const who =
-			[s.author, s.organization].filter(Boolean).join(", ") ||
-			this.results.signer.commonName ||
-			"";
-		const when = this.exp.signedFile.signedAt || s.statedAt;
-		const date = when
-			? new Date(when).toLocaleDateString(undefined, {
+		const { signed, maker } = signatureHeader(this.exp, this.results);
+		const date = signed?.at
+			? new Date(signed.at).toLocaleDateString(undefined, {
 					year: "numeric",
 					month: "long",
 					day: "numeric",
 				})
 			: "";
-		return h(
-			"p",
-			{ class: "ptv-signed-by" },
-			"Signed",
-			who ? [" by ", h("strong", {}, who)] : "",
-			date ? ` on ${date}` : "",
-			s.editedWith ? `, edited in ${s.editedWith}` : "",
-			".",
-		);
+		const signedLine = signed
+			? h(
+					"p",
+					{ class: "ptv-signed-by" },
+					"Signed",
+					date ? ` on ${date}` : "",
+					signed.certificate
+						? [" by the certificate ", h("strong", {}, signed.certificate)]
+						: " by a certificate with no name",
+					".",
+				)
+			: h(
+					"p",
+					{ class: "ptv-signed-by" },
+					"The record has no signature for this film.",
+				);
+		const edited = maker?.editedWith ? `, edited in ${maker.editedWith}` : "";
+		const makerLine = !maker
+			? null
+			: maker.verifiedBy !== null
+				? h(
+						"p",
+						{ class: "ptv-made-by" },
+						"Made by ",
+						h("strong", {}, maker.name),
+						edited,
+						`: an identity verified${maker.verifiedBy ? ` by ${maker.verifiedBy}` : ""}.`,
+					)
+				: maker.name
+					? h(
+							"p",
+							{ class: "ptv-made-by" },
+							"The creator's statement says it was made by ",
+							h("strong", {}, maker.name),
+							edited,
+							".",
+						)
+					: h(
+							"p",
+							{ class: "ptv-made-by" },
+							`The creator's statement says it was edited in ${maker.editedWith}.`,
+						);
+		return [signedLine, makerLine];
 	}
 
 	// Always shown: who signed it, then what the signature shows as separate
@@ -1375,6 +1412,7 @@ class Viewer {
 			{ class: "ptv-signature", "aria-labelledby": "ptv-signature-h" },
 			h("h3", { class: "ptv-h", id: "ptv-signature-h" }, "Signature"),
 			this.signedBy(),
+			h("p", { class: "ptv-signature-shows" }, SIGNATURE_SHOWS),
 			h("p", { class: "ptv-muted ptv-small ptv-record-note" }, RECORD_NOTE),
 			h(
 				"ul",

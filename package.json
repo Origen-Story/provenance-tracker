@@ -13,6 +13,7 @@
 		"server:dev": "node scripts/watch-server.mjs --env-file-if-exists=.env src/server/index.js",
 		"client:dev": "vite",
 		"build": "vite build",
+		"site:build": "node scripts/build-site.mjs",
 		"start": "node --env-file-if-exists=.env src/server/index.js",
 		"cert:generate": "node scripts/generate-dev-cert.mjs",
 		"tools:fetch": "node scripts/fetch-tools.mjs",

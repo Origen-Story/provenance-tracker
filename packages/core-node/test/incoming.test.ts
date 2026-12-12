@@ -4,6 +4,7 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -57,6 +58,19 @@ describe("targetFolder", () => {
 		writeFileSync(path.join(media, "a-file"), "x");
 		expect(() => targetFolder(p, m, "media", "a-file")).toThrow(
 			/is a file, not a folder/,
+		);
+		const outside = path.join(tempDir(), "outside-target");
+		mkdirSync(outside, { recursive: true });
+		symlinkSync(
+			outside,
+			path.join(media, "link-out"),
+			process.platform === "win32" ? "junction" : "dir",
+		);
+		expect(() => targetFolder(p, m, "media", "link-out")).toThrow(
+			/is not inside the root/,
+		);
+		expect(() => targetFolder(p, m, "media", "link-out/sub")).toThrow(
+			/is not inside the root/,
 		);
 		expect(() => targetFolder(p, m, "nope")).toThrow(/no root called "nope"/);
 	});

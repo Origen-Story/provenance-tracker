@@ -2,6 +2,7 @@
 	"$schema": "https://openapi.vercel.sh/vercel.json",
 	"installCommand": "npm ci --ignore-scripts",
 	"buildCommand": "npm run site:build",
+	"ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- site public-viewer scripts/build-site.mjs docs/images/readme src/client/public/favicon.svg vercel.json",
 	"outputDirectory": "site/dist",
 	"framework": null,
 	"cleanUrls": true,

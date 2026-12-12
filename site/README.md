@@ -22,6 +22,8 @@ The build copies the viewer from `public-viewer/` in the same checkout, the font
 
 On Vercel, from this repository. `vercel.json` at the repository's root sets the install (`npm ci --ignore-scripts`), the build (`npm run site:build`), the output (`site/dist`) and the headers, including the content security policy: scripts from the site and `www.youtube.com`, frames from `www.youtube-nocookie.com`, everything else from the site alone. Vercel Web Analytics is turned on in the project's settings; its script is served from the site's own address.
 
+Vercel builds only when the site could have changed. `ignoreCommand` in `vercel.json` compares the commit with the last one Vercel deployed on that branch (or with its parent, on a branch's first deployment) and skips the build unless something the build reads changed: `site/`, `public-viewer/`, `scripts/build-site.mjs`, `docs/images/readme/`, the tab icon or `vercel.json` itself. If git can't make the comparison, the build goes ahead. A change to the fonts' packages alone doesn't redeploy; it goes out with the next change to the site. A test checks that every folder the build script reads from is on that list, so a new input can't be left out.
+
 ## Changing the demo record
 
 After the film is signed again and its record exported, copy the new `<name>.provenance.json` into `record/`, change the file name in `site.js` and in the `<noscript>` link of `index.html`, and rebuild. The record must stay byte for byte as exported.

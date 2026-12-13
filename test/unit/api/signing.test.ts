@@ -12,6 +12,7 @@ import {
 	readFileSync,
 	realpathSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -464,5 +465,28 @@ describe("previews by content", () => {
 		);
 		expect(beyond.status).toBe(416);
 		rmSync(path.join(w.media, "film.mp4"));
+	});
+
+	it("refuses to stream a file whose path leaves the media folder through a link", async () => {
+		const w = await world();
+		const outside = mkdtempSync(path.join(tmpdir(), "pt-outside-"));
+		try {
+			const outsideFile = path.join(outside, "secret.wav");
+			writeFileSync(outsideFile, "outside secret");
+			rmSync(path.join(w.media, "take.wav"));
+			let linked = true;
+			try {
+				symlinkSync(outsideFile, path.join(w.media, "take.wav"));
+			} catch {
+				linked = false; // Windows without symlink privilege
+			}
+			if (linked) {
+				const r = await w.call("GET", `/contents/${w.take.sha256}/file`);
+				expect(r.status).toBe(404);
+				expect(await r.text()).not.toContain("outside secret");
+			}
+		} finally {
+			rmSync(outside, { recursive: true, force: true });
+		}
 	});
 });

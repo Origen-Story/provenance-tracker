@@ -343,9 +343,84 @@ async function storeInPng(blob) {
 	return piece(blob, found[0].start, found[0].end - found[0].start);
 }
 
+/** The one manifest store in a JPEG: its "c2pa" JUMBF box in APP11 ("JP") segments. */
+async function storeInJpeg(blob) {
+	const groups = new Map();
+	let at = 2;
+	for (let count = 0; at < blob.size; count++) {
+		if (count >= MAX_BOXES) throw notSure("the file has too many parts");
+		const head = await piece(blob, at, 4);
+		if (head.length < 2) throw notSure("the file ends in the middle of a part");
+		if (head[0] !== 0xff) throw notSure("a part of the file has a wrong size");
+		const marker = head[1];
+		if (marker === 0xff) {
+			at += 1;
+			continue;
+		}
+		if (marker === 0xd9 || marker === 0xda) break;
+		if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+			at += 2;
+			continue;
+		}
+		if (head.length < 4) throw notSure("the file ends in the middle of a part");
+		const segLen = (head[2] << 8) | head[3];
+		if (segLen < 2 || at + 2 + segLen > blob.size)
+			throw notSure("a part of the file has a wrong size");
+		if (marker === 0xeb && segLen >= 18) {
+			const h = await piece(blob, at + 4, 16);
+			if (ascii(h.subarray(0, 2)) === "JP") {
+				const en = (h[2] << 8) | h[3];
+				const z = u32(h, 4);
+				const lbox = u32(h, 8);
+				const tbox = ascii(h.subarray(12, 16));
+				const boxHead = lbox === 1 ? 16 : 8;
+				if (tbox === "jumb" && segLen >= 10 + boxHead) {
+					const start = at + 12 + (z === 1 ? 0 : boxHead);
+					const end = at + 2 + segLen;
+					let g = groups.get(en);
+					if (!g) {
+						g = { size: 0, packets: [] };
+						groups.set(en, g);
+					}
+					g.size += end - start;
+					if (g.size > MAX_STORE)
+						throw notSure("its credentials are too large to read here");
+					g.packets.push({ z, start, end });
+				}
+			}
+		}
+		at += 2 + segLen;
+	}
+	const stores = [];
+	for (const g of groups.values()) {
+		g.packets.sort((a, b) => a.z - b.z);
+		for (let i = 0; i < g.packets.length; i++) {
+			if (g.packets[i].z !== i + 1)
+				throw notSure("its credentials are not laid out as expected");
+		}
+		const boxBytes = new Uint8Array(g.size);
+		let offset = 0;
+		for (const p of g.packets) {
+			const chunk = await piece(blob, p.start, p.end - p.start);
+			boxBytes.set(chunk, offset);
+			offset += chunk.length;
+		}
+		const top = boxesIn(boxBytes, 0, boxBytes.length);
+		if (top.length === 1 && superbox(boxBytes, top[0]).label === "c2pa")
+			stores.push(boxBytes);
+	}
+	if (stores.length !== 1)
+		throw notSure(
+			stores.length
+				? "the file holds more than one set of credentials"
+				: "the file holds no credentials this page can find",
+		);
+	return stores[0];
+}
+
 /**
  * The fingerprint of the certificate that signed the active manifest in a
- * copy, for a file this page can read (MP4, MOV, WAV, PNG, .c2pa).
+ * copy, for a file this page can read (MP4, MOV, WAV, PNG, JPEG, .c2pa).
  * @param {Blob} blob the copy, read on the visitor's device
  * @returns {Promise<{ label: string, sha256: string }>} the active manifest's
  *   label and the certificate's SHA-256, lower-case hex
@@ -363,13 +438,15 @@ export async function signingCertificate(blob) {
 	)
 		store = await storeInRiff(blob);
 	else if (PNG.every((b, i) => start[i] === b)) store = await storeInPng(blob);
+	else if (start[0] === 0xff && start[1] === 0xd8)
+		store = await storeInJpeg(blob);
 	else if (kind === "jumb") {
 		if (blob.size > MAX_STORE)
 			throw notSure("its credentials are too large to read here");
 		store = await piece(blob, 0, blob.size);
 	} else
 		throw notSure(
-			"this page finds the certificate only in MP4, MOV, WAV, PNG and .c2pa files",
+			"this page finds the certificate only in MP4, MOV, WAV, PNG, JPEG and .c2pa files",
 		);
 	const { label, certificate } = certificateOfStore(store);
 	return { label, sha256: sha256Hex(certificate) };

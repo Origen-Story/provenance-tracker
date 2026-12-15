@@ -204,7 +204,7 @@ nav ul {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.25rem 1.5rem;
+	gap: 0.25rem clamp(0.75rem, 3.5vw, 1.5rem);
 	list-style: none;
 	margin: 0;
 	padding: 0;
@@ -263,12 +263,6 @@ main > .wrap + .wrap::before {
 	max-width: 60ch;
 	font-size: clamp(1.15rem, 2.2vw, 1.35rem);
 	line-height: 1.5;
-}
-.caption {
-	max-width: 80ch;
-	margin: 1rem 0 0;
-	font-size: 0.875rem;
-	color: var(--muted);
 }
 
 /* How it works: a large number over its own step of the spectrum. The number
@@ -441,6 +435,15 @@ main > .wrap + .wrap::before {
 	margin-top: 1rem;
 }
 
+/* The caption: under the player, above the timeline. */
+.film > .caption {
+	order: 2;
+	max-width: 75ch;
+	margin: 1rem 0 0;
+	font-size: 1rem;
+	color: var(--ptv-text);
+}
+
 /* Wide: the video on the left, the title and statement beside it. */
 @media (min-width: 1024px) {
 	.film.ptv[data-theme="light"] {
@@ -460,6 +463,9 @@ main > .wrap + .wrap::before {
 		order: 2;
 		width: auto;
 		margin: 0;
+	}
+	.film > .caption {
+		order: 3;
 	}
 }
 

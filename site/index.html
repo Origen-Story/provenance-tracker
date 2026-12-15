@@ -48,7 +48,6 @@
 					<ul>
 						<li><a href="#demo">Demo</a></li>
 						<li><a href="#how">How it works</a></li>
-						<li><a href="#who">Who it's for</a></li>
 						<li><a href="#take-part">Take part</a></li>
 						<li>
 							<a
@@ -82,7 +81,10 @@
 						Provenance Tracker is a free, open-source tool that traces every
 						asset in a video back to its source and signs the finished edit with
 						a timeline showing viewers where it sits on that spectrum, from
-						camera-captured to generated.
+						camera-captured to generated. It's built for independent
+						journalists, documentarians and video creators who need to prove
+						their work is authentic or show where AI was used, by them or their
+						tools.
 					</p>
 				</div>
 			</section>
@@ -122,12 +124,15 @@
 						>.
 					</p></noscript
 				>
-				<p class="caption">
-					YouTube re-encodes uploads and removes their Content Credentials. What
-					is in the C2PA manifest is displayed in the viewer and synced to the
-					YouTube player. The signed original, linked in the record, is the
-					proof.
-				</p>
+				<!-- Placed in the viewer's card, under the player (site.js). -->
+				<template id="film-caption"
+					><p class="caption">
+						YouTube re-encodes uploads and removes their Content Credentials.
+						What is in the C2PA manifest is displayed in the viewer and synced
+						to the YouTube player. The signed original, linked in the record, is
+						the proof.
+					</p></template
+				>
 			</section>
 
 			<!-- 3. How it works -->
@@ -135,7 +140,7 @@
 				<h2 id="how-h">How it works</h2>
 				<ol class="steps" role="list">
 					<li class="step step-captured">
-						<h3>Point it at your project.</h3>
+						<h3>Point it at your project</h3>
 						<p>
 							A project is a folder on your own computer. The tracker
 							fingerprints every file and reads what it says about itself:
@@ -151,7 +156,7 @@
 						/>
 					</li>
 					<li class="step step-digital">
-						<h3>Confirm where each asset came from.</h3>
+						<h3>Confirm where each asset came from</h3>
 						<p>
 							It proposes an origin for every file: captured; digital, no
 							generative AI; enhanced; hybrid; or generative AI. You confirm or
@@ -166,11 +171,11 @@
 						/>
 					</li>
 					<li class="step step-assisted">
-						<h3>Map the edit.</h3>
+						<h3>Map the edit</h3>
 						<p>
-							It reads your Premiere or Resolve timeline and works out what
-							plays when, in picture and in sound, and how much of the film each
-							origin makes up.
+							It reads your Premiere timeline (Resolve exports the same format
+							and should work too) and works out what plays when, in picture and
+							in sound, and how much of the film each origin makes up.
 						</p>
 						<img
 							src="/images/step-3-edit.webp"
@@ -181,7 +186,7 @@
 						/>
 					</li>
 					<li class="step step-hybrid">
-						<h3>Choose what to share, then sign.</h3>
+						<h3>Choose what to share, then sign</h3>
 						<p>
 							Write a short creator's statement, choose which sources' own
 							credentials travel with the film, and sign a new copy of the
@@ -196,7 +201,7 @@
 						/>
 					</li>
 					<li class="step step-synthetic">
-						<h3>Publish the record.</h3>
+						<h3>Publish the record</h3>
 						<p>
 							Embed the timeline on your page so viewers can see where every
 							shot came from and check the signed file themselves, as in
@@ -206,17 +211,7 @@
 				</ol>
 			</section>
 
-			<!-- 4. Who it's for -->
-			<section id="who" class="wrap" aria-labelledby="who-h">
-				<h2 id="who-h">Who it's for</h2>
-				<p class="lede">
-					Independent journalists, documentarians and video creators who need to
-					prove their work is authentic or show where AI was used, by them or
-					their tools.
-				</p>
-			</section>
-
-			<!-- 5. Open by design -->
+			<!-- 4. Open by design -->
 			<section id="open" class="wrap" aria-labelledby="open-h">
 				<h2 id="open-h">Open by design</h2>
 				<p>
@@ -264,7 +259,7 @@
 				</ul>
 			</section>
 
-			<!-- 6. Take part -->
+			<!-- 5. Take part -->
 			<section id="take-part" class="dark" aria-labelledby="take-part-h">
 				<div class="wrap">
 					<h2 id="take-part-h">Help shape it</h2>

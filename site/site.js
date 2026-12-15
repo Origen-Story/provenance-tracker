@@ -4,7 +4,8 @@
 // lays the viewer out, so the viewer does not size the video itself.
 import { mountViewer } from "/provenance/src/viewer.js";
 
-mountViewer(document.getElementById("film"), {
+const film = document.getElementById("film");
+const viewer = await mountViewer(film, {
 	exportUrl: "/record/tracker-demo-v3.signed.v2.provenance.json",
 	video: { youtubeId: "8-OaLG7damE" },
 	theme: "light",
@@ -16,3 +17,9 @@ mountViewer(document.getElementById("film"), {
 		notes: document.getElementById("signature-notes").content,
 	},
 });
+
+// The page's caption, under the player; not when the record failed to load.
+if (viewer)
+	film
+		.querySelector(".ptv-stage")
+		.after(document.getElementById("film-caption").content);

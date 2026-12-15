@@ -2,6 +2,7 @@
 // address the page uses resolves, and every link into the repository names a
 // file or folder that exists, so the page has no broken links when it ships.
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -106,8 +107,28 @@ describe("Vercel's build filter (vercel.json ignoreCommand)", () => {
 	const config = JSON.parse(
 		readFileSync(path.join(ROOT, "vercel.json"), "utf8"),
 	);
-	const watched = config.ignoreCommand.split(" -- ")[1].trim().split(/\s+/);
+	const watched = config.ignoreCommand
+		.split(" -- ")[1]
+		.split("||")[0]
+		.trim()
+		.split(/\s+/);
 	const covered = (p) => watched.some((w) => p === w || p.startsWith(`${w}/`));
+
+	// Vercel skips the build on exit 0 and builds on exit 1; anything else fails
+	// the deployment. Git exits 128 for a commit that isn't in Vercel's shallow
+	// clone, as after a force push. Windows may have no sh on its path.
+	const run = (previous) =>
+		spawnSync("sh", ["-c", config.ignoreCommand], {
+			cwd: ROOT,
+			env: { ...process.env, VERCEL_GIT_PREVIOUS_SHA: previous },
+		}).status;
+	it.skipIf(spawnSync("sh", ["-c", "exit 0"]).status !== 0)(
+		"skips when nothing changed, and builds when the last deployed commit is missing",
+		() => {
+			expect(run("HEAD")).toBe(0);
+			expect(run("1".repeat(40))).toBe(1);
+		},
+	);
 
 	it("watches every path it names, and the build script and itself", () => {
 		for (const w of watched)

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Spike: c2pa-web in the browser</title>
+		<style>
+			body {
+				font:
+					16px/1.5 system-ui,
+					sans-serif;
+				max-width: 60rem;
+				margin: 2rem auto;
+				padding: 0 1rem;
+			}
+			fieldset {
+				margin: 1rem 0;
+			}
+			label {
+				display: block;
+				margin: 0.5rem 0;
+			}
+			pre {
+				background: #f3f3f3;
+				padding: 1rem;
+				overflow: auto;
+				max-height: 30rem;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Spike: the tracker's core features in a browser</h1>
+		<p>
+			Nothing picked here leaves this device. Results are in FINDINGS.md. Use a
+			test certificate only.
+		</p>
+		<fieldset>
+			<legend>1, 2, 3: read credentials and hash</legend>
+			<label>File <input type="file" id="file" /></label>
+			<button id="read">Read Content Credentials</button>
+			<button id="hash">SHA-256 (hash-wasm)</button>
+		</fieldset>
+		<fieldset>
+			<legend>4, 5: folder and edit timeline</legend>
+			<label>
+				Folder, by input
+				<input type="file" id="folder" webkitdirectory multiple />
+			</label>
+			<button id="picker">Folder, by File System Access API</button>
+			<div
+				id="drop"
+				style="border: 2px dashed #777; padding: 1rem; margin: 0.5rem 0"
+			>
+				Or drop a folder here
+			</div>
+			<label>Premiere XML <input type="file" id="xml" /></label>
+			<button id="match">Parse and match</button>
+		</fieldset>
+		<fieldset>
+			<legend>6: sign, with a test certificate only</legend>
+			<label
+				>Test certificate chain (PEM) <input type="file" id="cert"
+			/></label>
+			<label>Test key (PEM, PKCS#8) <input type="file" id="key" /></label>
+			<button id="sign">Sign the file picked in 1 (embedded)</button>
+			<button id="sidecar">Make a .c2pa sidecar for the MP4 picked in 1</button>
+		</fieldset>
+		<h2>Result</h2>
+		<pre id="out" aria-live="polite">Nothing run yet.</pre>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>

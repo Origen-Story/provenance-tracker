@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cpSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { verifyCatalog } from "@provenancetracker/core/catalog/verify.ts";
 import type { Actor } from "@provenancetracker/core/catalog/edit.ts";
@@ -121,6 +121,28 @@ describe("addRoot", () => {
 		).toThrow('overlaps the root "media"');
 		expect(() =>
 			addRoot(p, m, { name: "around", folder: path.dirname(media), actor: ME }),
+		).toThrow('overlaps the root "media"');
+	});
+
+	it("refuses a root added through a link to another root or inside it", () => {
+		const { m, p } = project();
+		const media = t.folder("Media");
+		const sub = path.join(media, "Interviews");
+		mkdirSync(sub);
+		addRoot(p, m, { name: "media", folder: media, actor: ME });
+
+		const linkParent = t.folder("Links");
+		const linkSame = path.join(linkParent, "same-link");
+		const linkInside = path.join(linkParent, "sub-link");
+		const linkKind = process.platform === "win32" ? "junction" : "dir";
+		symlinkSync(media, linkSame, linkKind);
+		symlinkSync(sub, linkInside, linkKind);
+
+		expect(() =>
+			addRoot(p, m, { name: "same_via_link", folder: linkSame, actor: ME }),
+		).toThrow('already the folder of the root "media"');
+		expect(() =>
+			addRoot(p, m, { name: "sub_via_link", folder: linkInside, actor: ME }),
 		).toThrow('overlaps the root "media"');
 	});
 

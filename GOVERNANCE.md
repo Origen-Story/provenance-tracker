@@ -1,6 +1,6 @@
 # Governance
 
-Provenance Tracker is maintained by Origen Story, and has **one maintainer**. There is no second reviewer and no committee. This page says how decisions are made while that is so, and how it could change.
+Provenance Tracker is an independent open-source project, started at Origen Story. It is maintained by Matt Ford, its **one maintainer**. There is no second reviewer and no committee. This page says how decisions are made while that is so, and how it could change.
 
 ## Who decides
 

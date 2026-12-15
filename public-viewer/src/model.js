@@ -660,6 +660,35 @@ export const RECORD_TONE_WORDS = {
 	bad: "Problem recorded",
 };
 
+/**
+ * The film's own word when the record says its content matched (D108), in the
+ * words of the review behind D106. It is the film's alone: a signer or an
+ * identity is not a thing that stays unchanged.
+ */
+export const FILM_UNCHANGED = "Unchanged since signing";
+
+/** The narrowest the video is made to fit a screen, in px. */
+const STAGE_MIN = 320;
+
+/**
+ * How wide the video can be, 16:9, for the header, the video and the timeline
+ * to share one screen. Distances are in px: `above` from the top of the page
+ * to the video, `rootTop` from the top of the page to the viewer, `below`
+ * what stands under the video. A viewer further down a page is measured from
+ * its own top: from the page's, the distance alone can be more than a screen,
+ * and the video would collapse to its minimum (D108).
+ */
+export function stageWidth({ windowHeight, above, rootTop, below }) {
+	const width = (top) => ((windowHeight - top - below) * 16) / 9;
+	const fromPage = width(above);
+	return Math.round(
+		Math.max(
+			fromPage >= STAGE_MIN ? fromPage : width(above - rootTop),
+			STAGE_MIN,
+		),
+	);
+}
+
 /** What stands above the three results, so they are read as a record and not as this page's findings. */
 export const RECORD_NOTE =
 	"This is what the record says: what the creator's tool read from the film when it was signed. This page shows the record and has not checked the film. To check a copy you have, see the end of this section.";

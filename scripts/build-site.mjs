@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Builds the provenancetracker.org page (site/, D107) into an output folder:
 // the page, its CSS and script, the public viewer as it is in this checkout,
-// the three fonts from their packages, the README's screenshots, the demo
-// film's public record and the tab icon. Node built-ins only, no bundler:
+// the three fonts from their packages, its images, the demo film's public
+// record and the tab icon. Node built-ins only, no bundler:
 // what is served is what is in the repository.
 //
 // Vercel rebuilds only when a path in vercel.json's ignoreCommand changed. A
@@ -31,12 +31,13 @@ export const FONTS = [
 	["jetbrains-mono", "jetbrains-mono-latin-wght-normal.woff2"],
 ];
 
-/** The README's four screenshots, shown under "How it works". */
+/** The steps' screenshots, cropped from the README's, and the link preview (D108). */
 export const IMAGES = [
-	"origin-spectrum.png",
-	"camera-clip.webp",
-	"what-plays-when.webp",
-	"choose-what-becomes-public.png",
+	"step-1-project.webp",
+	"step-2-confirm.webp",
+	"step-3-edit.webp",
+	"step-4-choose.webp",
+	"link-preview.png",
 ];
 
 /** The wordmark and the five-step strip, drawn from the viewer's own outlines (D104). */
@@ -82,7 +83,7 @@ export async function buildSite(out = from("site", "dist")) {
 		);
 	}
 	for (const f of IMAGES)
-		cpSync(from("docs", "images", "readme", f), path.join(out, "images", f));
+		cpSync(from("site", "images", f), path.join(out, "images", f));
 	cpSync(
 		from("src", "client", "public", "favicon.svg"),
 		path.join(out, "favicon.svg"),

@@ -82,3 +82,40 @@ describe("the site, built", () => {
 		expect(record.formatVersion).toBe(3);
 	});
 });
+
+describe("Vercel's build filter (vercel.json ignoreCommand)", () => {
+	const config = JSON.parse(
+		readFileSync(path.join(ROOT, "vercel.json"), "utf8"),
+	);
+	const watched = config.ignoreCommand.split(" -- ")[1].trim().split(/\s+/);
+	const covered = (p) => watched.some((w) => p === w || p.startsWith(`${w}/`));
+
+	it("watches every path it names, and the build script and itself", () => {
+		for (const w of watched)
+			expect(existsSync(path.join(ROOT, w)), w).toBe(true);
+		expect(watched).toContain("scripts/build-site.mjs");
+		expect(watched).toContain("vercel.json");
+	});
+
+	it("covers every repository path the build script reads", () => {
+		// from("a", "b", f) → "a/b": the literal arguments, up to the first
+		// that isn't one. node_modules is left out on purpose (site/README.md).
+		const script = readFileSync(
+			path.join(ROOT, "scripts/build-site.mjs"),
+			"utf8",
+		);
+		const inputs = [...script.matchAll(/\bfrom\(([^)]*)\)/g)]
+			.map((m) => {
+				const parts = [];
+				for (const arg of m[1].split(",").map((s) => s.trim())) {
+					const lit = arg.match(/^"([^"]+)"$/);
+					if (!lit) break;
+					parts.push(lit[1]);
+				}
+				return parts.join("/");
+			})
+			.filter((p) => p && !p.startsWith("node_modules"));
+		expect(inputs.length).toBeGreaterThan(5);
+		for (const p of inputs) expect(covered(p), p).toBe(true);
+	});
+});

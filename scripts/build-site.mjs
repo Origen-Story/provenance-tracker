@@ -5,6 +5,10 @@
 // film's public record and the tab icon. Node built-ins only, no bundler:
 // what is served is what is in the repository.
 //
+// Vercel rebuilds only when a path in vercel.json's ignoreCommand changed. A
+// new input read here with from(...) must be on that list; the site's test
+// checks it.
+//
 //   node scripts/build-site.mjs [outDir]     (default site/dist)
 
 import {

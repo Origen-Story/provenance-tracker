@@ -277,6 +277,7 @@
 	font-size: 0.875rem;
 	color: var(--ptv-muted);
 	white-space: nowrap;
+	margin-left: 0.35em;
 }
 
 /* ---- player ------------------------------------------------------------- */
@@ -784,6 +785,26 @@ details[open] > .ptv-toggle .ptv-when-closed:has(+ .ptv-when-open) {
 }
 .ptv-signature + .ptv-verify {
 	margin-top: 2rem;
+}
+/* Both under one button, when the page asks (signatureFold, D108). */
+.ptv-check {
+	margin-top: 3rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--ptv-border);
+}
+.ptv-check-beside {
+	margin: 0;
+	color: var(--ptv-heading);
+}
+.ptv-check-notes {
+	margin-top: 1.25rem;
+}
+.ptv-check-notes p {
+	margin: 0 0 0.75rem;
+	max-width: 70ch;
+}
+.ptv-check-fold > .ptv-signature {
+	margin-top: 1.5rem;
 }
 .ptv-signed-by {
 	margin: 0.25rem 0 0;

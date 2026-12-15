@@ -44,6 +44,25 @@ describe("the site, built", () => {
 			expect(existsSync(path.join(out, "images", f))).toBe(true);
 	});
 
+	it("has no placeholder text, and names the version it is about", () => {
+		expect(page).not.toMatch(/lorem ipsum|placeholder/i);
+		const { version } = JSON.parse(
+			readFileSync(path.join(ROOT, "package.json"), "utf8"),
+		);
+		expect(page).toContain(`Version ${version}.`);
+	});
+
+	it("gives a shared link a picture that is there, by its whole address", () => {
+		const image = page.match(/property="og:image"\s+content="([^"]+)"/)[1];
+		expect(image).toMatch(/^https:\/\/provenancetracker\.org\/images\//);
+		expect(existsSync(path.join(out, new URL(image).pathname))).toBe(true);
+	});
+
+	it("has a section for every address within the page", () => {
+		for (const a of addresses(page).filter((x) => x.startsWith("#")))
+			expect(page, a).toContain(`id="${a.slice(1)}"`);
+	});
+
 	it("links into the repository only where a file or folder exists", () => {
 		const repo = addresses(page).filter((a) => a.startsWith(REPO));
 		expect(repo.length).toBeGreaterThan(5);

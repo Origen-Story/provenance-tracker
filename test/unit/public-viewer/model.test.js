@@ -27,6 +27,7 @@ import {
 	hashCommands,
 	TONE_WORDS,
 	RECORD_TONE_WORDS,
+	stageWidth,
 	RECORD_NOTE,
 	groupHash,
 	formatBytes,
@@ -370,6 +371,18 @@ describe("the file, the signer and the identity, read apart (D57)", () => {
 		);
 		expect(signerVerdict(undefined).headline).toBe("No Content Credentials");
 		expect(Object.keys(TONE_WORDS)).toEqual(["good", "caution", "bad"]);
+	});
+
+	it("sizes the video from the viewer's own top when it sits down a page (D108)", () => {
+		const at = (rootTop, windowHeight = 900) =>
+			stageWidth({ windowHeight, above: rootTop + 200, rootTop, below: 200 });
+		// At the top of a page, and under a short site header: from the page.
+		expect(at(0)).toBe(889);
+		expect(at(80)).toBe(747);
+		// Below a hero taller than the screen: as if at the top, never 320.
+		expect(at(1200)).toBe(889);
+		// A short screen still stops at the minimum.
+		expect(at(0, 450)).toBe(320);
 	});
 
 	it("words the three results as the record's account, never as a check this page made (D71)", () => {

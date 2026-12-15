@@ -7,6 +7,7 @@ import path from "node:path";
 import { installTinyDom } from "./helpers/tiny-dom.js";
 import { mountViewer } from "../../../public-viewer/src/viewer.js";
 import {
+	FILM_UNCHANGED,
 	RECORD_NOTE,
 	SIGNATURE_SHOWS,
 } from "../../../public-viewer/src/model.js";
@@ -37,7 +38,8 @@ describe("the viewer, drawn", () => {
 		expect(viewer).not.toBeNull();
 		expect(text).toContain("A Morning at the Market");
 		expect(text).toContain(RECORD_NOTE);
-		expect(text).toContain("Recorded as sound");
+		// The film's own word (D108): the content matched, as the record says.
+		expect(text).toContain(FILM_UNCHANGED);
 		// "Checks out" is kept for a check the page makes on a visitor's copy.
 		expect(text).not.toContain("Checks out");
 		// The signer is the certificate; the maker is the statement's word,
@@ -73,6 +75,57 @@ describe("the viewer, drawn", () => {
 		);
 		// The clock, with no video given.
 		expect(root.querySelector(".ptv-clock")).not.toBeNull();
+	});
+
+	it("keeps the film's word off a film that did not match, and off the signer (D108)", async () => {
+		const changed = example();
+		changed.file = { status: "changed", hashVerified: false };
+		expect((await draw(changed)).text).not.toContain(FILM_UNCHANGED);
+		dom.restore();
+		const trusted = example();
+		trusted.signer = {
+			...trusted.signer,
+			status: "trusted",
+			failures: [],
+		};
+		const { text } = await draw(trusted);
+		expect(text.split(FILM_UNCHANGED)).toHaveLength(2);
+		expect(text).toContain("Recorded as sound");
+	});
+
+	it("writes nothing where the theme switch would be when it is off", async () => {
+		const { root } = await draw(example(), { themeToggle: false });
+		expect(root.querySelector(".ptv-theme-toggle")).toBeNull();
+		expect(root.textContent.startsWith("null")).toBe(false);
+	});
+
+	it("names the statement's author apart from the statement, with no dash", async () => {
+		const { root } = await draw(example());
+		expect(root.querySelector(".ptv-lede-by").textContent).toBe(
+			"A. Example, Example Studio",
+		);
+	});
+
+	it("folds the signature and the check under one button when the page asks (D108)", async () => {
+		const plain = await draw(example());
+		expect(plain.root.querySelector(".ptv-check-fold")).toBeNull();
+		dom.restore();
+		const { root } = await draw(example(), {
+			signatureFold: {
+				label: "Signature, and how to check it",
+				beside: "Signer not verified.",
+				notes: "A note from the page.",
+			},
+		});
+		const fold = root.querySelector(".ptv-check-fold");
+		expect(fold.querySelector(".ptv-signature")).not.toBeNull();
+		expect(fold.querySelector(".ptv-verify")).not.toBeNull();
+		expect(fold.textContent).toContain("A note from the page.");
+		// What stays in view is outside the fold.
+		expect(fold.textContent).not.toContain("Signer not verified.");
+		expect(root.querySelector(".ptv-check-beside").textContent).toBe(
+			"Signer not verified.",
+		);
 	});
 
 	it("makes no link out of an address that is not one, wherever it comes from", async () => {

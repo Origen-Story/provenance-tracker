@@ -10,6 +10,14 @@
 //     byline: 'by Origen Story',                        // optional (D104): a line under the
 //                                                       // tracker's logo, above the title
 //     themeToggle: true,                                // light/dark switch, top right
+//     fit: false,                                       // optional (D108): the page's CSS sizes the
+//                                                       // video; by default it is sized so the
+//                                                       // header, video and strip share a screen
+//     signatureFold: {                                  // optional (D108): fold the signature and
+//       label: 'Signature, and how to check it',        // "Check it yourself" under one button,
+//       beside: 'Signer not verified.',                 // with a line that stays in view
+//       notes: element,                                 // and the page's own text inside
+//     },
 //     verifyLinks: [{ name: 'C2PA Viewer', url: 'https://c2paviewer.com/' }],
 //                                                       // optional (D100): the independent viewers
 //                                                       // "Check it yourself" links, in order; by
@@ -55,6 +63,7 @@ import {
 	TONE_WORDS,
 	RECORD_TONE_WORDS,
 	RECORD_NOTE,
+	FILM_UNCHANGED,
 	SIGNATURE_SHOWS,
 	signatureHeader,
 	classSetByWords,
@@ -66,6 +75,7 @@ import {
 	formatBytes,
 	assertViewable,
 	positionRuns,
+	stageWidth,
 	lanePositions,
 	filterIngredients,
 } from "./model.js";
@@ -356,7 +366,9 @@ class Viewer {
 		this.legend = this.renderLegend();
 		this.strip = this.renderStrip();
 		this.root.append(
-			this.renderThemeToggle(),
+			// A list, so a switch that is off adds nothing: append(null) would
+			// write the word "null" on the page.
+			...[this.renderThemeToggle()].filter(Boolean),
 			this.head,
 			this.stage,
 			h(
@@ -367,8 +379,7 @@ class Viewer {
 				this.renderFollow(),
 			),
 			this.renderIngredients(),
-			this.renderSignature(),
-			this.renderVerify(),
+			...this.renderCheck(),
 			this.live,
 		);
 		// Escape closes a tooltip first, wherever focus is (WCAG 1.4.13), then
@@ -386,7 +397,33 @@ class Viewer {
 		this.root.addEventListener("keydown", (e) => {
 			if (e.key === "Escape" && this.pinned) this.pin(null);
 		});
-		this.fitStage();
+		if (this.opts.fit !== false) this.fitStage();
+	}
+
+	// The signature and "Check it yourself": two sections, or, when the page
+	// asks (signatureFold, D108), both under one button. The line beside it
+	// stays in view while it is closed, so a page can keep what matters most,
+	// such as a signer nobody verified, out of the fold.
+	renderCheck() {
+		const sections = [this.renderSignature(), this.renderVerify()];
+		const fold = this.opts.signatureFold;
+		if (!fold) return sections;
+		return [
+			h(
+				"div",
+				{ class: "ptv-check" },
+				fold.beside ? h("p", { class: "ptv-check-beside" }, fold.beside) : null,
+				h(
+					"details",
+					{ class: "ptv-fold ptv-check-fold" },
+					foldSummary(fold.label || "Signature, and how to check it"),
+					fold.notes
+						? h("div", { class: "ptv-check-notes" }, fold.notes)
+						: null,
+					sections,
+				),
+			),
+		];
 	}
 
 	// A small light/dark switch in the top corner. The page's theme option is
@@ -446,7 +483,7 @@ class Viewer {
 						{},
 						par,
 						i === pars.length - 1
-							? h("span", { class: "ptv-lede-by" }, ` — ${who}`)
+							? [" ", h("span", { class: "ptv-lede-by" }, who)]
 							: null,
 					),
 				),
@@ -478,9 +515,15 @@ class Viewer {
 				layers -
 				explain +
 				16;
-			return Math.round(
-				Math.max(((window.innerHeight - above - below) * 16) / 9, 320),
-			);
+			let rootTop = 0;
+			for (let el = this.root; el; el = el.offsetParent)
+				rootTop += el.offsetTop;
+			return stageWidth({
+				windowHeight: window.innerHeight,
+				above,
+				rootTop,
+				below,
+			});
 		};
 		// The header takes the video's width, so a narrower video makes a taller
 		// header, which would narrow the video again. Measure once with the
@@ -1386,7 +1429,7 @@ class Viewer {
 		const { exp, opts, results: r } = this;
 		const f = exp.signedFile;
 		const s = r.signer;
-		const card = (label, verdict, ...more) =>
+		const card = (label, verdict, word, ...more) =>
 			h(
 				"li",
 				{ class: `ptv-verdict-card ptv-tone-${verdict.tone}` },
@@ -1397,7 +1440,7 @@ class Viewer {
 					h(
 						"span",
 						{ class: "ptv-tone-word" },
-						RECORD_TONE_WORDS[verdict.tone],
+						word || RECORD_TONE_WORDS[verdict.tone],
 					),
 				),
 				h("strong", {}, verdict.headline),
@@ -1421,10 +1464,15 @@ class Viewer {
 					role: "list",
 					"aria-label": "What the record says about the signature",
 				},
-				card("The film", fileVerdict(r.file)),
+				card(
+					"The film",
+					fileVerdict(r.file),
+					r.file?.status === "matches" ? FILM_UNCHANGED : null,
+				),
 				card(
 					"The signer",
 					signerVerdict(s),
+					null,
 					stamp ? h("p", { class: "ptv-stamp" }, stamp) : null,
 				),
 				identity ? card("The creator", identity) : null,

@@ -14,6 +14,13 @@ This file starts at 0.3.0, the first public release. The history before it is in
 
 - **A signature is described as what it shows, and no more** (D106). The public page's header names the certificate that signed ("Signed on … by the certificate …") and, on a line of its own, the maker as the creator's statement gives them ("The creator's statement says it was made by …"), verified only when a trusted identity names them. A certificate on no trust list reads "Unchanged since signing, signer not verified", where it read "Valid, unrecognised issuer", with a look of its own in the app; one on the C2PA trust list reads "Unchanged since signing, signer on the C2PA trust list". One sentence wherever a signature is described says it shows the file is unchanged and which certificate signed it, not that what the file says is true. Each source on the public page says under its class whether the creator set it or the tracker proposed it. An identity nobody vouched for reads "self-declared, not verified" everywhere. Records already published read in the new words with no new export; the record format does not change.
 
+- **provenancetracker.org, redesigned** (D108): five sections, a dark frame around a light page, the demo at full width, and a link preview.
+- **The public viewer on a page of its own layout** (D108). New options `fit: false` and `signatureFold`; a film whose content matched reads "Unchanged since signing" where it read "Recorded as sound"; the statement's author stands after it without a dash.
+
+### Fixed
+
+- **The public viewer far down a page** (D108) no longer shrinks its video to 320 pixels, and with `themeToggle: false` no longer writes "null" on the page.
+
 ## [0.3.0] - 2026-12-07
 
 The first public release: a local web app, run from a clone, that records where the material in a film came from and signs the finished edit with C2PA Content Credentials that say so, clip by clip.

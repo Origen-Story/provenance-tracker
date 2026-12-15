@@ -32,17 +32,28 @@ export function isFullPath(p: string, platform: Platform): boolean {
 	return p.startsWith("/");
 }
 
+// Windows treats these device names (alone or with any extension), trailing dots
+// or spaces, and colons (alternate data streams, drive letters) specially.
+// Refusing them everywhere keeps catalogs portable across systems (D85).
+const WINDOWS_RESERVED = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i;
+
+function isAllowedPart(part: string): boolean {
+	if (part === "" || part === "." || part === "..") return false;
+	if (part.includes(":")) return false;
+	if (/[. ]$/.test(part)) return false;
+	if (WINDOWS_RESERVED.test(part)) return false;
+	return true;
+}
+
 /**
  * True for a path the catalog stores: relative, "/" between folders, no
- * empty, "." or ".." parts, no drive letter. The catalog's own CHECK refuses
+ * empty, "." or ".." parts, no drive letter, and no Windows-reserved segment
+ * names, trailing dots/spaces, or colons. The catalog's own CHECK refuses
  * less than this; this is the one form scans write.
  */
 export function isCatalogPath(rel: string): boolean {
 	if (rel === "" || rel.includes("\\")) return false;
-	if (/^[A-Za-z]:/.test(rel)) return false;
-	return rel
-		.split("/")
-		.every((part) => part !== "" && part !== "." && part !== "..");
+	return rel.split("/").every(isAllowedPart);
 }
 
 /**

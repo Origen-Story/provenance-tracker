@@ -2055,6 +2055,7 @@ describe("everything a source says is reviewed, and the signed copy is checked (
 						{ tag: "Artist", value: "A. Person", kind: "person" },
 					],
 					more: 0,
+					other: [{ tag: "ImageWidth", value: "2", kind: "other" }],
 				},
 				{
 					assetId: poster.id,

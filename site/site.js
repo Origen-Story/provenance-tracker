@@ -18,8 +18,9 @@ const viewer = await mountViewer(film, {
 	},
 });
 
-// The page's caption, in the viewer's card; not when the record failed to load.
+// The page's note about YouTube, in the viewer's card, under the timeline and
+// "Follow along as it plays"; not when the record failed to load.
 if (viewer)
 	film
-		.querySelector(".ptv-stage")
+		.querySelector(".ptv-timeline")
 		.after(document.getElementById("film-caption").content);

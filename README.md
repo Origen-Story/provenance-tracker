@@ -2,9 +2,11 @@
 
 A local web tool that records where the material in a film came from (camera, archive, AI generation, AI enhancement) and signs the finished edit with C2PA Content Credentials that say so, clip by clip.
 
+Website: [provenancetracker.org](https://provenancetracker.org)
+
 ## See it
 
-The [tracker demo film](https://www.origenstory.com/tracker-demo) was made with this tool and signed by it. Its page shows the film's public record. The screens below are from the film's own project.
+The [tracker demo film](https://provenancetracker.org/#demo) was made with this tool and signed by it. The website plays it beside its public record. The screens below are from the film's own project.
 
 **A project at a glance.** Every source file, by how it was made: how much generative AI is in the project's media.
 

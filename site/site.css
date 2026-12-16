@@ -415,10 +415,11 @@ main > .wrap + .wrap::before {
 	margin-inline: 0;
 }
 
-/* Narrow: title, video, statement, timeline. The header's parts join the
-   card's own column so the video can sit between them. */
+/* Narrow: title, statement, caption, video, timeline, so nothing stands
+   between the video and the timeline that follows it. The header's parts
+   join the card's own column, and the caption comes before the video. */
 .film > * {
-	order: 4;
+	order: 5;
 }
 .film > .ptv-head {
 	display: contents;
@@ -427,21 +428,19 @@ main > .wrap + .wrap::before {
 	order: 1;
 	margin-bottom: 1rem;
 }
-.film > .ptv-stage {
-	order: 2;
-}
 .film .ptv-lede {
-	order: 3;
-	margin-top: 1rem;
-}
-
-/* The caption: under the player, above the timeline. */
-.film > .caption {
 	order: 2;
+}
+.film > .caption {
+	order: 3;
 	max-width: 75ch;
 	margin: 1rem 0 0;
 	font-size: 1rem;
 	color: var(--ptv-text);
+}
+.film > .ptv-stage {
+	order: 4;
+	margin-top: 1.25rem;
 }
 
 /* Wide: the video on the left, the title and statement beside it. */
@@ -456,6 +455,7 @@ main > .wrap + .wrap::before {
 	.film > .ptv-stage {
 		grid-column: 1;
 		order: 1;
+		margin-top: 0;
 	}
 	.film > .ptv-head {
 		display: block;

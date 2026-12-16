@@ -18,7 +18,7 @@ const viewer = await mountViewer(film, {
 	},
 });
 
-// The page's caption, under the player; not when the record failed to load.
+// The page's caption, in the viewer's card; not when the record failed to load.
 if (viewer)
 	film
 		.querySelector(".ptv-stage")

@@ -9,6 +9,8 @@ This file starts at 0.3.0, the first public release. The history before it is in
 ### Added
 
 - **provenancetracker.org.** A one-page site for the project, in `site/`, with the demo film's public record in the public viewer, built from this repository with `npm run site:build` (D107).
+- **The Statement tab lists earlier versions** of the creator's statement, with who saved each and when ([#191](https://github.com/Origen-Story/provenance-tracker/pull/191)).
+- **The public viewer compares the signing certificate for JPEG files** too ([#193](https://github.com/Origen-Story/provenance-tracker/pull/193)).
 
 ### Changed
 
@@ -20,6 +22,8 @@ This file starts at 0.3.0, the first public release. The history before it is in
 ### Fixed
 
 - **The public viewer far down a page** (D108) no longer shrinks its video to 320 pixels, and with `themeToggle: false` no longer writes "null" on the page.
+- **The assets list finds a finished edit by the origin its badge shows**, where it was listed under Unknown ([#192](https://github.com/Origen-Story/provenance-tracker/pull/192)).
+- **A link inside a media folder can't lead an added file or a preview out of it** (D105, [#185](https://github.com/Origen-Story/provenance-tracker/pull/185)).
 
 ## [0.3.0] - 2026-12-07
 

@@ -283,8 +283,9 @@ export interface AssetFilter {
 	/**
 	 * A spectrum position (origin-vocabulary.js POSITIONS): every class in it,
 	 * with a digital class whose instructions an AI wrote counted as hybrid
-	 * (D88). By class: a finished edit the tracker calls `composite` is found
-	 * under unknown, though its badge shows the origin its cut gives it.
+	 * (D88). A finished edit the tracker calls `composite` is found under the
+	 * origin its cut gives it, the one its badge shows; a `composite` a person
+	 * chose is found under unknown (D92).
 	 */
 	position?: string;
 	outputs?: boolean;

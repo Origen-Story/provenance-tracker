@@ -77,6 +77,24 @@ describe("findSyncFolder", () => {
 		}
 	});
 
+	it("does not take Dropbox's own settings folder in the home folder for its marker", () => {
+		const m = t.machine();
+		const synced = path.join(m.home, "Dropbox");
+		mkdirSync(path.join(m.home, ".dropbox"), { recursive: true });
+		mkdirSync(synced);
+		writeFileSync(
+			path.join(m.home, ".dropbox", "info.json"),
+			JSON.stringify({ personal: { path: synced } }),
+		);
+		expect(
+			findSyncFolder(path.join(m.home, "Documents", "film"), m),
+		).toBeNull();
+		expect(findSyncFolder(path.join(synced, "film"), m)).toMatchObject({
+			service: "Dropbox",
+			folder: synced,
+		});
+	});
+
 	it.skipIf(process.platform === "win32")(
 		"finds macOS's CloudStorage and iCloud folders",
 		() => {

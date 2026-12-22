@@ -4,7 +4,7 @@
 // library is not installed (npm run tools:fetch).
 
 import { afterAll, describe, expect, it } from "vitest";
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
 	existsSync,
@@ -13,8 +13,12 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
+import { readIdentity } from "@provenancetracker/core/manifest/identity.ts";
 import { interpretReport } from "@provenancetracker/core/manifest/verify.js";
 import {
 	PINNED_BINARY,
@@ -25,6 +29,7 @@ import {
 	readStore,
 	readerSettings,
 	versionMismatch,
+	withAllowedHosts,
 } from "../src/extract/c2pa-library.ts";
 import { c2patoolPath, c2patoolProblem } from "../src/extract/c2patool.ts";
 import { notPinned, pinOf } from "../src/pinned.ts";
@@ -32,6 +37,7 @@ import { neverFetch, type WebFetch } from "../src/web-credentials.ts";
 import { signWithC2patool } from "../src/sign/engines/c2patool.ts";
 import { keyFilesHolder } from "../src/sign/holders/key-files.ts";
 import { devCertificate, haveOpenssl } from "./helpers/cert.ts";
+import { webIdentityWav } from "./helpers/web-identity.ts";
 import { webPointingWav } from "./helpers/web-pointing.ts";
 
 const haveC2patool =
@@ -94,6 +100,19 @@ describe("readerSettings", () => {
 			readerSettings("x", { remoteManifests: true } as never).verify
 				.remoteManifestFetch,
 		).toBe(false);
+	});
+});
+
+describe("withAllowedHosts (D109)", () => {
+	it("names the hosts the library may connect to, none for an empty list, and keeps the other settings", () => {
+		const wire = { trust: { anchors: [] }, core: { max_memory_usage: 1 } };
+		expect(withAllowedHosts(wire, [])).toEqual({
+			trust: { anchors: [] },
+			core: { max_memory_usage: 1, allowed_network_hosts: [] },
+		});
+		expect(withAllowedHosts({}, ["time.example.invalid"])).toEqual({
+			core: { allowed_network_hosts: ["time.example.invalid"] },
+		});
 	});
 });
 
@@ -420,6 +439,77 @@ describe.skipIf(!haveOpenssl || !haveLibrary)(
 			const plain = path.join(dir, "plain-pointing.wav");
 			expect((await readC2paWithLibrary(reader, plain)).status).toBe("absent");
 			expect(asked).toEqual([]);
+		}, 60000);
+	},
+);
+
+describe.skipIf(!haveOpenssl || !haveLibrary)(
+	"a file whose identity names its issuer by a web address (D109)",
+	() => {
+		const dir = mkdtempSync(path.join(tmpdir(), "pt-c2pa-did-"));
+		afterAll(() =>
+			rmSync(dir, { recursive: true, force: true, maxRetries: 10 }),
+		);
+
+		/** Read the file in a process whose only way out is a proxy that notes and refuses. */
+		const readWatched = async (file: string, mode: string) => {
+			const asked: string[] = [];
+			const proxy = createServer((req, res) => {
+				asked.push(String(req.url));
+				res.writeHead(403).end();
+			});
+			proxy.on("connect", (req, socket) => {
+				asked.push(String(req.url));
+				socket.on("error", () => {});
+				socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
+			});
+			await new Promise<void>((ok) => proxy.listen(0, "127.0.0.1", ok));
+			const at = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`;
+			const env = { ...process.env };
+			for (const name of ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"])
+				env[name] = env[name.toLowerCase()] = at;
+			env.NO_PROXY = env.no_proxy = "";
+			try {
+				const { stdout } = await promisify(execFile)(
+					process.execPath,
+					[
+						path.join(import.meta.dirname, "helpers", "read-in-child.ts"),
+						file,
+						mode,
+					],
+					{ env, timeout: 30000 },
+				);
+				return { asked, failures: JSON.parse(stdout) as string[] };
+			} finally {
+				proxy.close();
+			}
+		};
+
+		it("is read without asking that address, and its identity reads as not checked", async () => {
+			const loaded = await loadLibrary({});
+			if ("unavailable" in loaded) throw new Error(loaded.unavailable);
+			const file = await webIdentityWav(
+				loaded,
+				devCertificate(dir)!,
+				dir,
+				"did:web:identity.example.invalid",
+			);
+			const [tracker, unrestricted] = await Promise.all([
+				readWatched(file, "tracker"),
+				readWatched(file, "unrestricted"),
+			]);
+			// The control: without the list of hosts the library does ask, and
+			// this test sees it.
+			expect(unrestricted.asked).toEqual(["identity.example.invalid:443"]);
+			expect(tracker.asked).toEqual([]);
+			expect(tracker.failures).toContain("cawg.ica.did_unavailable");
+
+			const store = await readStore(loaded, file);
+			expect(readIdentity(store as never)?.status).toBe("not_checked");
+			// The file's own verdict is untouched by it.
+			expect(interpretReport(store as object).status).toBe(
+				"unrecognised_issuer",
+			);
 		}, 60000);
 	},
 );

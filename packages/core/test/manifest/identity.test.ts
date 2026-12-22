@@ -97,6 +97,45 @@ describe("readIdentity", () => {
 		).toBe("invalid");
 	});
 
+	it("says an identity whose issuer was not asked is not checked, unless something else is wrong with it (D109)", () => {
+		const unasked = "cawg.ica.did_unavailable";
+		expect(readIdentity(report({ failure: [unasked] }))?.status).toBe(
+			"not_checked",
+		);
+		expect(
+			readIdentity(
+				report({ failure: [unasked, "cawg.ica.signature_mismatch"] }),
+			)?.status,
+		).toBe("invalid");
+	});
+
+	it("leaves out what the reader found about a source's identity (D109)", () => {
+		const about = (urn: string, code: string) => ({
+			code,
+			url: `self#jumbf=/c2pa/${urn}/c2pa.assertions/cawg.identity`,
+		});
+		const film = report({});
+		const source = "urn:c2pa:00000000-0000-0000-0000-000000000002";
+		const reading = (failure: Array<{ code: string }>) =>
+			readIdentity({
+				...film,
+				validation_results: { activeManifest: { success: [], failure } },
+			});
+		expect(
+			reading([
+				about(source, "cawg.ica.did_unavailable"),
+				about(source, "cawg.x509.signature.mismatch"),
+				about(URN, "cawg.x509.credential.untrusted"),
+			]),
+		).toMatchObject({
+			status: "unrecognised_issuer",
+			failures: [{ code: "cawg.x509.credential.untrusted" }],
+		});
+		expect(reading([about(URN, "cawg.x509.signature.mismatch")])?.status).toBe(
+			"invalid",
+		);
+	});
+
 	it("is null for a file without an identity, or without credentials", () => {
 		expect(readIdentity(report({}, false))).toBeNull();
 		expect(readIdentity(null)).toBeNull();

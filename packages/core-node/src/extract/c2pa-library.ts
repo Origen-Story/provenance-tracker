@@ -12,13 +12,16 @@
 // given as text, so nothing is fetched to load them: the signing list for
 // claims, and the time-stamp list for time stamps.
 // What the library may send out (docs/network.md): nothing when it reads.
-// OCSP is off, the trust lists are given as text, it is handed a fetch that
+// It may connect to no host at all (D109): an identity inside a file can name
+// the web address of whoever vouches for it, and the library would ask that
+// address, whatever it is. OCSP is off, the trust lists are given as text, it is handed a fetch that
 // refuses, so it can never fetch a trust list, and its fetching of Content
 // Credentials a file says are stored on the web is off for good (D74). For
 // such a file it names the address and stops; the tracker fetches, when this
 // machine's setting allows that host (web-credentials.ts), and hands the
 // bytes back to be checked against the file, as it does for a .c2pa sidecar.
-// Signing uses the same settings and the same fetch.
+// Signing uses the same settings and the same fetch, and may connect to one
+// host: the time-stamp service, when a time stamp was asked for.
 
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -90,7 +93,13 @@ export interface LibraryReader {
 export interface LoadedLibrary {
 	lib: Lib;
 	version: string;
+	/** For reading: no host may be connected to (D109). */
 	context: Context;
+	/**
+	 * For signing: the same, and the time-stamp service's host when a time
+	 * stamp is asked for. Nothing else a source names is ever connected to.
+	 */
+	signingContext: (timestampUrl?: string) => Context;
 }
 
 /**
@@ -198,6 +207,27 @@ export function withTimeStampAnchors(
 	};
 }
 
+/**
+ * Name the hosts the library may connect to, in settings it has resolved;
+ * an empty list is none (D109). The library's settings object has no field
+ * for it, and without one it connects to any host a file names: a CAWG
+ * identity whose issuer is a web address (`did:web`, as Adobe's are) made
+ * every reading of the file ask that address for the issuer's key.
+ * @param wire the resolved settings, as the native library reads them
+ */
+export function withAllowedHosts(
+	wire: Record<string, unknown>,
+	hosts: readonly string[],
+): Record<string, unknown> {
+	return {
+		...wire,
+		core: {
+			...((wire.core ?? {}) as Record<string, unknown>),
+			allowed_network_hosts: [...hosts],
+		},
+	};
+}
+
 const refuseNetwork = (): Promise<Response> => {
 	throw new Error(
 		"The tracker does not let the C2PA library fetch a trust list.",
@@ -265,8 +295,10 @@ export function loadLibrary(
 		}
 		const tsaAnchors = readFileSync(TSA_TRUST_LIST, "utf8");
 		// Still a Context, so the library keeps its own handling of it (and the
-		// fetch that refuses); only the resolved settings gain the time-stamp list.
+		// fetch that refuses); only the resolved settings gain the time-stamp
+		// list and the hosts it may connect to.
 		class TrackerContext extends lib.Context {
+			hosts: readonly string[] = [];
 			override async toJson(
 				options?: Parameters<Context["toJson"]>[0],
 			): Promise<string> {
@@ -274,15 +306,27 @@ export function loadLibrary(
 					string,
 					unknown
 				>;
-				return JSON.stringify(withTimeStampAnchors(wire, tsaAnchors));
+				return JSON.stringify(
+					withAllowedHosts(withTimeStampAnchors(wire, tsaAnchors), this.hosts),
+				);
 			}
 		}
-		const context = new TrackerContext(
-			readerSettings(readFileSync(TRUST_LIST, "utf8"), opts),
-			undefined,
-			{ trustFetch: { fetch: refuseNetwork } },
-		);
-		return { lib, version, context };
+		const settings = readerSettings(readFileSync(TRUST_LIST, "utf8"), opts);
+		const contextFor = (hosts: readonly string[]) => {
+			const context = new TrackerContext(settings, undefined, {
+				trustFetch: { fetch: refuseNetwork },
+			});
+			context.hosts = hosts;
+			return context;
+		};
+		const context = contextFor([]);
+		return {
+			lib,
+			version,
+			context,
+			signingContext: (timestampUrl?: string) =>
+				timestampUrl ? contextFor([new URL(timestampUrl).host]) : context,
+		};
 	})();
 	loaded.set(key, attempt);
 	return attempt;

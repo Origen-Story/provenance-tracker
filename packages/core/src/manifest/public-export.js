@@ -321,7 +321,12 @@ export function buildPublicExport({
 			failures: v.failures.map((f) => f.code),
 		},
 		identity: identity && {
-			status: identity.status,
+			// The format has no word for an identity nobody checked; it is not
+			// verified, which is what this one says (D109).
+			status:
+				identity.status === "not_checked"
+					? "unrecognised_issuer"
+					: identity.status,
 			name: identity.name,
 			issuer: identity.issuer,
 			roles: identity.roles,

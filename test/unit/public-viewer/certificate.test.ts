@@ -271,6 +271,76 @@ function tinyMp4(): Buffer {
 		box("mdat", Buffer.alloc(256, 7)),
 	]);
 }
+function tinyJpeg(): Buffer {
+	return Buffer.from([
+		0xff,
+		0xd8, // SOI
+		0xff,
+		0xe0,
+		0x00,
+		0x10,
+		0x4a,
+		0x46,
+		0x49,
+		0x46,
+		0x00,
+		0x01,
+		0x01,
+		0x00,
+		0x00,
+		0x01,
+		0x00,
+		0x01,
+		0x00,
+		0x00, // APP0
+		0xff,
+		0xdb,
+		0x00,
+		0x43,
+		0x00,
+		...Array<number>(64).fill(1), // DQT
+		0xff,
+		0xc0,
+		0x00,
+		0x0b,
+		0x08,
+		0x00,
+		0x01,
+		0x00,
+		0x01,
+		0x01,
+		0x01,
+		0x11,
+		0x00, // SOF0
+		0xff,
+		0xc4,
+		0x00,
+		0x14,
+		0x00,
+		0x01,
+		...Array<number>(16).fill(0), // DHT DC
+		0xff,
+		0xc4,
+		0x00,
+		0x14,
+		0x10,
+		0x01,
+		...Array<number>(16).fill(0), // DHT AC
+		0xff,
+		0xda,
+		0x00,
+		0x08,
+		0x01,
+		0x01,
+		0x00,
+		0x00,
+		0x3f,
+		0x00, // SOS
+		0x7f, // 1x1 data
+		0xff,
+		0xd9, // EOI
+	]);
+}
 function wav(): Buffer {
 	const data = Buffer.alloc(1600);
 	const h = Buffer.alloc(44);
@@ -341,6 +411,7 @@ describe.skipIf(!ready)("the signing certificate in a signed file", () => {
 		for (const [name, format, make] of [
 			["tiny.mp4", "video/mp4", tinyMp4],
 			["tone.wav", "audio/wav", wav],
+			["tiny.jpg", "image/jpeg", tinyJpeg],
 		] as const) {
 			const plain = path.join(dir, name);
 			writeFileSync(plain, make());
@@ -371,7 +442,7 @@ describe.skipIf(!ready)("the signing certificate in a signed file", () => {
 		return () => rmSync(dir, { recursive: true, force: true });
 	}, 120000);
 
-	it.each(["tiny.mp4", "tone.wav"])(
+	it.each(["tiny.mp4", "tone.wav", "tiny.jpg"])(
 		"finds, in %s, the certificate of the manifest the library calls active: the one the tracker records",
 		async (name) => {
 			const { file, active } = signed[name];
@@ -417,6 +488,9 @@ describe.skipIf(!ready)("the signing certificate in a signed file", () => {
 			/no credentials this page can find/,
 		);
 		expect(await reason(wav())).toMatch(/no credentials this page can find/);
+		expect(await reason(tinyJpeg())).toMatch(
+			/no credentials this page can find/,
+		);
 		expect(await reason(film.subarray(0, film.length - 10))).toMatch(
 			/wrong size|middle of a part/,
 		);
@@ -425,9 +499,42 @@ describe.skipIf(!ready)("the signing certificate in a signed file", () => {
 			await reason(Buffer.from("\x89PNG\r\n\x1a\n0000IHDR", "latin1")),
 		).toMatch(/no credentials this page can find/);
 		expect(await reason(Buffer.from("ID3 and the rest of an MP3"))).toMatch(
-			/only in MP4, MOV, WAV, PNG and \.c2pa files/,
+			/only in MP4, MOV, WAV, PNG, JPEG and \.c2pa files/,
 		);
 		expect(await reason(Buffer.from("short"))).toMatch(/too short/);
+	});
+
+	it("finds it in a JPEG whose credentials span multiple APP11 segments", async () => {
+		if ("unavailable" in loaded) return;
+		const { lib, context } = loaded;
+		const chain = readFileSync(
+			path.join(dir, "test-certs-es256", "c2pa-dev-cert.pem"),
+		);
+		const signer = lib.LocalSigner.newSigner(
+			chain,
+			Buffer.from(
+				createPrivateKey(
+					readFileSync(path.join(dir, "test-certs-es256", "c2pa-dev-key.pem")),
+				).export({ type: "pkcs8", format: "pem" }),
+			),
+			"es256",
+		);
+		const plain = path.join(dir, "big.jpg");
+		writeFileSync(plain, tinyJpeg());
+		const out = path.join(dir, "signed.big.jpg");
+		const def = DEFINITION("big.jpg", "image/jpeg");
+		def.assertions.push({
+			label: "c2pa.test",
+			data: { pad: "x".repeat(70000) } as never,
+		});
+		const builder = await lib.Builder.withJsonAsync(def as never, context);
+		builder.sign(
+			signer,
+			{ path: plain, mimeType: "image/jpeg" },
+			{ path: out },
+		);
+		const found = await signingCertificate(new Blob([readFileSync(out)]));
+		expect(found.sha256).toBe(fingerprint);
 	});
 
 	it("hashes the certificate as the tracker does: SHA-256 of its DER", () => {

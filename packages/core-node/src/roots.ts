@@ -20,7 +20,7 @@ import {
 	toCatalogPath,
 } from "@provenancetracker/core/catalog/paths.ts";
 import type { Machine } from "./machine.ts";
-import { PROJECT_DIR, type OpenProject } from "./project.ts";
+import { PROJECT_DIR, realFolder, type OpenProject } from "./project.ts";
 import { projectEntry, readSettings, updateSettings } from "./settings.ts";
 import { findSyncFolder } from "./sync-folders.ts";
 
@@ -108,9 +108,11 @@ function inProjectPlace(
 	machine: Machine,
 	folder: string,
 ): string | null {
-	if (!isWithin(project.folder, folder, machine.platform)) return null;
-	if (isWithin(folder, project.folder, machine.platform)) return ".";
-	return toCatalogPath(project.folder, folder, machine.platform);
+	const realProject = realFolder(project.folder);
+	const realTarget = realFolder(folder);
+	if (!isWithin(realProject, realTarget, machine.platform)) return null;
+	if (isWithin(realTarget, realProject, machine.platform)) return ".";
+	return toCatalogPath(realProject, realTarget, machine.platform);
 }
 
 function syncWarnings(folder: string, machine: Machine): string[] {
@@ -135,7 +137,7 @@ function checkFolder(
 	if (!statSync(folderIn).isDirectory())
 		throw new Error(`${folderIn} is a file, not a folder`);
 	const folder = realpathSync.native(folderIn);
-	const own = path.join(project.folder, PROJECT_DIR);
+	const own = realFolder(path.join(project.folder, PROJECT_DIR));
 	if (isWithin(own, folder, machine.platform))
 		throw new Error(
 			`${folder} is inside the project's own ${PROJECT_DIR} folder`,
@@ -143,8 +145,9 @@ function checkFolder(
 	const placed = placedHere(project, machine);
 	for (const row of rootRows(project)) {
 		if (row.id === except) continue;
-		const other = folderOf(project, machine, row, placed);
-		if (other === null) continue;
+		const otherRaw = folderOf(project, machine, row, placed);
+		if (otherRaw === null) continue;
+		const other = realFolder(otherRaw);
 		if (
 			isWithin(other, folder, machine.platform) &&
 			isWithin(folder, other, machine.platform)

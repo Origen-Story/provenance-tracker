@@ -200,7 +200,7 @@ export async function signWithLibrary(
 	own: OwnReading = readOnce(loaded, neverFetch),
 ): Promise<{ report: Record<string, unknown> | null }> {
 	checkSignArgs(args);
-	const { lib, context } = loaded;
+	const { lib } = loaded;
 	const { holder } = args;
 	const claimSigner = lib.CallbackSigner.newSigner(
 		{
@@ -228,7 +228,8 @@ export async function signWithLibrary(
 	try {
 		const builder = await lib.Builder.withJsonAsync(
 			args.definition as Parameters<typeof lib.Builder.withJsonAsync>[0],
-			context,
+			// The time-stamp service is the one host signing may connect to (D109).
+			loaded.signingContext(args.timestampUrl),
 		);
 		for (const res of args.resources ?? [])
 			await builder.addResource(res.identifier, {

@@ -11,6 +11,8 @@ import {
 	verify as cryptoVerify,
 } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { deflateSync } from "node:zlib";
 import { interpretReport } from "@provenancetracker/core/manifest/verify.js";
@@ -33,7 +35,9 @@ import {
 	signingEngineFor,
 } from "../src/sign/engines/index.ts";
 import { libraryEngine, reserveFor } from "../src/sign/engines/library.ts";
+import { TIMESTAMP_URL } from "../src/sign/sign-output.ts";
 import { neverFetch } from "../src/web-credentials.ts";
+import { webIdentityWav } from "./helpers/web-identity.ts";
 import { toneWav, webPointingWav } from "./helpers/web-pointing.ts";
 import { signBytes } from "../src/sign/holder.ts";
 import { keyFilesHolder } from "../src/sign/holders/key-files.ts";
@@ -694,3 +698,106 @@ describe("c2patool and credentials on the web (D74)", () => {
 		expect((await signingEngineFor(m, "c2patool")).name).toBe("c2patool");
 	});
 });
+
+describe.skipIf(!haveOpenssl || !haveLibrary)(
+	"what signing may connect to (D109)",
+	() => {
+		it("keeps the creator's identity sound when a source's identity could not be checked", async () => {
+			const dir = folder("source-identity");
+			const loaded = await loadLibrary({});
+			if ("unavailable" in loaded) throw new Error(loaded.unavailable);
+			const cert = devCertificate(dir)!;
+			const own = devCertificate(dir, "es256", "Test Person")!;
+			const source = await webIdentityWav(
+				loaded,
+				cert,
+				dir,
+				"did:web:identity.example.invalid",
+			);
+			const cut = path.join(dir, "cut.wav");
+			writeFileSync(cut, toneWav(11));
+			const engine = await signingEngineFor(machine({ dir }), "library");
+			const { report } = await engine.sign({
+				inputPath: cut,
+				outputPath: path.join(dir, "cut.signed.wav"),
+				definition: { ...DEFINITION, title: "cut.wav" },
+				ingredients: [
+					{
+						label: "src1",
+						relationship: "componentOf",
+						title: "identified.wav",
+						filePath: source,
+					},
+				],
+				holder: await keyFilesHolder({
+					certificatePath: cert.certificate,
+					privateKeyPath: cert.privateKey,
+				}),
+				identity: {
+					holder: await keyFilesHolder({
+						certificatePath: own.certificate,
+						privateKeyPath: own.privateKey,
+					}),
+					covers: ["c2pa.actions.v2"],
+					roles: ["cawg.creator"],
+				},
+			});
+			expect(readIdentity(report)).toMatchObject({
+				status: "unrecognised_issuer",
+				name: "Test Person",
+			});
+			// The film does not record the source's identity as a failure.
+			const film = report as unknown as {
+				active_manifest: string;
+				manifests: Record<string, { ingredients: unknown[] }>;
+			};
+			const recorded = JSON.stringify(
+				film.manifests[film.active_manifest].ingredients,
+			);
+			expect(recorded).toContain("claimSignature.validated");
+			expect(recorded).not.toContain("did_unavailable");
+		}, 60000);
+
+		it("reaches the time-stamp service it was given, and may reach no other host", async () => {
+			const dir = folder("time-stamp-host");
+			const loaded = await loadLibrary({});
+			if ("unavailable" in loaded) throw new Error(loaded.unavailable);
+			const hostsOf = async (timestampUrl?: string) =>
+				JSON.parse(await loaded.signingContext(timestampUrl).toJson()).core
+					.allowed_network_hosts;
+			expect(await hostsOf()).toEqual([]);
+			expect(await hostsOf(TIMESTAMP_URL)).toEqual(["timestamp.digicert.com"]);
+
+			// A service on this machine that only notes it was asked.
+			const asked: string[] = [];
+			const service = createServer((req, res) => {
+				asked.push(`${req.method} ${req.url}`);
+				res.writeHead(404).end();
+			});
+			await new Promise<void>((ok) => service.listen(0, "localhost", ok));
+			const { port } = service.address() as AddressInfo;
+			const cert = devCertificate(dir)!;
+			const cut = path.join(dir, "cut.wav");
+			writeFileSync(cut, toneWav(11));
+			const engine = await signingEngineFor(machine({ dir }), "library");
+			try {
+				await expect(
+					engine.sign({
+						inputPath: cut,
+						outputPath: path.join(dir, "cut.signed.wav"),
+						definition: { ...DEFINITION, title: "cut.wav" },
+						ingredients: [],
+						holder: await keyFilesHolder({
+							certificatePath: cert.certificate,
+							privateKeyPath: cert.privateKey,
+						}),
+						timestampUrl: `http://localhost:${port}/tsa`,
+					}),
+				).rejects.toThrow(/404/);
+			} finally {
+				service.close();
+			}
+			expect(asked).toEqual(["POST /tsa"]);
+		}, 60000);
+	},
+);

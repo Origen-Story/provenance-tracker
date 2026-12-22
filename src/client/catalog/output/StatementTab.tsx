@@ -176,6 +176,37 @@ function StatementForm({
 					? `Saved ${when(asset.statements[0].savedAt)}${asset.statements[0].savedBy ? ` by ${asset.statements[0].savedBy}` : ""}. Each save is kept as a new version (${asset.statements.length} so far), so a signed statement never changes.`
 					: "Not saved yet."}
 			</p>
+			{asset.statements.length > 1 && (
+				<details className="text-xs text-text-secondary">
+					<summary className="cursor-pointer hover:text-text-primary">
+						Earlier versions ({asset.statements.length - 1})
+					</summary>
+					<ul className="mt-2 space-y-2 border-t border-border/60 pt-2">
+						{asset.statements.slice(1).map((s) => {
+							const meta = [s.author, s.organization, s.editedWith]
+								.filter(Boolean)
+								.join(" · ");
+							return (
+								<li key={s.id} className="space-y-0.5">
+									<div>
+										Saved {when(s.savedAt)}
+										{s.savedBy ? ` by ${s.savedBy}` : ""}
+										{s.savedBy && s.savedByKind && s.savedByKind !== "person"
+											? ` (${s.savedByKind})`
+											: ""}
+									</div>
+									{s.text && (
+										<p className="text-text-primary whitespace-pre-line">
+											{s.text}
+										</p>
+									)}
+									{meta && <div>{meta}</div>}
+								</li>
+							);
+						})}
+					</ul>
+				</details>
+			)}
 		</Card>
 	);
 }

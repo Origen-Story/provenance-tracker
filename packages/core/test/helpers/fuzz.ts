@@ -2,7 +2,7 @@
 // (a fixed seed), so a pull request never fails for something it didn't do.
 // To look further, ask for more runs and a new seed each time:
 //
-//   FUZZ_RUNS=20000 npx vitest run fuzz
+//   FUZZ_RUNS=20000 npx vitest run fuzz --testTimeout=300000
 //
 // A failure prints its seed and the smallest input that still fails. Fix the
 // reader, and keep that input as an ordinary test beside the reader's others.

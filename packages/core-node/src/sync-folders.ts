@@ -8,13 +8,13 @@
 // - where the client says its folder is (OneDrive's environment variables,
 //   Dropbox's info.json, macOS's CloudStorage and iCloud folders, iCloud for
 //   Windows' folder);
-// - a marker the client keeps at the top of its folder (.dropbox,
+// - a marker the client keeps at the top of its folder (the file .dropbox,
 //   Syncthing's .stfolder, the .shortcut-targets-by-id folder at the root of
 //   Google Drive's drive letter).
 // Not detected: Google Drive's "mirror files" mode, Box, Nextcloud and other
 // clients whose folder is neither announced nor marked (docs/decisions.md D28).
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { isWithin } from "@provenancetracker/core/catalog/paths.ts";
 import type { Machine } from "./machine.ts";
@@ -33,6 +33,21 @@ const MARKERS: ReadonlyArray<{ name: string; service: string }> = [
 	{ name: ".stfolder", service: "Syncthing" },
 	{ name: ".shortcut-targets-by-id", service: "Google Drive" },
 ];
+
+/**
+ * Whether a marker is there. Dropbox's is a file: a folder of that name is
+ * where Dropbox keeps its settings, in the home folder on macOS and Linux,
+ * and says nothing about what is synced.
+ */
+function isMarker(at: string, name: string): boolean {
+	if (name !== ".dropbox") return existsSync(at);
+	try {
+		return statSync(at).isFile();
+	} catch {
+		// Not there, or in a folder this account may not look into.
+		return false;
+	}
+}
 
 function pathsFor(machine: Pick<Machine, "platform">) {
 	return machine.platform === "win32" ? path.win32 : path.posix;
@@ -131,7 +146,7 @@ export function findSyncFolder(
 		if (isWithin(known.folder, full, machine.platform)) return known;
 	for (let dir = full; ; dir = p.dirname(dir)) {
 		for (const marker of MARKERS)
-			if (existsSync(p.join(dir, marker.name)))
+			if (isMarker(p.join(dir, marker.name), marker.name))
 				return {
 					service: marker.service,
 					folder: dir,

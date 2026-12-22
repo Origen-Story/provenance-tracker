@@ -1,0 +1,31 @@
+{
+	"name": "Sample project",
+	"person": "Sample Person",
+	"film": {
+		"file": "sample-film.mp4",
+		"title": "Sample film",
+		"publicTitle": "Sample film",
+		"timeline": "timeline.xml",
+		"statement": "A twelve-second film that shows how Provenance Tracker records an edit. The opening title was designed on a computer. The clip after it stands for camera footage. The closing image and the music stand for AI-generated work."
+	},
+	"assets": [
+		{
+			"file": "camera-clip.mp4",
+			"title": "Stand-in for a camera clip",
+			"kind": "produced",
+			"originClass": "digitalCapture"
+		},
+		{
+			"file": "generated-still.png",
+			"title": "Stand-in for an AI-generated image",
+			"kind": "generated",
+			"originClass": "trainedAlgorithmicMedia"
+		},
+		{
+			"file": "title-card.png",
+			"title": "Title card",
+			"kind": "produced",
+			"originClass": "digitalCreation"
+		}
+	]
+}

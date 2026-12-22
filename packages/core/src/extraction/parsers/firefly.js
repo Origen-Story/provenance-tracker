@@ -54,7 +54,7 @@ export function parse(exifTags, _chunks) {
 
 	// Firefly model version string, e.g. "image5-release_restricted-firefly_v5-main_107429.129362"
 	const version = params["com.adobe.firefly.version"];
-	if (version) result.modelVersion = version;
+	if (typeof version === "string") result.modelVersion = version;
 
 	// Operation type: "text_to_image", "generative_fill", etc.
 	const operation = params["com.adobe.firefly.operation"];

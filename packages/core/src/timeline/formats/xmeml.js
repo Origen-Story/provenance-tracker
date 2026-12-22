@@ -173,7 +173,9 @@ export const MAX_NESTED_CLIPS = 50_000;
 function rateOf(node, fallback) {
 	const rate = first(node?.rate);
 	if (!rate) return fallback;
-	const timebase = num(rate.timebase, fallback.timebase);
+	// No film runs at 0 frames a second, and every time is divided by the rate.
+	const stated = num(rate.timebase, 0);
+	const timebase = stated > 0 ? stated : fallback.timebase;
 	const ntsc = bool(rate.ntsc, fallback.ntsc);
 	return { timebase, ntsc, fps: ntsc ? (timebase * 1000) / 1001 : timebase };
 }

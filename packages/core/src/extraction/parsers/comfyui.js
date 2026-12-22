@@ -10,6 +10,12 @@ export const id = "comfyui";
 // the asset for review (parser may be stale vs current ComfyUI output).
 export const coreFields = ["prompt", "seed", "modelName", "sampler"];
 
+// An input holds a value, or a link to another node: ["4", 0].
+const text = (v) => (typeof v === "string" ? v : "");
+const value = (v) =>
+	typeof v === "string" || typeof v === "number" ? String(v) : "";
+const size = (v) => (typeof v === "number" ? v : 0);
+
 export function detect(exifTags, chunks) {
 	return !!(chunks?.prompt || chunks?.workflow);
 }
@@ -41,28 +47,27 @@ export function parse(exifTags, chunks) {
 			// Walk nodes to find useful values
 			for (const node of Object.values(graph)) {
 				const inputs = node?.inputs || {};
-				const classType = node?.class_type || "";
+				const classType = text(node?.class_type);
 
 				if (classType === "CLIPTextEncode" || classType.includes("Prompt")) {
-					if (inputs.text && !result.prompt) result.prompt = inputs.text;
+					if (!result.prompt) result.prompt = text(inputs.text);
 				}
 				if (classType === "KSampler" || classType === "KSamplerAdvanced") {
-					if (inputs.seed) result.seed = String(inputs.seed);
-					if (inputs.steps) result.steps = inputs.steps;
-					if (inputs.cfg) result.cfgScale = String(inputs.cfg);
-					if (inputs.sampler_name) result.sampler = inputs.sampler_name;
-					if (inputs.scheduler) result.scheduler = inputs.scheduler;
+					if (inputs.seed) result.seed = value(inputs.seed);
+					if (inputs.steps) result.steps = size(inputs.steps);
+					if (inputs.cfg) result.cfgScale = value(inputs.cfg);
+					if (inputs.sampler_name) result.sampler = text(inputs.sampler_name);
+					if (inputs.scheduler) result.scheduler = text(inputs.scheduler);
 				}
 				if (
 					classType === "CheckpointLoaderSimple" ||
 					classType.includes("Checkpoint")
 				) {
-					if (inputs.ckpt_name && !result.modelName)
-						result.modelName = inputs.ckpt_name;
+					if (!result.modelName) result.modelName = text(inputs.ckpt_name);
 				}
 				if (classType === "EmptyLatentImage") {
-					if (inputs.width) result.width = inputs.width;
-					if (inputs.height) result.height = inputs.height;
+					if (inputs.width) result.width = size(inputs.width);
+					if (inputs.height) result.height = size(inputs.height);
 				}
 			}
 		} catch {

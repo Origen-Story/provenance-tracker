@@ -4,6 +4,10 @@ import {
 	probeVideoTags,
 } from "../../src/extraction/video-probe.js";
 
+it("an endless frame rate reads as none", () => {
+	expect(probeVideoTags({ VideoFrameRate: Infinity }).frameRate).toBe(null);
+});
+
 describe("parseDurationSeconds", () => {
 	it("accepts seconds as a number", () => {
 		expect(parseDurationSeconds(1.2309)).toBeCloseTo(1.2309);

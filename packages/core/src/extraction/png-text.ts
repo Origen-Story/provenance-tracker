@@ -69,16 +69,17 @@ export function parseITxt(
 
 /** The tEXt and iTXt chunks of a PNG, as { keyword: text }. Bytes that are not a PNG give {}. */
 export function pngTextChunks(buffer: Buffer): Record<string, string> {
-	const result: Record<string, string> = {};
+	// A Map, because a keyword can be any text, "__proto__" too.
+	const result = new Map<string, string>();
 	for (const chunk of chunksOf(buffer)) {
 		if (chunk.name === "tEXt") {
 			const text = chunk.data.toString("latin1");
 			const sep = text.indexOf("\0");
-			if (sep !== -1) result[text.slice(0, sep)] = text.slice(sep + 1);
+			if (sep !== -1) result.set(text.slice(0, sep), text.slice(sep + 1));
 		} else if (chunk.name === "iTXt") {
 			const parsed = parseITxt(chunk.data);
-			if (parsed) result[parsed.keyword] = parsed.text;
+			if (parsed) result.set(parsed.keyword, parsed.text);
 		}
 	}
-	return result;
+	return Object.fromEntries(result);
 }

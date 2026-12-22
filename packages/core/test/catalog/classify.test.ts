@@ -192,6 +192,19 @@ const asset = (db: DatabaseSync, id: number) =>
 	>;
 
 describe("classify", () => {
+	it("classifies the other files when one names two creators, or software that is a number", () => {
+		const { db, file, read } = world();
+		const two = file("photos/two-creators.jpg");
+		read(two.content, "exif", "ok", { Creator: ["A. Person", "B. Person"] });
+		const year = file("photos/year.jpg");
+		read(year.content, "exif", "ok", { Software: 2024 });
+		const other = file("stills/door.png");
+		read(other.content, "png-text", "ok", COMFY);
+		const report = classifyCatalog(db, { tool: TEST_TOOL, now: () => AT });
+		expect(report.examined).toBe(3);
+		expect(asset(db, other.id).kind).toBe("generated");
+	});
+
 	it("makes an unsorted file a model signed as generated, with its class, rule and signer", () => {
 		const { db, file, read } = world();
 		const f = file("sound/theme.wav");

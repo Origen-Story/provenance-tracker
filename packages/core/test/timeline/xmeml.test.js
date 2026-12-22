@@ -111,6 +111,12 @@ describe("xmeml clip edges inside transitions", () => {
 });
 
 describe("xmeml parse", () => {
+	it("reads a stated rate of 0 as no rate", () => {
+		const t = xmeml.parse(
+			'<xmeml version="4"><sequence id="s"><rate><timebase>0</timebase></rate><media><video><track/></video></media></sequence></xmeml>',
+		);
+		expect(t.sequence.fps).toBe(30);
+	});
 	const t = xmeml.parse(SAMPLE);
 	const v1 = t.tracks.find((x) => x.kind === "video" && x.index === 1);
 	const v2 = t.tracks.find((x) => x.kind === "video" && x.index === 2);

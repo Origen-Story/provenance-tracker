@@ -130,6 +130,7 @@ export function engineLabel(engine: string, version: string): string {
 export const IDENTITY_STATUS: Record<string, string> = {
 	trusted: "verified",
 	unrecognised_issuer: "self-declared, not verified",
+	not_checked: "not checked",
 	invalid: "did not validate",
 };
 

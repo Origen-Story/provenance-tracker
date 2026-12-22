@@ -35,7 +35,7 @@ export function identityReferences(definition: {
 	return IDENTITY_COVERS.filter((l) => present.has(l));
 }
 
-type Code = { code: string; explanation?: string };
+type Code = { code: string; explanation?: string; url?: string };
 type Report = {
 	active_manifest?: string;
 	manifests?: Record<
@@ -48,8 +48,8 @@ type Report = {
 };
 
 export interface IdentityReading {
-	/** trusted: the identity certificate chains to a trusted anchor; unrecognised_issuer: valid, signed, issuer not trusted here; invalid: the identity's signature or shape fails. */
-	status: "trusted" | "unrecognised_issuer" | "invalid";
+	/** trusted: the identity certificate chains to a trusted anchor; unrecognised_issuer: valid, signed, issuer not trusted here; not_checked: its issuer's key is on the web and was not asked for (D109); invalid: the identity's signature or shape fails. */
+	status: "trusted" | "unrecognised_issuer" | "not_checked" | "invalid";
 	/** The certificate's subject name and its organisation, as the reader gives them. */
 	name: string;
 	issuer: string;
@@ -59,6 +59,9 @@ export interface IdentityReading {
 	/** The cawg.* failures, when there are any. */
 	failures: Code[];
 }
+
+/** The issuer's key could not be had: the identity was not checked, not found wanting (D109). */
+export const ISSUER_NOT_ASKED = "cawg.ica.did_unavailable";
 
 const labelOf = (url: string) => url.split("/").pop() ?? url;
 
@@ -82,8 +85,16 @@ export function readIdentity(report: Report | null): IdentityReading | null {
 		signature_info?: { common_name?: string; issuer?: string };
 	};
 	const results = report.validation_results?.activeManifest ?? {};
+	// The library lists what it finds about the sources' identities beside the
+	// file's own; a code's address says whose it is. A source's identity says
+	// nothing about this one (D109).
+	const own = `/c2pa/${report.active_manifest}/`;
 	const cawg = (list?: Code[]) =>
-		(list ?? []).filter((c) => c.code.startsWith("cawg."));
+		(list ?? []).filter(
+			(c) =>
+				c.code.startsWith("cawg.") &&
+				(!c.url?.includes("/c2pa/") || c.url.includes(own)),
+		);
 	const failures = cawg(results.failure);
 	const successes = cawg(results.success);
 	const untrusted = failures.some(
@@ -92,12 +103,14 @@ export function readIdentity(report: Report | null): IdentityReading | null {
 	const blocking = failures.filter(
 		(f) => f.code !== "cawg.x509.credential.untrusted",
 	);
-	const status = blocking.length
+	const status = blocking.some((f) => f.code !== ISSUER_NOT_ASKED)
 		? "invalid"
-		: untrusted ||
-			  !successes.some((s) => s.code === "cawg.x509.credential.trusted")
-			? "unrecognised_issuer"
-			: "trusted";
+		: blocking.length
+			? "not_checked"
+			: untrusted ||
+				  !successes.some((s) => s.code === "cawg.x509.credential.trusted")
+				? "unrecognised_issuer"
+				: "trusted";
 	return {
 		status,
 		name: data.signature_info?.common_name ?? "",

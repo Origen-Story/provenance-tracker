@@ -56,6 +56,16 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173). A `.env` file is optional (see Environment).
 
+### Try it on a sample project
+
+To look around before using files of your own, run this after `npm ci` and `npm run tools:fetch`:
+
+```bash
+npm run sample
+```
+
+It makes a small finished project in a new temporary folder, with a throwaway certificate, and prints the address to open. It runs apart from your own projects and settings. [sample/README.md](sample/README.md) says what is in it and what to try.
+
 ## How to use
 
 1. **Projects.** Set your name once (every change is recorded under it), then make a new project in a folder, or open a project folder that already has a catalog.

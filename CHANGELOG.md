@@ -8,6 +8,7 @@ This file starts at 0.3.0, the first public release. The history before it is in
 
 ### Added
 
+- **A sample project.** `npm run sample` opens the app on a small finished film, in a temporary folder with a throwaway certificate, to try classifying, signing and exporting without files of your own ([#146](https://github.com/Origen-Story/provenance-tracker/issues/146)).
 - **provenancetracker.org.** A one-page site for the project, in `site/`, with the demo film's public record in the public viewer, built from this repository with `npm run site:build` (D107).
 - **The Statement tab lists earlier versions** of the creator's statement, with who saved each and when ([#191](https://github.com/Origen-Story/provenance-tracker/pull/191)).
 - **The public viewer compares the signing certificate for JPEG files** too ([#193](https://github.com/Origen-Story/provenance-tracker/pull/193)).

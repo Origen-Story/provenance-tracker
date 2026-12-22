@@ -23,6 +23,7 @@ This file starts at 0.3.0, the first public release. The history before it is in
 
 ### Fixed
 
+- **One file with unusual tags no longer stops a project's classification.** A photo that names two creators, or software called "2024", reaches the tracker as a list or a number, and a platform parser failed on it, for every file. Found by the new fuzz tests, with three smaller faults: a timeline that states a frame rate of 0, a ComfyUI prompt linked from another node, and a video that states an endless frame rate.
 - **Reading a file no longer contacts a server the file names** (D109). A file with an Adobe-verified identity made the C2PA library ask Adobe's server for a key each time it was read. The library may now connect to nothing when it reads, and only to the time-stamp service when it signs with a time stamp. Such an identity reads "not checked".
 - **Signing with your identity no longer fails** when a source carries an identity whose issuer can't be reached (D109).
 - **Signing a finished edit no longer refuses a source whose credentials were last read by an older reader** and only come back in another order. It said they were not what the review showed, though nothing had changed.

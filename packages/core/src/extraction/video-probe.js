@@ -54,16 +54,22 @@ function containerFrom(tags) {
 	return ft || "";
 }
 
+/** A number above 0, or `otherwise`: no film has a size or a rate of nothing, or of infinity. */
+function above0(value, otherwise) {
+	const n = Number(value ?? 0);
+	return Number.isFinite(n) && n > 0 ? n : otherwise;
+}
+
 export function probeVideoTags(tags) {
 	const t = tags || {};
-	const frameRate = Number(t.VideoFrameRate ?? t.FrameRate ?? 0) || null;
+	const frameRate = above0(t.VideoFrameRate ?? t.FrameRate, null);
 	return {
 		durationSeconds: parseDurationSeconds(
 			t.Duration ?? t.MediaDuration ?? t.TrackDuration,
 		),
 		frameRate,
-		width: Number(t.ImageWidth ?? t.SourceImageWidth ?? 0) || 0,
-		height: Number(t.ImageHeight ?? t.SourceImageHeight ?? 0) || 0,
+		width: above0(t.ImageWidth ?? t.SourceImageWidth, 0),
+		height: above0(t.ImageHeight ?? t.SourceImageHeight, 0),
 		container: containerFrom(t),
 		videoCodec: String(
 			t.CompressorID ?? t.CompressorName ?? t.VideoCodec ?? "",

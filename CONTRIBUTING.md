@@ -85,6 +85,7 @@ These come from [CLAUDE.md](CLAUDE.md), the short rule list at the root, and the
 
 - **This repository is public.** No client, tour or production names in code, fixtures, example data or documents, and no media you do not have the rights to (D1). Example data is made up.
 - **No secrets.** `.env` and `certs/` are ignored by git; keep keys, certificates and credentials out of commits, issues and logs.
+- **New behaviour comes with a test.** So does a fix: a test that fails without it. What reads files other people made (timelines, tags, credentials) is also fuzzed, on thousands of made-up and damaged inputs (`packages/core/test/helpers/fuzz.ts`).
 - **Originals are never changed.** Signing, re-encoding and exporting write a new file.
 - **Where code goes.** Pure logic in `packages/core/src/<area>/`, with its tests in `packages/core/test/`; core runs SQL on a catalog it is handed and never opens a file (lint enforces this). What touches the machine (files, folders, settings, the command line) is `packages/core-node/`. The app's routes and thin wrappers are in `src/server/`. The public viewer stays JavaScript.
 - **The local API stays local.** No login exists, so nothing may widen who can reach it. Read [docs/threat-model.md](docs/threat-model.md) before changing anything under `src/server/`.

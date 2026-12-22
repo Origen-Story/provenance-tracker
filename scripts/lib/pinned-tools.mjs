@@ -57,46 +57,46 @@ export const TOOLS = {
 	// (test/unit/tools/pinned-tools.test.js checks, and so does the loader).
 	"c2pa-node": {
 		kind: "library",
-		version: "0.12.1",
-		// The release tag is "@contentauth/c2pa-node@0.12.1", URL-encoded.
+		version: "0.12.3",
+		// The release tag is "@contentauth/c2pa-node@0.12.3", URL-encoded.
 		releaseUrl:
-			"https://github.com/contentauth/c2pa-js/releases/download/%40contentauth%2Fc2pa-node%400.12.1/",
+			"https://github.com/contentauth/c2pa-js/releases/download/%40contentauth%2Fc2pa-node%400.12.3/",
 		binary: { default: "index.node" },
 		assets: {
 			"win32-x64": {
-				file: "c2pa-node_x86_64-pc-windows-msvc-v0.12.1.zip",
+				file: "c2pa-node_x86_64-pc-windows-msvc-v0.12.3.zip",
 				sha256:
-					"8b6f6bd33765f838efe27fc77e139e5ce92205f3091ec6600f6ff894dbc026eb",
+					"32c886d51cd949a9a6504517075895d280e4533a98297316da62cc5addba1992",
 				binarySha256:
-					"e06fc13f060179a9440dc7c18edeeb8a69382b26297a505faede03eb264fadc4",
+					"14d6d57427a039cd1cf696b8d6911c326595f79142101ba4bb548a661b70313d",
 			},
 			"linux-x64": {
-				file: "c2pa-node_x86_64-unknown-linux-gnu-v0.12.1.zip",
+				file: "c2pa-node_x86_64-unknown-linux-gnu-v0.12.3.zip",
 				sha256:
-					"47a83f5dc0f138aa13edc1bebf8089f0706bae75cfcc41a609ccad18c38c2061",
+					"bc6af5c051c4f8973bf9689c9dbb45cd4bd0368038355b2304da94c00707328e",
 				binarySha256:
-					"3962e81703b15723782af742471fdaf75137eaf09d14d64a4126765fc5cafba2",
+					"04fbce0e2f6f3c06cf9521b023b497b74a681e77d29c28828e39022d93393943",
 			},
 			"linux-arm64": {
-				file: "c2pa-node_aarch64-unknown-linux-gnu-v0.12.1.zip",
+				file: "c2pa-node_aarch64-unknown-linux-gnu-v0.12.3.zip",
 				sha256:
-					"3421ff2ed9b57f16b6946972b0ab16273b2d13f3958866ace0357ded93da5f71",
+					"f417816b9a9aa86d7444386b96c9803ac0088ada409268b0dd7222d8cffeabfc",
 				binarySha256:
-					"1d0054978a9511d85c54896a340538d92301a8206d16795ef1b15bbba023c03f",
+					"95f77af0f5524b11cd6e58d781cdfa7f0113c3c84023ddee4ec0cbd081c6e38c",
 			},
 			"darwin-x64": {
-				file: "c2pa-node_x86_64-apple-darwin-v0.12.1.zip",
+				file: "c2pa-node_x86_64-apple-darwin-v0.12.3.zip",
 				sha256:
-					"58b709363a0cc74e11fb5193fecab4f88d5c393ba12e525ed6de6b8320abd211",
+					"9017a90b6bac5df32528800d64dd95514ed1e56a1134dffcabc0b10a3e1f3a3b",
 				binarySha256:
-					"f8598b5ca4812b1acc972505a058243accc1e86dcdbd50236b37b7a044cb274c",
+					"9c4247665204ddfbfe6cc0442082d3021ea92bd8b7254e36401bf86d7fbf7f7e",
 			},
 			"darwin-arm64": {
-				file: "c2pa-node_aarch64-apple-darwin-v0.12.1.zip",
+				file: "c2pa-node_aarch64-apple-darwin-v0.12.3.zip",
 				sha256:
-					"6155d01d3f2f154e430471d23f577a514526fa1aca1782dfa51ec5758f8d43c5",
+					"c95d4299c05748d4cf10ed77dc7fc2b25e8aa0a925f126874fc9c0cb7c6ac6f4",
 				binarySha256:
-					"7615e9cf4fcb8ef8d7d59e8e0177d52f9102d7ab135904ee47b0a67538d5bbd2",
+					"95308f86e7a0f0096d7a0ee7d696a54f70d413dfef94dfc9faa83d9f69c29a9c",
 			},
 		},
 	},

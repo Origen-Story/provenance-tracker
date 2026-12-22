@@ -18,6 +18,7 @@ This file starts at 0.3.0, the first public release. The history before it is in
 
 - **provenancetracker.org, redesigned** (D108): five sections, a dark frame around a light page, the demo at full width, and a link preview.
 - **The C2PA library is 0.12.3** (c2pa-rs 0.92.4), from 0.12.1. Run `npm ci` and `npm run tools:fetch -- --force` after updating: the tracker loads only the matching library file.
+- **`unzipper` is 0.12.5**, which fixes [GHSA-2756-j7rr-9464](https://github.com/advisories/GHSA-2756-j7rr-9464) (a crafted zip could write into a neighbouring folder). It never reached the tracker: only the C2PA library's install script uses it, and install scripts don't run. The library still asks for the old version, so `package.json` overrides it, and the audit has no exceptions left.
 - **The public viewer on a page of its own layout** (D108). New options `fit: false` and `signatureFold`; a film whose content matched reads "Unchanged since signing" where it read "Recorded as sound"; the statement's author stands after it without a dash.
 
 ### Fixed

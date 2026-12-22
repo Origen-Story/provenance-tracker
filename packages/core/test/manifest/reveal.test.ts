@@ -85,12 +85,13 @@ describe("revealOf (D62)", () => {
 		]);
 		// What tells most comes first: the place, then the device.
 		expect(r.items[3].values).toEqual(["41.40", "Example"]);
+		// An object's fields are read by name, whatever order the reader gave.
 		expect(r.items[1].values).toEqual([
 			"A. Person",
-			"aperson",
-			"https://social.example/aperson",
 			"https://social.example",
 			"Social",
+			"https://social.example/aperson",
+			"aperson",
 		]);
 		expect(r.items[0].values).toEqual(["a harbour at dawn"]);
 		expect(r.items[3].uri).toBe(
@@ -217,7 +218,7 @@ describe("everything is listed unless it is known to be harmless (D64)", () => {
 		// Not the software, the ingredient or the time range; the layer's name and the region's.
 		expect(item("c2pa.actions.v2")).toMatchObject({
 			kind: "other",
-			values: ["Sky replacement", "A. Person's face"],
+			values: ["A. Person's face", "Sky replacement"],
 			redactable: false,
 		});
 		expect(item("cawg.training-mining")).toMatchObject({
@@ -506,6 +507,49 @@ describe("what signing compares with the review (D63)", () => {
 		};
 		expect(sameReveal(revealOf(store), revealOf(changed))).toBe(false);
 		expect(sameReveal(revealOf(store), revealOf(null))).toBe(false);
+		// Another reader may list the same things in another order: the
+		// manifests, their assertions, and the fields of an object.
+		const backwards = (v: unknown): unknown =>
+			v && typeof v === "object" && !Array.isArray(v)
+				? Object.fromEntries(
+						Object.entries(v)
+							.reverse()
+							.map(([k, x]) => [k, backwards(x)]),
+					)
+				: Array.isArray(v)
+					? v.map(backwards)
+					: v;
+		const many = {
+			manifests: Object.fromEntries(
+				["a", "b"].map((label) => [
+					label,
+					{
+						signature_info: { common_name: `Signer ${label}` },
+						claim_generator_info: [{ name: `Program ${label}` }],
+						title: `${label}.mp4`,
+						assertions: [
+							{
+								label: "cawg.metadata",
+								// More than the review shows, so which are shown counts.
+								data: Object.fromEntries(
+									Array.from({ length: 30 }, (_, i) => [`k${i}`, `v${i}`]),
+								),
+							},
+							{
+								label: "stds.schema-org.CreativeWork",
+								data: { author: [{ name: "Test Person" }] },
+							},
+						],
+					},
+				]),
+			),
+		};
+		const other = backwards(many) as typeof many;
+		for (const m of Object.values(other.manifests)) m.assertions.reverse();
+		expect(Object.keys(other.manifests)).toEqual(["b", "a"]);
+		expect(sameReveal(revealOf(many), revealOf(other))).toBe(true);
+		other.manifests.a.signature_info.common_name = "Someone else";
+		expect(sameReveal(revealOf(many), revealOf(other))).toBe(false);
 		expect(
 			sameReveal(revealOf(null), { ...revealOf(null), unreadable: "broken" }),
 		).toBe(false);

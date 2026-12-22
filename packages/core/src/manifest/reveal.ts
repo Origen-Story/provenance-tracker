@@ -103,7 +103,11 @@ function strings(value: unknown, keys?: RegExp): string[] {
 			}
 		} else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
 		else if (v && typeof v === "object")
-			for (const [k, x] of Object.entries(v))
+			// By name: readers list an object's fields in orders of their own, and
+			// the few that are kept must not depend on which one read the file.
+			for (const [k, x] of Object.entries(v).sort(([a], [b]) =>
+				a < b ? -1 : a > b ? 1 : 0,
+			))
 				// A JSON-LD @context declares vocabularies; it says nothing about anyone.
 				if (k !== "@context") walk(x, k);
 	};
@@ -426,16 +430,19 @@ const nameOf = (s: { assetId: number | null; title?: string }) =>
 /**
  * Whether two readings of a source would put the same things in a signed
  * film: the same manifests and signers, and the same items at the same
- * addresses with the same values. Signing compares what it reads with what
- * the review showed, and refuses when they differ.
+ * addresses with the same values. In any order: two readers, or two versions
+ * of one, list the same manifests in orders of their own. Signing compares
+ * what it reads with what the review showed, and refuses when they differ.
  */
 export function sameReveal(a: Reveal, b: Reveal): boolean {
 	const plain = (r: Reveal) =>
 		JSON.stringify([
-			r.manifestLabels,
-			r.signers,
-			r.generators,
-			r.items.map((i) => [i.uri, i.kind, i.values, i.redactable]),
+			r.manifestLabels.toSorted(),
+			r.signers.toSorted(),
+			r.generators.toSorted(),
+			r.items
+				.map((i) => JSON.stringify([i.uri, i.kind, i.values, i.redactable]))
+				.sort(),
 			r.otherAssertions,
 			!!r.unreadable,
 		]);

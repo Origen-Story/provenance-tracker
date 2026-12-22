@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cpSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+	cpSync,
+	mkdirSync,
+	renameSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { verifyCatalog } from "@provenancetracker/core/catalog/verify.ts";
 import type { Actor } from "@provenancetracker/core/catalog/edit.ts";

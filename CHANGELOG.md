@@ -23,6 +23,7 @@ This file starts at 0.3.0, the first public release. The history before it is in
 
 - **Reading a file no longer contacts a server the file names** (D109). A file with an Adobe-verified identity made the C2PA library ask Adobe's server for a key each time it was read. The library may now connect to nothing when it reads, and only to the time-stamp service when it signs with a time stamp. Such an identity reads "not checked".
 - **Signing with your identity no longer fails** when a source carries an identity whose issuer can't be reached (D109).
+- **Signing a finished edit no longer refuses a source whose credentials were last read by an older reader** and only come back in another order. It said they were not what the review showed, though nothing had changed.
 - **The public viewer far down a page** (D108) no longer shrinks its video to 320 pixels, and with `themeToggle: false` no longer writes "null" on the page.
 - **The assets list finds a finished edit by the origin its badge shows**, where it was listed under Unknown ([#192](https://github.com/Origen-Story/provenance-tracker/pull/192)).
 - **A link inside a media folder can't lead an added file or a preview out of it** (D105, [#185](https://github.com/Origen-Story/provenance-tracker/pull/185)).

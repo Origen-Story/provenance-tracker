@@ -38,6 +38,39 @@ describe("isCatalogPath", () => {
 		])
 			expect(isCatalogPath(p), p).toBe(false);
 	});
+
+	it("refuses Windows reserved device names, trailing dots or spaces, and colons on every system", () => {
+		for (const p of [
+			"CON",
+			"con",
+			"PRN",
+			"AUX",
+			"NUL",
+			"nul.txt",
+			"folder/NUL/a.mov",
+			"COM1",
+			"com9.wav",
+			"LPT1",
+			"lpt9.png",
+			"a.",
+			"a /b.mov",
+			"dir./a.mov",
+			"a ",
+			"name:stream",
+			"dir:stream/a.mov",
+		])
+			expect(isCatalogPath(p), p).toBe(false);
+
+		for (const p of [
+			"null",
+			"console/a.mov",
+			"com10/a.mov",
+			"my.nul",
+			".hidden",
+			"a b/c.mov",
+		])
+			expect(isCatalogPath(p), p).toBe(true);
+	});
 });
 
 describe("isFullPath", () => {
@@ -114,6 +147,12 @@ describe("toCatalogPath and fromCatalogPath", () => {
 		expect(() => fromCatalogPath("D:\\Media", "a\\b", "win32")).toThrow(
 			"Not a catalog path",
 		);
+		expect(() => fromCatalogPath("/srv/media", "NUL", "linux")).toThrow(
+			"Not a catalog path",
+		);
+		expect(
+			toCatalogPath("/srv/media", "/srv/media/name:stream", "linux"),
+		).toBeNull();
 		expect(() => fromCatalogPath("Media", "a", "win32")).toThrow("full path");
 	});
 });
